@@ -17,6 +17,7 @@
 namespace tkm
 {
 
-auto getContextName(const std::string &contPath, uint64_t ctxId) -> std::string;
+auto getLXCContextName(const std::string &contPath, uint64_t ctxId) -> std::string;
+auto getGRPContextName(const std::string &groupPath, uint64_t ctxId, uint64_t pId) -> std::string;
 
 } // namespace tkm

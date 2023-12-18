@@ -15,6 +15,7 @@ LIST(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake" "${CMAKE_CURRE
 # options
 option(WITH_STATIC_LIBS "Build with static libraries" N)
 option(WITH_LXC "Build with LXC container support" N)
+option(WITH_CGROUPS_CONTEXT "Identify context from cgroups leaf path for processes" N)
 option(WITH_SYSTEMD "Build with systemd watchdog and journald support" Y)
 option(WITH_STARTUP_DATA "Build with StartupData module support" Y)
 option(WITH_PROC_EVENT "Enable ProcEvent module" Y)
@@ -37,6 +38,14 @@ set(LIBLXC_STATIC_PATH "/usr/lib/liblxc.a" CACHE STRING "The liblxc static libra
 set(LIBSYSTEMD_STATIC_PATH "/usr/lib/libsystemd.a" CACHE STRING "The libsystemd static library path")
 
 # config
+if(WITH_LXC AND WITH_CGROUPS_CONTEXT)
+    message(FATAL_ERROR "Cannot configure LXC and CGROUPS_CONTEXT at the same time for process context resolution")
+endif()
+
+if(WITH_CGROUPS_CONTEXT)
+    add_compile_options("-DWITH_CGROUPS_CONTEXT")
+endif()
+
 if(WITH_PROC_EVENT)
     add_compile_options("-DWITH_PROC_EVENT")
 endif()
@@ -315,6 +324,7 @@ if(WITH_STATIC_LIBS)
     message (STATUS "   LIBSYSTEMD_STATIC_PATH: "    ${LIBSYSTEMD_STATIC_PATH})
 endif()
 message (STATUS "WITH_LXC: "                ${WITH_LXC})
+message (STATUS "WITH_CGROUPS_CONTEXT: "    ${WITH_CGROUPS_CONTEXT})
 message (STATUS "WITH_SYSTEMD: "            ${WITH_SYSTEMD})
 message (STATUS "WITH_STARTUP_DATA: "       ${WITH_STARTUP_DATA})
 message (STATUS "WITH_PROC_EVENT: "         ${WITH_PROC_EVENT})

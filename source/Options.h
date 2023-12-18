@@ -28,6 +28,7 @@ public:
     RuntimeDirectory,
     LogLevel,
     ContainersPath,
+    CGroupsContextPath,
     RxBufferSize,
     TxBufferSize,
     MsgBufferSize,

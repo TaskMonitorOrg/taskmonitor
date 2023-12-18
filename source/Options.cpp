@@ -48,6 +48,12 @@ auto Options::getFor(Key key) -> string const
       return prop.value_or(tkmDefaults.getFor(Defaults::Default::ContainersPath));
     }
     return tkmDefaults.getFor(Defaults::Default::ContainersPath);
+  case Key::CGroupsContextPath:
+    if (hasConfigFile()) {
+      const optional<string> prop = m_configFile->getPropertyValue("monitor", -1, "CGroupsContextPath");
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::CGroupsContextPath));
+    }
+    return tkmDefaults.getFor(Defaults::Default::CGroupsContextPath);
   case Key::RxBufferSize:
     if (hasConfigFile()) {
       const optional<string> prop = m_configFile->getPropertyValue("monitor", -1, "RxBufferSize");

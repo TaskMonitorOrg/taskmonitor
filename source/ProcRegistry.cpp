@@ -230,7 +230,7 @@ bool ProcRegistry::isBlacklisted(const std::string &name)
     const std::vector<bswi::kf::Property> props =
         m_options->getConfigFile()->getProperties("blacklist", -1);
     for (const auto &prop : props) {
-      if (name.find(prop.key) != std::string::npos) {
+      if (name.rfind(prop.key, 0) != std::string::npos) {
         return true;
       }
     }

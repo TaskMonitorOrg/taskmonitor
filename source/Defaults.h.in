@@ -25,6 +25,7 @@ public:
     ConfPath,
     LogLevel,
     ContainersPath,
+    CGroupsContextPath,
     RuntimeDirectory,
     RxBufferSize,
     TxBufferSize,
@@ -64,6 +65,7 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::ConfPath, "@TKM_CONFIG_FILE@"));
     m_table.insert(std::pair<Default, std::string>(Default::LogLevel, "info"));
     m_table.insert(std::pair<Default, std::string>(Default::ContainersPath, "/var/lib/lxc"));
+    m_table.insert(std::pair<Default, std::string>(Default::CGroupsContextPath, "/lxc"));
     m_table.insert(std::pair<Default, std::string>(Default::RuntimeDirectory, "/run/taskmonitor"));
     m_table.insert(std::pair<Default, std::string>(Default::RxBufferSize, "524288"));
     m_table.insert(std::pair<Default, std::string>(Default::TxBufferSize, "524288"));

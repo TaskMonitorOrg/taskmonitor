@@ -74,11 +74,11 @@ bool ProcEntry::updateProcInfo(void)
   }
   setUpdatePending(true);
 
-#ifdef WITH_LXC
+#if defined(WITH_LXC)
   if (m_contextNameResolveCount++ < ContextNameMaxRetry) {
     if (m_info.ctx_name() == "unknown") {
       m_info.set_ctx_id(tkm::getContextId(m_pid));
-      m_info.set_ctx_name(tkm::getContextName(
+      m_info.set_ctx_name(tkm::getLXCContextName(
           App()->getOptions()->getFor(Options::Key::ContainersPath), m_info.ctx_id()));
     }
   }
@@ -135,8 +135,15 @@ void ProcEntry::initInfoData(void)
   // If need to run as root for context identification
   if (getuid() == 0) {
     m_info.set_ctx_id(tkm::getContextId(m_pid));
-    m_info.set_ctx_name(tkm::getContextName(
+#ifdef WITH_LXC
+    m_info.set_ctx_name(tkm::getLXCContextName(
         App()->getOptions()->getFor(Options::Key::ContainersPath), m_info.ctx_id()));
+#else
+    m_info.set_ctx_name(
+        tkm::getGRPContextName(App()->getOptions()->getFor(Options::Key::CGroupsContextPath),
+                               m_info.ctx_id(),
+                               m_info.pid()));
+#endif
   } else {
     m_info.set_ctx_id(0);
     m_info.set_ctx_name("generic");
