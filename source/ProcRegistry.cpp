@@ -312,6 +312,15 @@ void ProcRegistry::createProcessEntry(int pid, const std::string &name)
   }
 }
 
+void ProcRegistry::updContextEntryName(uint64_t ctxId, const std::string &name)
+{
+  getContextList().foreach ([ctxId, name](const std::shared_ptr<ContextEntry> &ctxEntry) {
+    if (ctxEntry->getContextId() == ctxId) {
+      ctxEntry->setContextName(name);
+    }
+  });
+}
+
 bool ProcRegistry::update(UpdateLane lane)
 {
 #ifndef WITH_PROC_EVENT

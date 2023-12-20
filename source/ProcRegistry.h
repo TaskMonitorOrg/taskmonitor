@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 #include "ContextEntry.h"
@@ -68,6 +69,7 @@ public:
   {
     return m_contextList;
   }
+  void updContextEntryName(uint64_t ctxId, const std::string &name);
 
   auto pushRequest(ProcRegistry::Request &request) -> int;
   void updateProcessList(void);

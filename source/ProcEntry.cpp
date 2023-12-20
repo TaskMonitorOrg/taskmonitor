@@ -26,7 +26,7 @@ bool gProcInfoFDCollect = false;
 namespace tkm::monitor
 {
 
-#ifdef WITH_LXC
+#if defined(WITH_LXC) || defined(WITH_CGROUPS_CONTEXT)
 constexpr size_t ContextNameMaxRetry = 10;
 #endif
 
@@ -74,12 +74,20 @@ bool ProcEntry::updateProcInfo(void)
   }
   setUpdatePending(true);
 
-#if defined(WITH_LXC)
+#if defined(WITH_LXC) || defined(WITH_CGROUPS_CONTEXT)
   if (m_contextNameResolveCount++ < ContextNameMaxRetry) {
     if (m_info.ctx_name() == "unknown") {
       m_info.set_ctx_id(tkm::getContextId(m_pid));
+#if defined(WITH_LXC)
       m_info.set_ctx_name(tkm::getLXCContextName(
           App()->getOptions()->getFor(Options::Key::ContainersPath), m_info.ctx_id()));
+#elif defined(WITH_CGROUPS_CONTEXT)
+      m_info.set_ctx_name(
+          tkm::getGRPContextName(App()->getOptions()->getFor(Options::Key::CGroupsContextPath),
+                                 m_info.ctx_id(),
+                                 m_info.pid()));
+#endif
+      App()->getProcRegistry()->updContextEntryName(m_info.ctx_id(), m_info.ctx_name());
     }
   }
 #endif
