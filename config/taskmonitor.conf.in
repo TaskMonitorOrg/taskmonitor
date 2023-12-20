@@ -47,8 +47,9 @@ EnableProcFDCount=false
 EnableSysProcVMStat=false
 ; LXC containers path if WITH_LXC feature is enabled
 ContainersPath=/var/lib/lxc
-; Container name relative path if WITH_CGROUPS_CONTEXT feature is enabled
-CGroupsContextPath=/lxc
+; Container name relative path if WITH_CGROUPS_CONTEXT feature is enabled.
+; Must contain the ending '/' character for the absolute path up to the context name.
+CGroupsContextPath=/lxc/
 ; Set a path to determine at runtime profiling mode. If path exists profiling
 ; mode is set. If set to 'none' or path does not exist production mode is
 ; selected by default

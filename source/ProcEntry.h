@@ -79,6 +79,10 @@ public:
   {
     return m_info.ctx_id();
   }
+  auto getContextName(void) -> std::string
+  {
+    return m_info.ctx_name();
+  }
 
 private:
   void initInfoData(void);
@@ -98,7 +102,7 @@ private:
   tkm::msg::monitor::ProcAcct m_acct;
   bool m_updateProcAcctPending = false;
 #endif
-#ifdef WITH_LXC
+#if defined(WITH_LXC) || defined(WITH_CGROUPS_CONTEXT)
   size_t m_contextNameResolveCount = 0;
 #endif
   int m_pid = 0;

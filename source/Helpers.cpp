@@ -88,13 +88,9 @@ static auto getContainerNameForProcess(const std::string &groupPath, uint64_t pI
   }
 
   const auto cgPath = tokens[2];
-  auto pos = cgPath.rfind(groupPath, 0);
+  const auto pos = cgPath.rfind(groupPath, 0);
   if (pos != std::string::npos) {
-    size_t skipLast = 0;
-    if (groupPath.back() == '/') {
-      skipLast++;
-    }
-    contName = cgPath.substr(groupPath.size() + skipLast + 1);
+    contName = cgPath.substr(groupPath.size());
     if (contName.find('/') != std::string::npos) {
       std::stringstream sss(contName);
       tokens.clear();
