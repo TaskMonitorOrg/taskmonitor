@@ -95,7 +95,7 @@ static bool doUpdateStats(const std::shared_ptr<SysProcDiskStats> mgr)
       tokens.push_back(buf);
     }
 
-    if (tokens.size() < 20) {
+    if (tokens.size() < 14) {
       logError() << "Proc diskstats file parse error";
       return false;
     }
