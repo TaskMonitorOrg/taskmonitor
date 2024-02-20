@@ -261,7 +261,7 @@ void Application::enableUpdateLanes(void)
 void Application::startWatchdog(void)
 {
 #ifdef WITH_SYSTEMD
-  ulong usec = 0;
+  uint64_t usec = 0;
   int status;
 
   status = sd_watchdog_enabled(0, &usec);
