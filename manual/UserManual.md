@@ -2,7 +2,7 @@
 This manual will describe how to use TaskMonitor system components to collect and analyse data from a target system
 
 ## Precondition
-We assume the TaskMonitor service is installed and running on a Linux based target. This can be a real hardware (embedded device or Linux machine) or a virtual machine. We will refer to this device as *the target*.
+We assume the TaskMonitor service is installed and running on a Linux based target. This can be a real hardware (embedded device or Linux machine) or a virtual machine. We will refer to this device as _the target_.
 
 The TaskMonitor target device should be running with the following settings:
 1. Profiling mode is enabled (see [taskmonitor.conf:L46](../config/taskmonitor.conf.in#L46))
@@ -14,12 +14,11 @@ The first step is to collect data from the target. There are currently two tools
 1. [TkmReader](https://gitlab.com/taskmonitor/tkm-reader)
 2. [TkmCollector](https://gitlab.com/taskmonitor/tkm-collector)
 
-
 ### TkmReader
 This data aquisition tool can be used to collect data from a single device. It can output data in SQLite3 database or JSON (line delimited DOMs). For the purpose of this manual we will focus on SQLite3 data output since the visualization tools are easier to use. Follow the instructions to install TkmReader from projects page.   
 
 #### Example
-We want to collect data from a target device on local network with address *192.168.200.9* listening on default port *3357*. We will name this device *rpi4dev* and we are only interested in SQLite3 database output format which should be stored on host path */var/cache/tkm-collector/data.tkm.db*. To collect data we need to execute the following command on the host machine:
+We want to collect data from a target device on local network with address _192.168.200.9_ listening on default port _3357_. We will name this device _rpi4dev_ and we are only interested in SQLite3 database output format which should be stored on host path _/var/cache/tkm-collector/data.tkm.db_. To collect data we need to execute the following command on the host machine:
 ```
 # tkmreader --init --verbose --name rpi4dev --address 192.168.200.9 --database /var/cache/tkm-collector/data.tkm.db
 ```
@@ -92,7 +91,7 @@ Grafana can be installed as a docker container. We need to bind mount the path w
 Follow the instructions to install SQLite3 datasource plugin for Grafana: [SQLite3 Datasource](https://grafana.com/grafana/plugins/frser-sqlite-datasource)
 
 #### Configure SQLite3 datasource
-In Grafana add a new SQLite datasouce named *SQLite* with the following settings:
+In Grafana add a new SQLite datasouce named _SQLite_ with the following settings:
 
 * Path: `/tkm-collector/data.tkm.db`
 * Path Prefix: `file:`
@@ -105,7 +104,7 @@ Please note that Path option is pointing to the target bind mount directory for 
 For reference download and import the dashboard provided for RPI4 target device. You can customize this dashboard for your specific target by editing the SQL queries for each panel if needed. You can find the dashboard here: [RPI4 Dashboard Sample](./assets/RPI4-1671016536308.json)
 
 #### Start data collector
-Grafana dashboard for target device setup is complete. You can start *tkmreader* to collect the data. The dashboard will show live data:
+Grafana dashboard for target device setup is complete. You can start _tkmreader_ to collect the data. The dashboard will show live data:
 
 <img src="./assets/TaskMonitor-RPI4-Dashboard_Screenshot1.png" alt="Grafana Dashboard" width="800"/>
 
