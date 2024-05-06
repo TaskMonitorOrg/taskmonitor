@@ -28,9 +28,9 @@ public:
 
   explicit ICollector(const std::string &name, ICollector::Type type, int fd)
   : Pollable(name, fd)
-  , m_type(type)
   , m_reader(std::make_unique<tkm::EnvelopeReader>(fd))
   , m_writer(std::make_unique<tkm::EnvelopeWriter>(fd))
+  , m_type(type)
   {
     setLastUpdateTime(std::chrono::steady_clock::now());
   }
@@ -75,7 +75,7 @@ public:
   auto getDescriptor(void) -> tkm::msg::collector::Descriptor & { return m_descriptor; }
   auto getSessionInfo(void) -> tkm::msg::monitor::SessionInfo & { return m_sessionInfo; }
   auto getFD(void) -> int { return m_fd; }
-  auto getType(void) -> const ICollector::Type { return m_type; }
+  auto getType(void) -> ICollector::Type { return m_type; }
 
   void setLastUpdateTime(std::chrono::time_point<std::chrono::steady_clock> newTime)
   {

@@ -69,7 +69,8 @@ TCPServer::TCPServer(const std::shared_ptr<Options> options)
 
         // Request StateManager to monitor collector for inactivity
         StateManager::Request monitorRequest = {.action = StateManager::Action::MonitorCollector,
-                                                .collector = collector};
+                                                .collector = collector,
+                                                .args = std::map<Defaults::Arg, std::string>()};
         App()->getStateManager()->pushRequest(monitorRequest);
 
         return true;

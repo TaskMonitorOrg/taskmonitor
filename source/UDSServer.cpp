@@ -70,7 +70,8 @@ UDSServer::UDSServer(const std::shared_ptr<Options> options)
         if (options->getFor(Options::Key::UDSMonitorCollectorInactivity) ==
             tkmDefaults.valFor(Defaults::Val::True)) {
           StateManager::Request monitorRequest = {.action = StateManager::Action::MonitorCollector,
-                                                  .collector = collector};
+                                                  .collector = collector,
+                                                  .args = std::map<Defaults::Arg, std::string>()};
           App()->getStateManager()->pushRequest(monitorRequest);
         }
 

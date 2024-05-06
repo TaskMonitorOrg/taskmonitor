@@ -138,7 +138,8 @@ TCPCollector::TCPCollector(int fd)
     // The collector event source is about to be removed.
     // Request state manager to remove this collector without event source removal.
     StateManager::Request rq = {.action = StateManager::Action::RemoveCollector,
-                                .collector = getShared()};
+                                .collector = getShared(),
+                                .args = std::map<Defaults::Arg, std::string>()};
     App()->getStateManager()->pushRequest(rq);
 
     // Decrement ProcAcct collector usage counter

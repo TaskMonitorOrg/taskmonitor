@@ -57,7 +57,7 @@ StateManager::StateManager(const std::shared_ptr<Options> options)
           auto durationUs =
               std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
 
-          if (durationUs > collectorTimeout) {
+          if (static_cast<unsigned long>(durationUs) > collectorTimeout) {
             const std::map<Defaults::Arg, std::string> reqArgs{
                 std::make_pair<Defaults::Arg, std::string>(
                     Defaults::Arg::WithEventSource,
@@ -129,7 +129,8 @@ static bool doMonitorCollector(const std::shared_ptr<StateManager> mgr,
   // Update wake lock
   if (rq.collector->getType() == ICollector::Type::TCP) {
     StateManager::Request wrq = {.action = StateManager::Action::UpdateWakeLock,
-                                 .collector = rq.collector};
+                                 .collector = rq.collector,
+                                 .args = std::map<Defaults::Arg, std::string>()};
     mgr->pushRequest(wrq);
   }
   return true;
@@ -149,7 +150,8 @@ static bool doRemoveCollector(const std::shared_ptr<StateManager> mgr,
   // Update wake lock
   if (rq.collector->getType() == ICollector::Type::TCP) {
     StateManager::Request wrq = {.action = StateManager::Action::UpdateWakeLock,
-                                 .collector = rq.collector};
+                                 .collector = rq.collector,
+                                 .args = std::map<Defaults::Arg, std::string>()};
     mgr->pushRequest(wrq);
   }
 
@@ -192,6 +194,8 @@ static bool doUpdateWakeLock(const std::shared_ptr<StateManager> mgr)
       }
     }
   }
+#else
+  static_cast<void>(mgr);
 #endif
   return true;
 }
