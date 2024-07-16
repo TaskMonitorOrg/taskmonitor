@@ -1,0 +1,2973 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_GRAFANA-POSTGRESQL-DATASOURCE",
+      "label": "grafana-postgresql-datasource",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "grafana-postgresql-datasource",
+      "pluginName": "PostgreSQL"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "panel",
+      "id": "barchart",
+      "name": "Bar chart",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "bargauge",
+      "name": "Bar gauge",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "gauge",
+      "name": "Gauge",
+      "version": ""
+    },
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.4.2"
+    },
+    {
+      "type": "datasource",
+      "id": "grafana-postgresql-datasource",
+      "name": "PostgreSQL",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "table",
+      "name": "Table",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "datasource",
+          "uid": "grafana"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        },
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Dashboard view for TaskMonitor data",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 3,
+        "x": 0,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^value$/",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "columns": [],
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "filters": [],
+          "format": "time_series",
+          "global_query_id": "",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT \n CPUStatAll \nFROM \n tkmSysProcStat NOLOCK \nWHERE CPUStatName = 'cpu' AND ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime DESC LIMIT 1;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT \n CPUStatAll \nFROM \n tkmSysProcStat NOLOCK \nWHERE CPUStatName = 'cpu' AND ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime DESC LIMIT 1;",
+          "rawSql": "SELECT cpustatall AS \"value\", ReceiveTime AS \"time\"\nFROM \n  tkmsysprocstat T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmsysprocstat WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE CPUStatName = 'cpu' AND T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 1",
+          "refId": "A",
+          "root_selector": "",
+          "source": "url",
+          "sql": {
+            "columns": [
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "cpustatall",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"time\"",
+                "parameters": [
+                  {
+                    "name": "monotonictime",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 2,
+            "orderBy": {
+              "property": {
+                "name": "monotonictime",
+                "type": "string"
+              },
+              "type": "property"
+            },
+            "orderByDirection": "DESC"
+          },
+          "table": "tkmsysprocstat",
+          "timeColumns": [
+            "ReceiveTime"
+          ],
+          "type": "json",
+          "url": "https://jsonplaceholder.typicode.com/users",
+          "url_options": {
+            "data": "",
+            "method": "GET"
+          }
+        }
+      ],
+      "title": "CPU Usage",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 3,
+        "x": 3,
+        "y": 0
+      },
+      "id": 10,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT \n 100 - MemAvailPercent \nFROM tkmSysProcMeminfo  NOLOCK \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime DESC LIMIT 1;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT \n 100 - MemAvailPercent \nFROM tkmSysProcMeminfo  NOLOCK \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime DESC LIMIT 1;",
+          "rawSql": "SELECT 100 - memavailpercent AS \"value\", ReceiveTime AS \"time\"\nFROM \n  tkmsysprocmeminfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmsysprocmeminfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 1",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "alias": "\"time\"",
+                "parameters": [
+                  {
+                    "name": "monotonictime",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "memavailpercent",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 1,
+            "orderBy": {
+              "property": {
+                "name": [
+                  "monotonictime"
+                ],
+                "type": "string"
+              },
+              "type": "property"
+            },
+            "orderByDirection": "DESC"
+          },
+          "table": "tkmsysprocmeminfo",
+          "timeColumns": [
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "MEM Usage",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 3,
+        "x": 6,
+        "y": 0
+      },
+      "id": 12,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT \n  100 - SwapFreePercent \nFROM tkmSysProcMeminfo  NOLOCK \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime DESC LIMIT 1;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT \n  100 - SwapFreePercent \nFROM tkmSysProcMeminfo  NOLOCK \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime DESC LIMIT 1;",
+          "rawSql": "SELECT monotonictime AS \"time\", 100 - swapfreepercent AS \"value\"\nFROM \n  tkmsysprocmeminfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmsysprocmeminfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 1",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "alias": "\"time\"",
+                "parameters": [
+                  {
+                    "name": "monotonictime",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "swapfreepercent",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 1,
+            "orderBy": {
+              "property": {
+                "name": [
+                  "monotonictime"
+                ],
+                "type": "string"
+              },
+              "type": "property"
+            },
+            "orderByDirection": "DESC"
+          },
+          "table": "tkmsysprocmeminfo",
+          "timeColumns": [
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "SWAP Usage",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 15,
+        "x": 9,
+        "y": 0
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "8.4.5",
+      "targets": [
+        {
+          "columns": [],
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "filters": [],
+          "format": "time_series",
+          "global_query_id": "",
+          "hide": false,
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\n   ReceiveTime,\n   CPUStatAll as 'all',\n   CPUStatUsr as 'usr',\n   CPUStatSys as 'sys',\n   CPUStatIow as 'iow'\nFROM \n   tkmSysProcStat  NOLOCK \nWHERE CPUStatName = 'cpu' AND ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\n   ReceiveTime,\n   CPUStatAll as 'all',\n   CPUStatUsr as 'usr',\n   CPUStatSys as 'sys',\n   CPUStatIow as 'iow'\nFROM \n   tkmSysProcStat  NOLOCK \nWHERE CPUStatName = 'cpu' AND ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime;",
+          "rawSql": "SELECT ReceiveTime AS \"time\", cpustatall AS \"All\", cpustatusr AS \"Usr\", cpustatsys AS \"Sys\", cpustatiow AS \"Iow\"\nFROM \n  tkmsysprocstat T1, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE CPUStatName = 'cpu' AND T1.SessionId=T3.SessionId",
+          "refId": "A",
+          "root_selector": "",
+          "source": "url",
+          "sql": {
+            "columns": [
+              {
+                "alias": "\"time\"",
+                "parameters": [
+                  {
+                    "name": "monotonictime",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "cpustatall",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "cpustatusr",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "cpustatsys",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "cpustatiow",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50,
+            "orderBy": {
+              "property": {
+                "name": [
+                  "monotonictime"
+                ],
+                "type": "string"
+              },
+              "type": "property"
+            },
+            "orderByDirection": "DESC"
+          },
+          "table": "tkmsysprocstat",
+          "timeColumns": [
+            "ReceiveTime"
+          ],
+          "type": "json",
+          "url": "https://jsonplaceholder.typicode.com/users",
+          "url_options": {
+            "data": "",
+            "method": "GET"
+          }
+        }
+      ],
+      "title": "CPU History",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 9,
+        "x": 0,
+        "y": 5
+      },
+      "id": 16,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT \n ReceiveTime,\n ForkCount,\n ExecCount,\n ExitCount,\n UIdCount,\n GIdCount \nFROM tkmProcEvent NOLOCK  \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY 1;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT \n ReceiveTime,\n ForkCount,\n ExecCount,\n ExitCount,\n UIdCount,\n GIdCount \nFROM tkmProcEvent NOLOCK  \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY 1;",
+          "rawSql": "SELECT ReceiveTime AS \"time\", ForkCount AS \"Fork\", ExecCount AS \"Exec\", ExitCount AS \"Exit\", UIdCount AS \"UiD\", GIdCount AS \"GiD\"\nFROM \n  tkmProcEvent T1, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.SessionId=T3.SessionId",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "alias": "\"time\"",
+                "parameters": [
+                  {
+                    "name": "systemtime",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "forkcount",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "execcount",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "exitcount",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "uidcount",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "gidcount",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "table": "tkmprocevent",
+          "timeColumns": [
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "Process Events",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "deckbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 15,
+        "x": 9,
+        "y": 5
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\n   ReceiveTime,\n   MemTotal,\n   MemFree,\n   MemAvail,\n   SwapTotal,\n   SwapFree\nFROM \n   tkmSysProcMeminfo NOLOCK \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\n   ReceiveTime,\n   MemTotal,\n   MemFree,\n   MemAvail,\n   SwapTotal,\n   SwapFree\nFROM \n   tkmSysProcMeminfo NOLOCK \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY ReceiveTime;",
+          "rawSql": "SELECT ReceiveTime AS \"time\", MemTotal AS \"Total\", MemFree AS \"Free\", MemAvail AS \"Avail\", SwapTotal AS \"SwapTotal\", SwapFree AS \"SwapFree\", Active AS \"Active\", Inactive AS \"Inactive\", Slab AS \"Slab\"\nFROM \n  tkmSysProcMeminfo T1, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.SessionId=T3.SessionId",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "alias": "\"time\"",
+                "parameters": [
+                  {
+                    "name": "systemtime",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "memtotal",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "memfree",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "memavail",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "memcached",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "active",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "inactive",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "slab",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "kreclaimable",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "sreclaimable",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "kernelstack",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "swaptotal",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "swapfree",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "table": "tkmsysprocmeminfo",
+          "timeColumns": [
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "Memory History",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "8.4.5",
+      "targets": [
+        {
+          "columns": [],
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "filters": [],
+          "format": "time_series",
+          "global_query_id": "",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT \n ReceiveTime,\n CPUSomeAvg10,\n MEMSomeAvg10,\n IOSomeAvg10,\n CPUSomeAvg60,\n MEMSomeAvg60,\n IOSomeAvg60 \nFROM tkmSysProcPressure NOLOCK  \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY 1;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT \n ReceiveTime,\n CPUSomeAvg10,\n MEMSomeAvg10,\n IOSomeAvg10,\n CPUSomeAvg60,\n MEMSomeAvg60,\n IOSomeAvg60 \nFROM tkmSysProcPressure NOLOCK  \nWHERE ReceiveTime > ${__from:date:seconds} ORDER BY 1;",
+          "rawSql": "SELECT ReceiveTime AS \"time\", CPUSomeAvg10 AS \"CPUSome10\", MEMSomeAvg10 AS \"MEMSome10\", IOSomeAvg10 AS \"IOSome10\", CPUSomeAvg60 AS \"CPUSome60\", MEMSomeAvg60 AS \"MEMSome60\", IOSomeAvg60 AS \"IOSome60\"\nFROM \n  tkmSysProcPressure T1, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.SessionId=T3.SessionId",
+          "refId": "A",
+          "root_selector": "",
+          "source": "url",
+          "sql": {
+            "columns": [
+              {
+                "alias": "\"time\"",
+                "parameters": [
+                  {
+                    "name": "systemtime",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "cpusomeavg10",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "cpusomeavg60",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "memsomeavg10",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "memsomeavg60",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "iosomeavg10",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              },
+              {
+                "alias": "\"value\"",
+                "parameters": [
+                  {
+                    "name": "iosomeavg60",
+                    "type": "functionParameter"
+                  }
+                ],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "table": "tkmsysprocpressure",
+          "timeColumns": [
+            "ReceiveTime"
+          ],
+          "type": "json",
+          "url": "https://jsonplaceholder.typicode.com/users",
+          "url_options": {
+            "data": "",
+            "method": "GET"
+          }
+        }
+      ],
+      "title": "System Pressure",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      },
+      "id": 28,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "auto",
+        "showValue": "auto",
+        "stacking": "none",
+        "text": {
+          "valueSize": 12
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "pluginVersion": "8.4.5",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nContextName,TotalCpuPercent\nFROM tkmContextInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY ContextId LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nContextName,TotalCpuPercent\nFROM tkmContextInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY ContextId LIMIT 100;",
+          "rawSql": "SELECT ContextName,TotalCpuPercent AS \"CPU\"\nFROM \n  tkmContextInfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmContextInfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 10",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts"
+          ]
+        }
+      ],
+      "title": "Context CPU",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMin": 0,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "deckbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 12,
+        "y": 15
+      },
+      "id": 30,
+      "options": {
+        "barRadius": 0,
+        "barWidth": 0.97,
+        "fullHighlight": false,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "orientation": "auto",
+        "showValue": "auto",
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "pluginVersion": "8.4.5",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nContextName,TotalMemRSS\nFROM tkmContextInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY ContextId LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nContextName,TotalMemRSS\nFROM tkmContextInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY ContextId LIMIT 100;",
+          "rawSql": "SELECT ContextName,ContextId,TotalMemRSS\nFROM \n  tkmContextInfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmContextInfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nORDER BY TotalMemRSS DESC\nLIMIT 10",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts"
+          ]
+        }
+      ],
+      "title": "Context RSS",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "id": 24,
+      "options": {
+        "displayMode": "gradient",
+        "maxVizHeight": 300,
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "limit": 10,
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "text": {},
+        "valueMode": "color"
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\nComm,CpuPercent\nFROM tkmProcInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY PID;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\nComm,CpuPercent\nFROM tkmProcInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY PID;",
+          "rawSql": "SELECT Comm,CpuPercent \nFROM \n  tkmProcInfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmProcInfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nORDER BY CpuPercent DESC\nLIMIT 10",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts",
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "CPU Usage Per Process",
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "desc": true,
+                "field": "CpuPercent"
+              }
+            ]
+          }
+        }
+      ],
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "max": 131072,
+          "min": 0,
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "deckbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "id": 26,
+      "options": {
+        "displayMode": "gradient",
+        "maxVizHeight": 300,
+        "minVizHeight": 10,
+        "minVizWidth": 0,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "limit": 10,
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\nComm,MemRSS\nFROM tkmProcInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY PID LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\nComm,MemRSS\nFROM tkmProcInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY PID LIMIT 100;",
+          "rawSql": "SELECT Comm,MemRSS \nFROM \n  tkmProcInfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmProcInfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nORDER BY MemRSS DESC\nLIMIT 10",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts"
+          ]
+        }
+      ],
+      "title": "MEM Usage Per Process",
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "desc": true,
+                "field": "VmRSS"
+              }
+            ]
+          }
+        }
+      ],
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 139
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PPID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CpuTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 136
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CpuPercent"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 161
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MemRSS"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 118
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ReceiveTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 195
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 27
+      },
+      "id": 18,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "cpupercent"
+          }
+        ]
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,Comm,PID, PPID,ContextName,CpuTime,CpuPercent,MemRSS\nFROM tkmProcInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 5\nGROUP BY PID LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,Comm,PID, PPID,ContextName,CpuTime,CpuPercent,MemRSS\nFROM tkmProcInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 5\nGROUP BY PID LIMIT 100;",
+          "rawSql": "SELECT ReceiveTime AS \"time\",Comm,PID,PPID,ContextName,CpuTime,CpuPercent,MemRSS \nFROM \n  tkmProcInfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmProcInfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 100",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts",
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "Process Info",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ReceiveTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 197
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ContextId"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 198
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ContextName"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 1839
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TotalCpuTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TotalCpuPercent"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 157
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TotalMemRSS"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 116
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 27
+      },
+      "id": 20,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "totalcpupercent"
+          }
+        ]
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,ContextName,TotalCpuTime,TotalCpuPercent,TotalMemRSS\nFROM tkmContextInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY ContextId LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,ContextName,TotalCpuTime,TotalCpuPercent,TotalMemRSS\nFROM tkmContextInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 10\nGROUP BY ContextId LIMIT 100;",
+          "rawSql": "SELECT ReceiveTime AS \"time\",ContextName,TotalCpuTime,TotalCpuPercent,TotalMemRSS \nFROM \n  tkmContextInfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmContextInfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 100",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts",
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "Context Info",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ReceiveTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 198
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Name"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 378
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Zone"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 528
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 34
+      },
+      "id": 32,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,Name,Zone,Data\nFROM tkmSysProcBuddyInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 15\nGROUP BY Zone LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,Name,Zone,Data\nFROM tkmSysProcBuddyInfo NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 15\nGROUP BY Zone LIMIT 100;",
+          "rawSql": "SELECT ReceiveTime AS \"time\",Name,Zone,Data \nFROM \n  tkmSysProcBuddyInfo T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmSysProcBuddyInfo WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 100",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts",
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "BuddyInfo",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "QualityLink"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 96
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "QualityLevel"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 106
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "QualityNoise"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DiscardedNWId"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 129
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DiscardedCrypt"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 121
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DiscardedFrag"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 113
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DiscardedRetry"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 117
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Name"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 1157
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DiscardedMisc"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 109
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MissedBeacon"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 113
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ReceiveTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 202
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 12,
+        "y": 34
+      },
+      "id": 34,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nReceiveTime,Name,Status,QualityLink,QualityLevel,QualityNoise,DiscardedNWId,DiscardedCrypt,DiscardedFrag,DiscardedRetry,DiscardedMisc,MissedBeacon\nFROM tkmSysProcWireless NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 15\nGROUP BY Name LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nReceiveTime,Name,Status,QualityLink,QualityLevel,QualityNoise,DiscardedNWId,DiscardedCrypt,DiscardedFrag,DiscardedRetry,DiscardedMisc,MissedBeacon\nFROM tkmSysProcWireless NOLOCK\nWHERE  ${__to:date:seconds} - ReceiveTime < 15\nGROUP BY Name LIMIT 100;",
+          "rawSql": "SELECT ReceiveTime AS \"time\",Name,Status,QualityLink,QualityLevel,QualityNoise,DiscardedNWId,DiscardedCrypt,DiscardedFrag,DiscardedRetry,DiscardedMisc,MissedBeacon\nFROM \n  tkmSysProcWireless T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmSysProcWireless WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 100",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts",
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "Wireless Statistics",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Major"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Minor"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 59
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IOSpent"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 86
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IOWeightedMs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 126
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "WritesSpent"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 113
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "WritesMerged"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 108
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ReceiveTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 199
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Name"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 143
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      },
+      "id": 22,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "ReadsCompleted"
+          }
+        ]
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nReceiveTime,Major,Minor,Name,ReadsCompleted,ReadsMerged,ReadsSpent,WritesCompleted,WritesMerged,WritesSpent,IoInProgress,IoSpent,IoWeightedMs\nFROM tkmSysProcDiskStats NOLOCK\nWHERE ReceiveTime > ${__from:date:seconds} \nGROUP BY Name LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT DISTINCT\nReceiveTime,Major,Minor,Name,ReadsCompleted,ReadsMerged,ReadsSpent,WritesCompleted,WritesMerged,WritesSpent,IoInProgress,IoSpent,IoWeightedMs\nFROM tkmSysProcDiskStats NOLOCK\nWHERE ReceiveTime > ${__from:date:seconds} \nGROUP BY Name LIMIT 100;",
+          "rawSql": "SELECT ReceiveTime AS \"time\",Major,Minor,Name,ReadsCompleted,ReadsMerged,ReadsSpent,WritesCompleted,WritesMerged,WritesSpent,IoInProgress,IoSpent,IoWeightedMs\nFROM \n  tkmSysProcDiskStats T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmSysProcDiskStats WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 100",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "time",
+            "ts",
+            "ReceiveTime"
+          ]
+        }
+      ],
+      "title": "Disks Stats",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AcUid"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AcPid"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 69
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ReceiveTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AcPPid"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AcUTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CpuCount"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 114
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AcSTime"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CoreMem"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 108
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "VirtMem"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 102
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IOReadChar"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 104
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IOWriteChar"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 101
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "IOReadSyscalls"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 123
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 47
+      },
+      "id": 4,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "CpuCount"
+          }
+        ]
+      },
+      "pluginVersion": "10.4.2",
+      "targets": [
+        {
+          "columns": [],
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+          },
+          "editorMode": "code",
+          "filters": [],
+          "format": "table",
+          "global_query_id": "",
+          "queryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,AcComm,AcUid,AcPid,AcPPid,AcUTime,AcSTime,CpuCount,CpuRunRealTotal,CpuRunVirtualTotal,CoreMem,VirtMem,IOReadChar,IOWriteChar,IOReadSyscalls,IOWriteSyscalls \nFROM tkmProcAcct NOLOCK\nWHERE ReceiveTime > ${__from:date:seconds} \nGROUP BY AcPid LIMIT 100;",
+          "queryType": "table",
+          "rawQuery": true,
+          "rawQueryText": "PRAGMA read_uncommitted = 1;\nSELECT\nReceiveTime,AcComm,AcUid,AcPid,AcPPid,AcUTime,AcSTime,CpuCount,CpuRunRealTotal,CpuRunVirtualTotal,CoreMem,VirtMem,IOReadChar,IOWriteChar,IOReadSyscalls,IOWriteSyscalls \nFROM tkmProcAcct NOLOCK\nWHERE ReceiveTime > ${__from:date:seconds} \nGROUP BY AcPid LIMIT 100;",
+          "rawSql": "SELECT ReceiveTime AS \"time\",AcComm,AcUid,AcPid,AcPPid,AcUTime,AcSTime,CpuCount,CpuRunRealTotal,CpuRunVirtualTotal,CoreMem,VirtMem,IOReadChar,IOWriteChar,IOReadSyscalls,IOWriteSyscalls\nFROM \n  tkmProcAcct T1, \n  (SELECT MAX(ReceiveTime) AS Max_Time FROM tkmProcAcct WHERE SessionId=(SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1)) T2, \n  (SELECT Id AS SessionId FROM tkmSessions WHERE Name='$SessionName' LIMIT 1) T3\nWHERE T1.ReceiveTime=T2.Max_Time AND T1.SessionId=T3.SessionId \nLIMIT 100",
+          "refId": "A",
+          "root_selector": "",
+          "source": "url",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          },
+          "timeColumns": [
+            "ReceiveTime"
+          ],
+          "type": "json",
+          "url": "https://jsonplaceholder.typicode.com/users",
+          "url_options": {
+            "data": "",
+            "method": "GET"
+          }
+        }
+      ],
+      "title": "Process Accounting",
+      "type": "table"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+        },
+        "definition": "SELECT DISTINCT Name FROM tkmdevices LIMIT 25",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Device",
+        "multi": false,
+        "name": "DeviceName",
+        "options": [],
+        "query": "SELECT DISTINCT Name FROM tkmdevices LIMIT 25",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "${DS_GRAFANA-POSTGRESQL-DATASOURCE}"
+        },
+        "definition": "SELECT Name FROM tkmSessions WHERE Device=(SELECT Id FROM tkmDevices WHERE Name='$DeviceName' LIMIT 1) ORDER BY StartTimestamp DESC LIMIT 25",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Session",
+        "multi": false,
+        "name": "SessionName",
+        "options": [],
+        "query": "SELECT Name FROM tkmSessions WHERE Device=(SELECT Id FROM tkmDevices WHERE Name='$DeviceName' LIMIT 1) ORDER BY StartTimestamp DESC LIMIT 25",
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 0,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ]
+  },
+  "timezone": "",
+  "title": "TaskMonitor",
+  "uid": "lbLJ7eynz2",
+  "version": 19,
+  "weekStart": ""
+}
