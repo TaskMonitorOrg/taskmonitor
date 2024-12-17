@@ -22,6 +22,9 @@
 #ifdef WITH_STARTUP_DATA
 #include "StartupData.h"
 #endif
+#ifdef WITH_JOB_CONTROL
+#include "JobControl.h"
+#endif
 #include "ProcEntry.h"
 #include "ProcRegistry.h"
 #include "StateManager.h"
@@ -101,6 +104,12 @@ public:
   auto getSysProcVMStat(void) -> const std::shared_ptr<SysProcVMStat>
   {
     return m_sysProcVMStat;
+  }
+#endif
+#ifdef WITH_JOB_CONTROL
+  auto getJobControl(void) -> const std::shared_ptr<JobControl>
+  {
+    return m_jobControl;
   }
 #endif
   auto getSysProcStat(void) -> const std::shared_ptr<SysProcStat>
@@ -186,6 +195,9 @@ private:
 #endif
 #ifdef WITH_VM_STAT
   std::shared_ptr<SysProcVMStat> m_sysProcVMStat = nullptr;
+#endif
+#ifdef WITH_JOB_CONTROL
+  std::shared_ptr<JobControl> m_jobControl = nullptr;
 #endif
   std::shared_ptr<ProcRegistry> m_procRegistry = nullptr;
   std::shared_ptr<SysProcStat> m_sysProcStat = nullptr;

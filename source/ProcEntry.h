@@ -31,6 +31,8 @@ public:
   void operator=(ProcEntry const &) = delete;
 
 public:
+  enum class State {Running, Sleeping, Waiting, Zombie, Stopped, TracingStop, Paging, Dead, Wakekill, Waking, Parked, Idle, Unknown};
+
   auto getShared(void) -> std::shared_ptr<ProcEntry> { return shared_from_this(); }
   bool update(const std::string &sourceName) override;
   bool update(void) override;
@@ -53,6 +55,8 @@ public:
     m_updateProcAcctPending = state;
   }
 #endif
+
+  auto getState(void) -> ProcEntry::State;
 
   auto getData(void) -> tkm::msg::monitor::ProcInfoEntry &
   {

@@ -182,14 +182,14 @@ bool ProcEntry::readProcStat(void)
     throw std::runtime_error("Fail to parse stat file");
   }
 
-  auto afterNameOffset = tokens.size() - 52;
-  uint64_t oldCPUTime = m_info.cpu_time();
-  uint64_t newCPUTime =
+  const auto afterNameOffset = tokens.size() - 52;
+  const uint64_t oldCPUTime = m_info.cpu_time();
+  const uint64_t newCPUTime =
       std::stoul(tokens[13 + afterNameOffset]) + std::stoul(tokens[14 + afterNameOffset]);
 
   m_info.set_cpu_time(newCPUTime);
 
-  auto timeNow = std::chrono::steady_clock::now();
+  const auto timeNow = std::chrono::steady_clock::now();
   using USec = std::chrono::microseconds;
 
   if (m_lastUpdateTime.time_since_epoch().count() == 0) {
@@ -203,6 +203,61 @@ bool ProcEntry::readProcStat(void)
   }
 
   return true;
+}
+
+auto ProcEntry::getState(void) -> ProcEntry::State
+{
+  auto state = ProcEntry::State::Unknown;
+
+  std::ifstream statStream{"/proc/" + std::to_string(m_pid) + "/stat"};
+  if (!statStream.is_open()) {
+    return state;
+  }
+
+  std::string line;
+  if (!std::getline(statStream, line)) {
+    return state;
+  }
+
+  std::vector<std::string> tokens;
+  std::string buf;
+
+  std::stringstream ss(line);
+  while (ss >> buf) {
+    tokens.push_back(buf);
+  }
+
+  if (tokens.size() < 52) {
+    throw std::runtime_error("Fail to parse stat file");
+  }
+
+  const auto afterNameOffset = tokens.size() - 52;
+  const auto stateSymbol = tokens[2 + afterNameOffset];
+
+  if (stateSymbol == "R")
+    state = ProcEntry::State::Running;
+  else if (stateSymbol == "S")
+    state = ProcEntry::State::Sleeping;
+  else if (stateSymbol == "D")
+    state = ProcEntry::State::Waiting;
+  else if (stateSymbol == "Z")
+    state = ProcEntry::State::Zombie;
+  else if (stateSymbol == "T")
+    state = ProcEntry::State::Stopped;
+  else if (stateSymbol == "t")
+    state = ProcEntry::State::TracingStop;
+  else if (stateSymbol == "W")
+    state = ProcEntry::State::Paging;
+  else if (stateSymbol == "X" || stateSymbol == "x")
+    state = ProcEntry::State::Dead;
+  else if (stateSymbol == "K")
+    state = ProcEntry::State::Wakekill;
+  else if (stateSymbol == "P")
+    state = ProcEntry::State::Parked;
+  else if (stateSymbol == "I")
+    state = ProcEntry::State::Idle;
+
+  return state;
 }
 
 bool ProcEntry::readProcSmapsRollup(void)
@@ -270,13 +325,14 @@ bool ProcEntry::countFileDescriptors(void)
   auto fdCount = m_info.fd_count();
 
   try {
-    fdCount = static_cast<unsigned int>(std::count_if(begin(dirIter), end(dirIter), [](auto &entry) {
+    fdCount =
+        static_cast<unsigned int>(std::count_if(begin(dirIter), end(dirIter), [](auto &entry) {
 #if __has_include(<filesystem>)
-      return entry.is_symlink();
+          return entry.is_symlink();
 #else
       return fs::is_symlink(entry);
 #endif
-    }));
+        }));
   } catch (...) {
     return false;
   }

@@ -28,7 +28,7 @@ namespace tkm::monitor
 class StateManager : public std::enable_shared_from_this<StateManager>
 {
 public:
-  enum class Action { MonitorCollector, RemoveCollector, UpdateWakeLock, UpdateProcessList };
+  enum class Action { MonitorCollector, RemoveCollector, UpdateWakeLock, UpdateProcessList, SuspendLaneUpdate, ResumeLaneUpdate };
 
   typedef struct Request {
     Action action;
@@ -52,6 +52,8 @@ public:
   {
     return m_activeCollectorList;
   }
+  bool getLaneUpdateSuspended(void) { return m_laneUpdateSuspended; }
+  void setLaneUpdateSuspended(const bool state) { m_laneUpdateSuspended = state; }
   auto pushRequest(StateManager::Request &request) -> int;
 
 private:
@@ -62,6 +64,7 @@ private:
   std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;
   std::shared_ptr<Timer> m_collectorsTimer = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
+  bool m_laneUpdateSuspended = false;
 };
 
 } // namespace tkm::monitor

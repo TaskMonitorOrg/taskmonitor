@@ -50,7 +50,8 @@ auto Options::getFor(Key key) -> string const
     return tkmDefaults.getFor(Defaults::Default::ContainersPath);
   case Key::CGroupsContextPath:
     if (hasConfigFile()) {
-      const optional<string> prop = m_configFile->getPropertyValue("monitor", -1, "CGroupsContextPath");
+      const optional<string> prop =
+          m_configFile->getPropertyValue("monitor", -1, "CGroupsContextPath");
       return prop.value_or(tkmDefaults.getFor(Defaults::Default::CGroupsContextPath));
     }
     return tkmDefaults.getFor(Defaults::Default::CGroupsContextPath);
@@ -247,6 +248,13 @@ auto Options::getFor(Key key) -> string const
       return prop.value_or(tkmDefaults.getFor(Defaults::Default::EnableSysProcVMStat));
     }
     return tkmDefaults.getFor(Defaults::Default::EnableSysProcVMStat);
+  case Key::EnableJobControl:
+    if (hasConfigFile()) {
+      const optional<string> prop =
+          m_configFile->getPropertyValue("monitor", -1, "EnableJobControl");
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::EnableJobControl));
+    }
+    return tkmDefaults.getFor(Defaults::Default::EnableJobControl);
   case Key::UpdateOnProcEvent:
     if (hasConfigFile()) {
       const optional<string> prop =
@@ -323,6 +331,24 @@ auto Options::getFor(Key key) -> string const
       return prop.value_or(tkmDefaults.getFor(Defaults::Default::UDSMonitorCollectorInactivity));
     }
     return tkmDefaults.getFor(Defaults::Default::UDSMonitorCollectorInactivity);
+  case Key::DefaultSuspendTimeout:
+    if (hasConfigFile()) {
+      const optional<string> prop =
+          m_configFile->getPropertyValue("jobcontrol", -1, "DefaultSuspendTimeout");
+
+      try {
+        auto interval =
+            std::stoul(prop.value_or(tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout)));
+        if (interval < 100000) {
+          return tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout);
+        }
+      } catch (...) {
+        return tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout);
+      }
+
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout));
+    }
+    return tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout);
   default:
     logError() << "Unknown option key";
     break;

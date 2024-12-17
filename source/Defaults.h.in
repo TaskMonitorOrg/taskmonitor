@@ -37,6 +37,7 @@ public:
     EnableStartupData,
     EnableProcFDCount,
     EnableSysProcVMStat,
+    EnableJobControl,
     UpdateOnProcEvent,
     StartupDataCleanupTime,
     ProdModeFastLaneInt,
@@ -54,6 +55,7 @@ public:
     CollectorInactiveTimeout,
     UDSMonitorCollectorInactivity,
     TCPActiveWakeLock,
+    DefaultSuspendTimeout
   };
 
   enum class Val { True, False, None, ProcAcct, ProcInfo };
@@ -86,6 +88,7 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::EnableStartupData, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::EnableProcFDCount, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::EnableSysProcVMStat, "false"));
+    m_table.insert(std::pair<Default, std::string>(Default::EnableJobControl, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::UpdateOnProcEvent, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::StartupDataCleanupTime, "60000000"));
     m_table.insert(std::pair<Default, std::string>(Default::TCPServerAddress, "localhost"));
@@ -96,6 +99,7 @@ public:
     m_table.insert(
         std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::TCPActiveWakeLock, "false"));
+    m_table.insert(std::pair<Default, std::string>(Default::DefaultSuspendTimeout, "1000000"));
 
     m_vals.insert(std::pair<Val, std::string>(Val::True, "true"));
     m_vals.insert(std::pair<Val, std::string>(Val::False, "false"));
