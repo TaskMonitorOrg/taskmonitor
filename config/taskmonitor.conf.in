@@ -116,7 +116,22 @@ MonitorCollectorInactivity=false
 [jobcontrol]
 ; Default timeout to suspend a group if not overwritten by group timeout
 ; The minimum enforced value is 1000000us
-DefaultSuspendTimeout=1000000
+JCDefaultSuspendTimeout=1000000
+; Trigger group based on a signal received on DBus. Should be set to the group
+; name the signal should trigger. If set to 'none' the JobControl will not 
+; listen to signal
+JCTriggerGroupOnSignal=none
+; Signal destination string to be used for registration
+JCSignalDestination=none
+; Signal path string to be used for registration
+JCSignalPath=none
+; Signal interface string to be used for registration
+JCSignalInterface=none
+; Signal name string to be used for registration
+JCSignalEventName=none
+; JobControl groups definition. It must contain the .Entries subkey and optional 
+; .Timeout subkey. If .Timeout not specified the DefaultSuspendTimeout will be
+; used
 Group1.Entries=stress-ng
 Group1.Timeout=1000000
 Group2.Entries=

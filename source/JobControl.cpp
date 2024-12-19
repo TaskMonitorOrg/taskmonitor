@@ -22,8 +22,6 @@
 namespace tkm::monitor
 {
 
-static bool doConnect(const std::shared_ptr<JobControl> mgr);
-static bool doCleanup(const std::shared_ptr<JobControl> mgr);
 static bool doTrigger(const std::shared_ptr<JobControl> mgr, const JobControl::Request &rq);
 
 JobControl::JobControl(const std::shared_ptr<Options> options)
@@ -51,9 +49,11 @@ auto JobControl::requestHandler(const JobControl::Request &request) -> bool
 {
   switch (request.action) {
   case JobControl::Action::Connect:
-    return doConnect(getShared());
+    return resetConnection();
   case JobControl::Action::Cleanup:
-    return doCleanup(getShared());
+    return triggerCleanup();
+  case JobControl::Action::RegisterSignal:
+    return registerForGroupSignal();
   case JobControl::Action::Trigger:
     return doTrigger(getShared(), request);
   default:
@@ -103,13 +103,22 @@ bool JobControl::resetConnection()
 
   logInfo() << "JobControl server registered";
 
+  const auto signalGroupName = m_options->getFor(Options::Key::JCTriggerGroupOnSignal);
+  if (!signalGroupName.empty()) {
+    if (signalGroupName != "none") {
+      logDebug() << "JobControl group on signal configured. Request registration";
+      JobControl::Request request = {.action = JobControl::Action::RegisterSignal, .arg = ""};
+      pushRequest(request);
+    }
+  }
+
   return true;
 }
 
 bool JobControl::triggerGroup(const std::string &groupName)
 {
   if (!m_options->hasConfigFile()) {
-    return false;
+    return true;
   }
   const std::vector<bswi::kf::Property> props =
       m_options->getConfigFile()->getProperties("jobcontrol", -1);
@@ -141,7 +150,8 @@ bool JobControl::triggerGroup(const std::string &groupName)
     groupEntriesVec.push_back(segment);
   }
 
-  unsigned int groupTimeoutUs = std::stoul(m_options->getFor(Options::Key::DefaultSuspendTimeout));
+  unsigned int groupTimeoutUs =
+      std::stoul(m_options->getFor(Options::Key::JCDefaultSuspendTimeout));
   try {
     auto interval = std::stoul(groupTimeout);
     if (interval >= 100000) {
@@ -190,10 +200,10 @@ bool JobControl::triggerGroup(const std::string &groupName)
   return true;
 }
 
-void JobControl::triggerCleanup()
+bool JobControl::triggerCleanup()
 {
   if (!m_options->hasConfigFile()) {
-    return;
+    return true;
   }
   logDebug() << "JobControl cleanup action";
 
@@ -237,16 +247,44 @@ void JobControl::triggerCleanup()
           }
         });
   }
+
+  return true;
 }
 
-static bool doConnect(const std::shared_ptr<JobControl> mgr)
+bool JobControl::registerForGroupSignal()
 {
-  return mgr->resetConnection();
-}
+  const auto signalDestination = m_options->getFor(Options::Key::JCSignalDestination);
+  const auto signalPath = m_options->getFor(Options::Key::JCSignalPath);
+  const auto signalInterface = m_options->getFor(Options::Key::JCSignalInterface);
+  const auto signalName = m_options->getFor(Options::Key::JCSignalEventName);
+  const auto groupName = m_options->getFor(Options::Key::JCTriggerGroupOnSignal);
 
-static bool doCleanup(const std::shared_ptr<JobControl> mgr)
-{
-  mgr->triggerCleanup();
+  if (groupName.empty() || signalDestination.empty() || signalPath.empty() ||
+      signalInterface.empty() || signalName.empty()) {
+    logWarn() << "Empty JobControl signal configuration";
+    return true;
+  }
+
+  if (groupName == "none" || signalDestination == "none" || signalPath == "none" ||
+      signalInterface == "none" || signalName == "none") {
+    logWarn() << "Invalid JobControl signal configuration";
+    return true;
+  }
+
+  logDebug() << "JobControl register on dest: " << signalDestination << " path: " << signalPath
+             << " interface: " << signalInterface << " name: " << signalName;
+  m_sdbusSignalProxy = sdbus::createProxy(signalDestination, signalPath);
+  m_sdbusSignalProxy->uponSignal(signalName).onInterface(signalInterface).call([this, groupName]() {
+    if (getInProgress()) {
+      logWarn() << "Trigger jobcontrol for group: " << groupName << " while in progress";
+    } else {
+      setInProgress(true);
+      JobControl::Request request = {.action = JobControl::Action::Trigger, .arg = groupName};
+      pushRequest(request);
+    }
+  });
+  m_sdbusSignalProxy->finishRegistration();
+
   return true;
 }
 

@@ -55,7 +55,12 @@ public:
     CollectorInactiveTimeout,
     UDSMonitorCollectorInactivity,
     TCPActiveWakeLock,
-    DefaultSuspendTimeout
+    JCDefaultSuspendTimeout,
+    JCTriggerGroupOnSignal,
+    JCSignalDestination,
+    JCSignalPath,
+    JCSignalInterface,
+    JCSignalEventName
   };
 
   enum class Val { True, False, None, ProcAcct, ProcInfo };
@@ -99,7 +104,12 @@ public:
     m_table.insert(
         std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::TCPActiveWakeLock, "false"));
-    m_table.insert(std::pair<Default, std::string>(Default::DefaultSuspendTimeout, "1000000"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCDefaultSuspendTimeout, "1000000"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCTriggerGroupOnSignal, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalDestination, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalPath, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalInterface, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalEventName, "none"));
 
     m_vals.insert(std::pair<Val, std::string>(Val::True, "true"));
     m_vals.insert(std::pair<Val, std::string>(Val::False, "false"));

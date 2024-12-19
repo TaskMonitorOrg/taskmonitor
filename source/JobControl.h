@@ -27,7 +27,7 @@ namespace tkm::monitor
 class JobControl : public std::enable_shared_from_this<JobControl>
 {
 public:
-  enum class Action { Connect, Trigger, Cleanup };
+  enum class Action { Connect, RegisterSignal, Trigger, Cleanup };
 
   typedef struct Request {
     Action action;
@@ -47,7 +47,8 @@ public:
   void setEventSource(bool enabled = true);
 
   bool resetConnection();
-  void triggerCleanup();
+  bool triggerCleanup();
+  bool registerForGroupSignal();
   bool triggerGroup(const std::string &groupName);
 
   void setInProgress(const bool state) { m_inProgress = state; }
@@ -66,6 +67,7 @@ private:
   std::shared_ptr<Options> m_options = nullptr;
   std::unique_ptr<sdbus::IConnection> m_sdbusConnection = nullptr;
   std::unique_ptr<sdbus::IObject> m_sdbusObject = nullptr;
+  std::unique_ptr<sdbus::IProxy> m_sdbusSignalProxy = nullptr;
   std::atomic<bool> m_inProgress = false;
   bool m_registered = false;
 };

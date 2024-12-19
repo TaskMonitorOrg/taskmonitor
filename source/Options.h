@@ -57,7 +57,12 @@ public:
     CollectorInactiveTimeout,
     UDSMonitorCollectorInactivity,
     TCPActiveWakeLock,
-    DefaultSuspendTimeout
+    JCDefaultSuspendTimeout,
+    JCTriggerGroupOnSignal,
+    JCSignalDestination,
+    JCSignalPath,
+    JCSignalInterface,
+    JCSignalEventName
   };
 
 public:

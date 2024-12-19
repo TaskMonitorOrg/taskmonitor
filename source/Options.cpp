@@ -331,24 +331,59 @@ auto Options::getFor(Key key) -> string const
       return prop.value_or(tkmDefaults.getFor(Defaults::Default::UDSMonitorCollectorInactivity));
     }
     return tkmDefaults.getFor(Defaults::Default::UDSMonitorCollectorInactivity);
-  case Key::DefaultSuspendTimeout:
+  case Key::JCDefaultSuspendTimeout:
     if (hasConfigFile()) {
       const optional<string> prop =
-          m_configFile->getPropertyValue("jobcontrol", -1, "DefaultSuspendTimeout");
+          m_configFile->getPropertyValue("jobcontrol", -1, "JCDefaultSuspendTimeout");
 
       try {
-        auto interval =
-            std::stoul(prop.value_or(tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout)));
+        auto interval = std::stoul(
+            prop.value_or(tkmDefaults.getFor(Defaults::Default::JCDefaultSuspendTimeout)));
         if (interval < 100000) {
-          return tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout);
+          return tkmDefaults.getFor(Defaults::Default::JCDefaultSuspendTimeout);
         }
       } catch (...) {
-        return tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout);
+        return tkmDefaults.getFor(Defaults::Default::JCDefaultSuspendTimeout);
       }
 
-      return prop.value_or(tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout));
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::JCDefaultSuspendTimeout));
     }
-    return tkmDefaults.getFor(Defaults::Default::DefaultSuspendTimeout);
+    return tkmDefaults.getFor(Defaults::Default::JCDefaultSuspendTimeout);
+  case Key::JCTriggerGroupOnSignal:
+    if (hasConfigFile()) {
+      const optional<string> prop =
+          m_configFile->getPropertyValue("jobcontrol", -1, "JCTriggerGroupOnSignal");
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::JCTriggerGroupOnSignal));
+    }
+    return tkmDefaults.getFor(Defaults::Default::JCTriggerGroupOnSignal);
+  case Key::JCSignalDestination:
+    if (hasConfigFile()) {
+      const optional<string> prop =
+          m_configFile->getPropertyValue("jobcontrol", -1, "JCSignalDestination");
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::JCSignalDestination));
+    }
+    return tkmDefaults.getFor(Defaults::Default::JCSignalDestination);
+  case Key::JCSignalPath:
+    if (hasConfigFile()) {
+      const optional<string> prop =
+          m_configFile->getPropertyValue("jobcontrol", -1, "JCSignalPath");
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::JCSignalPath));
+    }
+    return tkmDefaults.getFor(Defaults::Default::JCSignalPath);
+  case Key::JCSignalInterface:
+    if (hasConfigFile()) {
+      const optional<string> prop =
+          m_configFile->getPropertyValue("jobcontrol", -1, "JCSignalInterface");
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::JCSignalInterface));
+    }
+    return tkmDefaults.getFor(Defaults::Default::JCSignalInterface);
+  case Key::JCSignalEventName:
+    if (hasConfigFile()) {
+      const optional<string> prop =
+          m_configFile->getPropertyValue("jobcontrol", -1, "JCSignalEventName");
+      return prop.value_or(tkmDefaults.getFor(Defaults::Default::JCSignalEventName));
+    }
+    return tkmDefaults.getFor(Defaults::Default::JCSignalEventName);
   default:
     logError() << "Unknown option key";
     break;
