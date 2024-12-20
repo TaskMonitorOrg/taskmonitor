@@ -37,6 +37,7 @@ public:
     EnableStartupData,
     EnableProcFDCount,
     EnableSysProcVMStat,
+    EnableJobControl,
     UpdateOnProcEvent,
     StartupDataCleanupTime,
     ProdModeFastLaneInt,
@@ -54,6 +55,12 @@ public:
     CollectorInactiveTimeout,
     UDSMonitorCollectorInactivity,
     TCPActiveWakeLock,
+    JCDefaultSuspendTimeout,
+    JCTriggerGroupOnSignal,
+    JCSignalDestination,
+    JCSignalPath,
+    JCSignalInterface,
+    JCSignalEventName
   };
 
   enum class Val { True, False, None, ProcAcct, ProcInfo };
@@ -86,6 +93,7 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::EnableStartupData, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::EnableProcFDCount, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::EnableSysProcVMStat, "false"));
+    m_table.insert(std::pair<Default, std::string>(Default::EnableJobControl, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::UpdateOnProcEvent, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::StartupDataCleanupTime, "60000000"));
     m_table.insert(std::pair<Default, std::string>(Default::TCPServerAddress, "localhost"));
@@ -96,6 +104,12 @@ public:
     m_table.insert(
         std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::TCPActiveWakeLock, "false"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCDefaultSuspendTimeout, "1000000"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCTriggerGroupOnSignal, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalDestination, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalPath, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalInterface, "none"));
+    m_table.insert(std::pair<Default, std::string>(Default::JCSignalEventName, "none"));
 
     m_vals.insert(std::pair<Val, std::string>(Val::True, "true"));
     m_vals.insert(std::pair<Val, std::string>(Val::False, "false"));

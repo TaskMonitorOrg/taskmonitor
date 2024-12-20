@@ -124,6 +124,18 @@ Application::Application(const std::string &name,
   }
 #endif
 
+#ifdef WITH_JOB_CONTROL
+  if (m_options->getFor(Options::Key::EnableJobControl) ==
+      tkmDefaults.valFor(Defaults::Val::True)) {
+    m_jobControl = std::make_shared<JobControl>(m_options);
+    m_jobControl->setEventSource();
+
+    // Connect DBus server
+    JobControl::Request request = {.action = JobControl::Action::Connect, .arg = ""};
+    m_jobControl->pushRequest(request);
+  }
+#endif
+
   // Create state manager
   m_stateManager = std::make_shared<StateManager>(m_options);
   m_stateManager->setEventSource();
@@ -218,35 +230,41 @@ Application::Application(const std::string &name,
 void Application::enableUpdateLanes(void)
 {
   m_fastLaneTimer = std::make_shared<Timer>("FastLaneTimer", [this]() {
-    m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
-      if (entry->getUpdateLane() == IDataSource::UpdateLane::Fast) {
-        entry->update();
-      } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
-        entry->update(IDataSource::UpdateLane::Fast);
-      }
-    });
+    if (!m_stateManager->getLaneUpdateSuspended()) {
+      m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
+        if (entry->getUpdateLane() == IDataSource::UpdateLane::Fast) {
+          entry->update();
+        } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
+          entry->update(IDataSource::UpdateLane::Fast);
+        }
+      });
+    }
     return true;
   });
 
   m_paceLaneTimer = std::make_shared<Timer>("PaceLaneTimer", [this]() {
-    m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
-      if (entry->getUpdateLane() == IDataSource::UpdateLane::Pace) {
-        entry->update();
-      } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
-        entry->update(IDataSource::UpdateLane::Pace);
-      }
-    });
+    if (!m_stateManager->getLaneUpdateSuspended()) {
+      m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
+        if (entry->getUpdateLane() == IDataSource::UpdateLane::Pace) {
+          entry->update();
+        } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
+          entry->update(IDataSource::UpdateLane::Pace);
+        }
+      });
+    }
     return true;
   });
 
   m_slowLaneTimer = std::make_shared<Timer>("SlowLaneTimer", [this]() {
-    m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
-      if (entry->getUpdateLane() == IDataSource::UpdateLane::Slow) {
-        entry->update();
-      } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
-        entry->update(IDataSource::UpdateLane::Slow);
-      }
-    });
+    if (!m_stateManager->getLaneUpdateSuspended()) {
+      m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
+        if (entry->getUpdateLane() == IDataSource::UpdateLane::Slow) {
+          entry->update();
+        } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
+          entry->update(IDataSource::UpdateLane::Slow);
+        }
+      });
+    }
     return true;
   });
 

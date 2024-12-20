@@ -17,13 +17,15 @@
 #include "Application.h"
 #include "ProcEvent.h"
 
-namespace tkm::monitor {
+namespace tkm::monitor
+{
 
-static bool doCollectAndSend(const std::shared_ptr<ProcEvent> mgr,
-                             const ProcEvent::Request &rq);
+static bool doCollectAndSend(const std::shared_ptr<ProcEvent> mgr, const ProcEvent::Request &rq);
 
 ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
-    : Pollable("ProcEvent"), m_options(options) {
+: Pollable("ProcEvent")
+, m_options(options)
+{
   int txBufferSize, rxBufferSize;
 
   try {
@@ -37,13 +39,11 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
     throw std::runtime_error("Fail to create netlink socket");
   }
 
-  if (setsockopt(m_sockFd, SOL_SOCKET, SO_RCVBUF, &rxBufferSize,
-                 sizeof(rxBufferSize)) == -1) {
+  if (setsockopt(m_sockFd, SOL_SOCKET, SO_RCVBUF, &rxBufferSize, sizeof(rxBufferSize)) == -1) {
     throw std::runtime_error("Fail to set netlink rx socket buffer size");
   }
 
-  if (setsockopt(m_sockFd, SOL_SOCKET, SO_SNDBUF, &txBufferSize,
-                 sizeof(txBufferSize)) == -1) {
+  if (setsockopt(m_sockFd, SOL_SOCKET, SO_SNDBUF, &txBufferSize, sizeof(txBufferSize)) == -1) {
     throw std::runtime_error("Fail to set netlink tx socket buffer size");
   }
 
@@ -51,20 +51,17 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
   m_addr.nl_groups = CN_IDX_PROC;
   m_addr.nl_pid = static_cast<unsigned int>(getpid());
 
-  if (bind(m_sockFd, (struct sockaddr *)&m_addr, sizeof(m_addr)) == -1) {
+  if (bind(m_sockFd, (struct sockaddr *) &m_addr, sizeof(m_addr)) == -1) {
     throw std::runtime_error("Fail to bind netlink socket");
   }
 
   lateSetup(
       [this]() {
         __attribute__((aligned(NLMSG_ALIGNTO))) char
-            msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) +
-                    sizeof(struct proc_event)]{};
+            msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) + sizeof(struct proc_event)]{};
         struct nlmsghdr *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
-        struct cn_msg *cn_msg =
-            reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
-        struct proc_event *proc_ev =
-            reinterpret_cast<struct proc_event *>(&cn_msg->data[0]);
+        struct cn_msg *cn_msg = reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
+        struct proc_event *proc_ev = reinterpret_cast<struct proc_event *>(&cn_msg->data[0]);
         ssize_t rc;
 
         rc = recv(m_sockFd, &msg_buf, sizeof(msg_buf), 0);
@@ -72,8 +69,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           return true;
         } else if (rc == -1) {
           if (errno != ENOBUFS) {
-            logError() << "NetLink process receive error: "
-                       << ::strerror(errno);
+            logError() << "NetLink process receive error: " << ::strerror(errno);
             return false;
           }
 
@@ -93,39 +89,34 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           logDebug() << "ProcEvent Set mcast listen OK";
           break;
         case PROC_EVENT_FORK: {
-          logDebug() << "proc.event[fork]:" << " parent_pid="
-                     << proc_ev->event_data.fork.parent_pid
+          logDebug() << "proc.event[fork]:" << " parent_pid=" << proc_ev->event_data.fork.parent_pid
                      << " parent_tgid=" << proc_ev->event_data.fork.parent_tgid
                      << " child_pid=" << proc_ev->event_data.fork.child_pid
                      << " child_tgid=" << proc_ev->event_data.fork.child_tgid;
           m_eventData.set_fork_count(m_eventData.fork_count() + 1);
 
           // We only add a process entry in registry for processes
-          if (proc_ev->event_data.fork.child_pid ==
-              proc_ev->event_data.fork.child_tgid) {
+          if (proc_ev->event_data.fork.child_pid == proc_ev->event_data.fork.child_tgid) {
             if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
                 tkmDefaults.valFor(Defaults::Val::True)) {
-              App()->getProcRegistry()->addProcEntry(
-                  proc_ev->event_data.fork.child_tgid);
+              App()->getProcRegistry()->addProcEntry(proc_ev->event_data.fork.child_tgid);
             }
           }
           break;
         }
         case PROC_EVENT_EXEC: {
           logDebug() << "proc.event[exec]:" << " process_pid="
-                     << proc_ev->event_data.exec.process_pid << " process_tgid="
-                     << proc_ev->event_data.exec.process_tgid;
+                     << proc_ev->event_data.exec.process_pid
+                     << " process_tgid=" << proc_ev->event_data.exec.process_tgid;
           m_eventData.set_exec_count(m_eventData.exec_count() + 1);
           if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
               tkmDefaults.valFor(Defaults::Val::True)) {
-            App()->getProcRegistry()->updProcEntry(
-                proc_ev->event_data.exec.process_pid);
+            App()->getProcRegistry()->updProcEntry(proc_ev->event_data.exec.process_pid);
           }
           break;
         }
         case PROC_EVENT_UID: {
-          logDebug() << "proc.event[uid]:" << " process_pid="
-                     << proc_ev->event_data.id.process_pid
+          logDebug() << "proc.event[uid]:" << " process_pid=" << proc_ev->event_data.id.process_pid
                      << " process_tgid=" << proc_ev->event_data.id.process_tgid
                      << " ruid=" << proc_ev->event_data.id.r.ruid
                      << " euid=" << proc_ev->event_data.id.e.euid;
@@ -133,8 +124,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           break;
         }
         case PROC_EVENT_GID: {
-          logDebug() << "proc.event[gid]:" << " process_pid="
-                     << proc_ev->event_data.id.process_pid
+          logDebug() << "proc.event[gid]:" << " process_pid=" << proc_ev->event_data.id.process_pid
                      << " process_tgid=" << proc_ev->event_data.id.process_tgid
                      << " rgid=" << proc_ev->event_data.id.r.rgid
                      << " egid=" << proc_ev->event_data.id.e.egid;
@@ -142,17 +132,14 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           break;
         }
         case PROC_EVENT_EXIT: {
-          logDebug() << "proc.event[exit]:" << " process_pid="
-                     << proc_ev->event_data.id.process_pid
+          logDebug() << "proc.event[exit]:" << " process_pid=" << proc_ev->event_data.id.process_pid
                      << " process_tgid=" << proc_ev->event_data.id.process_tgid
                      << " exit_code=" << proc_ev->event_data.exit.exit_code;
           m_eventData.set_exit_count(m_eventData.exit_count() + 1);
-          if (proc_ev->event_data.exit.process_pid ==
-              proc_ev->event_data.exit.process_tgid) {
+          if (proc_ev->event_data.exit.process_pid == proc_ev->event_data.exit.process_tgid) {
             if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
                 tkmDefaults.valFor(Defaults::Val::True)) {
-              App()->getProcRegistry()->remProcEntry(
-                  proc_ev->event_data.exit.process_pid, true);
+              App()->getProcRegistry()->remProcEntry(proc_ev->event_data.exit.process_pid, true);
             }
           }
           break;
@@ -163,7 +150,8 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
 
         return true;
       },
-      m_sockFd, bswi::event::IPollable::Events::Level,
+      m_sockFd,
+      bswi::event::IPollable::Events::Level,
       bswi::event::IEventSource::Priority::Normal);
 
   // If the event is removed we stop the main application
@@ -177,22 +165,24 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
   });
 
   m_queue = std::make_shared<AsyncQueue<ProcEvent::Request>>(
-      "ProcEventQueue",
-      [this](const Request &request) { return requestHandler(request); });
+      "ProcEventQueue", [this](const Request &request) { return requestHandler(request); });
 }
 
-ProcEvent::~ProcEvent() {
+ProcEvent::~ProcEvent()
+{
   if (m_sockFd != -1) {
     ::close(m_sockFd);
     m_sockFd = -1;
   }
 }
 
-auto ProcEvent::pushRequest(ProcEvent::Request &request) -> int {
+auto ProcEvent::pushRequest(ProcEvent::Request &request) -> int
+{
   return m_queue->push(request);
 }
 
-void ProcEvent::setEventSource(bool enabled) {
+void ProcEvent::setEventSource(bool enabled)
+{
   if (enabled) {
     // Main pollable events
     App()->addEventSource(getShared());
@@ -211,7 +201,8 @@ void ProcEvent::setEventSource(bool enabled) {
   }
 }
 
-auto ProcEvent::requestHandler(const Request &request) -> bool {
+auto ProcEvent::requestHandler(const Request &request) -> bool
+{
   switch (request.action) {
   case ProcEvent::Action::CollectAndSend:
     return doCollectAndSend(getShared(), request);
@@ -223,14 +214,13 @@ auto ProcEvent::requestHandler(const Request &request) -> bool {
   return false;
 }
 
-void ProcEvent::startMonitoring(void) {
+void ProcEvent::startMonitoring(void)
+{
   __attribute__((aligned(NLMSG_ALIGNTO))) char
-      msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) +
-              sizeof(enum proc_cn_mcast_op)]{};
+      msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) + sizeof(enum proc_cn_mcast_op)]{};
   struct nlmsghdr *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
   struct cn_msg *cn_msg = reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
-  enum proc_cn_mcast_op *cn_mcast =
-      reinterpret_cast<enum proc_cn_mcast_op *>(&cn_msg->data[0]);
+  enum proc_cn_mcast_op *cn_mcast = reinterpret_cast<enum proc_cn_mcast_op *>(&cn_msg->data[0]);
 
   nl_hdr->nlmsg_len = sizeof(msg_buf);
   nl_hdr->nlmsg_pid = static_cast<uint32_t>(getpid());
@@ -247,8 +237,8 @@ void ProcEvent::startMonitoring(void) {
   }
 }
 
-static bool doCollectAndSend(const std::shared_ptr<ProcEvent> mgr,
-                             const ProcEvent::Request &rq) {
+static bool doCollectAndSend(const std::shared_ptr<ProcEvent> mgr, const ProcEvent::Request &rq)
+{
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_ProcEvent);

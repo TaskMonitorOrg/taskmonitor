@@ -32,6 +32,8 @@ static bool doMonitorCollector(const std::shared_ptr<StateManager> mgr,
 static bool doRemoveCollector(const std::shared_ptr<StateManager> mgr,
                               const StateManager::Request &rq);
 static bool doUpdateWakeLock(const std::shared_ptr<StateManager> mgr);
+static bool doSuspendLaneUpdate(const std::shared_ptr<StateManager> mgr);
+static bool doResumeLaneUpdate(const std::shared_ptr<StateManager> mgr);
 static bool doUpdateProcessList(void);
 
 #ifdef WITH_WAKE_LOCK
@@ -111,6 +113,10 @@ auto StateManager::requestHandler(const StateManager::Request &request) -> bool
     return doRemoveCollector(getShared(), request);
   case StateManager::Action::UpdateWakeLock:
     return doUpdateWakeLock(getShared());
+  case StateManager::Action::SuspendLaneUpdate:
+    return doSuspendLaneUpdate(getShared());
+  case StateManager::Action::ResumeLaneUpdate:
+    return doResumeLaneUpdate(getShared());
   case StateManager::Action::UpdateProcessList:
     return doUpdateProcessList();
   default:
@@ -205,6 +211,18 @@ static bool doUpdateProcessList(void)
   if (App()->getProcRegistry() != nullptr) {
     App()->getProcRegistry()->updateProcessList();
   }
+  return true;
+}
+
+static bool doSuspendLaneUpdate(const std::shared_ptr<StateManager> mgr)
+{
+  mgr->setLaneUpdateSuspended(true);
+  return true;
+}
+
+static bool doResumeLaneUpdate(const std::shared_ptr<StateManager> mgr)
+{
+  mgr->setLaneUpdateSuspended(false);
   return true;
 }
 

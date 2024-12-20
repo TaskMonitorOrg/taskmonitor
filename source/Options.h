@@ -48,6 +48,7 @@ public:
     EnableStartupData,
     EnableProcFDCount,
     EnableSysProcVMStat,
+    EnableJobControl,
     UpdateOnProcEvent,
     StartupDataCleanupTime,
     TCPServerAddress,
@@ -56,6 +57,12 @@ public:
     CollectorInactiveTimeout,
     UDSMonitorCollectorInactivity,
     TCPActiveWakeLock,
+    JCDefaultSuspendTimeout,
+    JCTriggerGroupOnSignal,
+    JCSignalDestination,
+    JCSignalPath,
+    JCSignalInterface,
+    JCSignalEventName
   };
 
 public:

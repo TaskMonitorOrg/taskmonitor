@@ -28,6 +28,7 @@ option(WITH_TESTS "Build test suite" N)
 option(WITH_TIDY "Build with clang-tidy" N)
 option(WITH_ASAN "Build with address sanitize" N)
 option(WITH_GCC_HARDEN_FLAGS "Build with GCC harden compile flags" N)
+option(WITH_JOB_CONTROL "Build with processes job suspend/resume control" N)
 
 # static library paths
 set(LIBTKM_STATIC_PATH "/usr/lib/libtkm.a" CACHE STRING "The libtaskmonitor static library path")
@@ -71,6 +72,10 @@ if(WITH_SYSTEMD)
     add_compile_options("-DWITH_SYSTEMD")
 else()
     set(WITH_SYSLOG ON CACHE BOOL "Build with syslog logger backend")
+endif()
+
+if(WITH_JOB_CONTROL)
+    add_compile_options("-DWITH_JOB_CONTROL")
 endif()
 
 # Build time configuration setup
@@ -165,6 +170,10 @@ configure_file(
     ${CMAKE_SOURCE_DIR}/config/taskmonitor.service.in
     ${CMAKE_BINARY_DIR}/config/taskmonitor.service)
 
+configure_file(
+    ${CMAKE_SOURCE_DIR}/config/taskmonitor-dbus.conf.in
+    ${CMAKE_BINARY_DIR}/config/taskmonitor-dbus.conf)
+
 # Dependencies
 find_package(PkgConfig REQUIRED)
 find_package(Threads REQUIRED)
@@ -212,6 +221,12 @@ endif()
 if(WITH_LXC)
     find_library(LIBLXC_LIBRARIES_ABS ${LIBLXC_LIBRARIES})
 endif()
+
+if(WITH_JOB_CONTROL)
+    find_package(sdbus-c++ REQUIRED)
+    LIST(APPEND BINARY_SRC source/JobControl.cpp)
+endif()
+
 
 include_directories(
     ${LIBNL_INCLUDE_DIRS}
@@ -286,6 +301,10 @@ target_link_libraries(taskmonitor
         ${LIBSYSTEMD_WRAP}
 )
 
+if(WITH_JOB_CONTROL)
+    target_link_libraries(taskmonitor PRIVATE SDBusCpp::sdbus-c++)
+endif()
+
 if(WITH_TESTS)
     enable_testing()
     add_subdirectory(tests)
@@ -306,6 +325,13 @@ if(WITH_SYSTEMD)
         ${CMAKE_BINARY_DIR}/config/taskmonitor.service
         DESTINATION
         ${CMAKE_INSTALL_FULL_SYSCONFDIR}/systemd/system)
+endif()
+
+if(WITH_JOB_CONTROL)
+    install(FILES
+        ${CMAKE_BINARY_DIR}/config/taskmonitor-dbus.conf
+        DESTINATION
+        ${CMAKE_INSTALL_FULL_SYSCONFDIR}/dbus-1/system.d)
 endif()
 
 # Install license file
@@ -338,3 +364,4 @@ message (STATUS "WITH_TESTS: "              ${WITH_TESTS})
 message (STATUS "WITH_TIDY: "               ${WITH_TIDY})
 message (STATUS "WITH_ASAN: "               ${WITH_ASAN})
 message (STATUS "WITH_GCC_HARDEN_FLAGS: "   ${WITH_GCC_HARDEN_FLAGS})
+message (STATUS "WITH_JOB_CONTROL: "        ${WITH_JOB_CONTROL})

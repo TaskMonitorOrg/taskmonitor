@@ -106,6 +106,11 @@ void ProcRegistry::initFromProc(void)
       }
     }
   }
+
+#ifdef WITH_JOB_CONTROL
+  JobControl::Request request = {.action = JobControl::Action::Cleanup, .arg = ""};
+  App()->getJobControl()->pushRequest(request);
+#endif
 }
 
 auto ProcRegistry::getProcEntry(int pid) -> const std::shared_ptr<ProcEntry>
