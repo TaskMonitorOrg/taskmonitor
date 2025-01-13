@@ -108,8 +108,10 @@ void ProcRegistry::initFromProc(void)
   }
 
 #ifdef WITH_JOB_CONTROL
-  JobControl::Request request = {.action = JobControl::Action::Cleanup, .arg = ""};
-  App()->getJobControl()->pushRequest(request);
+  if (App()->getJobControl() != nullptr) {
+    JobControl::Request request = {.action = JobControl::Action::Cleanup, .arg = ""};
+    App()->getJobControl()->pushRequest(request);
+  }
 #endif
 }
 
