@@ -30,16 +30,7 @@ public:
     RxBufferSize,
     TxBufferSize,
     MsgBufferSize,
-    EnableProcEvent,
-    EnableProcAcct,
-    EnableTCPServer,
-    EnableUDSServer,
-    EnableStartupData,
     EnableProcFDCount,
-    EnableSysProcVMStat,
-    EnableJobControl,
-    UpdateOnProcEvent,
-    StartupDataCleanupTime,
     ProdModeFastLaneInt,
     ProdModePaceLaneInt,
     ProdModeSlowLaneInt,
@@ -49,18 +40,39 @@ public:
     ProfModeIfPath,
     SelfLowerPriority,
     ReadProcAtInit,
-    TCPServerAddress,
-    TCPServerPort,
-    UDSServerSocketPath,
-    CollectorInactiveTimeout,
-    UDSMonitorCollectorInactivity,
-    TCPActiveWakeLock,
+#ifdef WITH_PROC_EVENT
+    EnableProcEvent,
+    UpdateOnProcEvent,
+#endif
+#ifdef WITH_PROC_ACCT
+    EnableProcAcct,
+#endif
+#ifdef WITH_STARTUP_DATA
+    EnableStartupData,
+    StartupDataCleanupTime,
+#endif
+#ifdef WITH_VM_STAT
+    EnableSysProcVMStat,
+#endif
+#ifdef WITH_JOB_CONTROL
+    EnableJobControl,
     JCDefaultSuspendTimeout,
     JCTriggerGroupOnSignal,
     JCSignalDestination,
     JCSignalPath,
     JCSignalInterface,
-    JCSignalEventName
+    JCSignalEventName,
+#endif
+#ifdef WITH_WAKE_LOCK
+    TCPActiveWakeLock,
+#endif
+    EnableTCPServer,
+    TCPServerAddress,
+    TCPServerPort,
+    CollectorInactiveTimeout,
+    EnableUDSServer,
+    UDSServerSocketPath,
+    UDSMonitorCollectorInactivity,
   };
 
   enum class Val { True, False, None, ProcAcct, ProcInfo };
@@ -71,8 +83,12 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::Version, "@PROJECT_VERSION@"));
     m_table.insert(std::pair<Default, std::string>(Default::ConfPath, "@TKM_CONFIG_FILE@"));
     m_table.insert(std::pair<Default, std::string>(Default::LogLevel, "info"));
+#ifdef WITH_LXC
     m_table.insert(std::pair<Default, std::string>(Default::ContainersPath, "/var/lib/lxc"));
+#endif
+#ifdef WITH_CGROUPS_CONTEXT
     m_table.insert(std::pair<Default, std::string>(Default::CGroupsContextPath, "/lxc"));
+#endif
     m_table.insert(std::pair<Default, std::string>(Default::RuntimeDirectory, "/run/taskmonitor"));
     m_table.insert(std::pair<Default, std::string>(Default::RxBufferSize, "524288"));
     m_table.insert(std::pair<Default, std::string>(Default::TxBufferSize, "524288"));
@@ -86,30 +102,42 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::ProfModeIfPath, "none"));
     m_table.insert(std::pair<Default, std::string>(Default::SelfLowerPriority, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::ReadProcAtInit, "true"));
+#ifdef WITH_PROC_EVENT
     m_table.insert(std::pair<Default, std::string>(Default::EnableProcEvent, "true"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableProcAcct, "true"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableTCPServer, "true"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableUDSServer, "false"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableStartupData, "false"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableProcFDCount, "false"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableSysProcVMStat, "false"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableJobControl, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::UpdateOnProcEvent, "true"));
+#endif
+#ifdef WITH_PROC_ACCT
+    m_table.insert(std::pair<Default, std::string>(Default::EnableProcAcct, "true"));
+#endif
+#ifdef WITH_STARTUP_DATA
+    m_table.insert(std::pair<Default, std::string>(Default::EnableStartupData, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::StartupDataCleanupTime, "60000000"));
+#endif
+    m_table.insert(std::pair<Default, std::string>(Default::EnableTCPServer, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::TCPServerAddress, "localhost"));
     m_table.insert(std::pair<Default, std::string>(Default::TCPServerPort, "3357"));
+    m_table.insert(std::pair<Default, std::string>(Default::CollectorInactiveTimeout, "10000000"));
+    m_table.insert(std::pair<Default, std::string>(Default::EnableUDSServer, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::UDSServerSocketPath,
                                                    "/run/taskmonitor/taskmonitor.sock"));
-    m_table.insert(std::pair<Default, std::string>(Default::CollectorInactiveTimeout, "10000000"));
     m_table.insert(
         std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "false"));
-    m_table.insert(std::pair<Default, std::string>(Default::TCPActiveWakeLock, "false"));
+    m_table.insert(std::pair<Default, std::string>(Default::EnableProcFDCount, "false"));
+#ifdef WITH_VM_STAT
+    m_table.insert(std::pair<Default, std::string>(Default::EnableSysProcVMStat, "false"));
+#endif
+#ifdef WITH_JOB_CONTROL
+    m_table.insert(std::pair<Default, std::string>(Default::EnableJobControl, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::JCDefaultSuspendTimeout, "1000000"));
     m_table.insert(std::pair<Default, std::string>(Default::JCTriggerGroupOnSignal, "none"));
     m_table.insert(std::pair<Default, std::string>(Default::JCSignalDestination, "none"));
     m_table.insert(std::pair<Default, std::string>(Default::JCSignalPath, "none"));
     m_table.insert(std::pair<Default, std::string>(Default::JCSignalInterface, "none"));
     m_table.insert(std::pair<Default, std::string>(Default::JCSignalEventName, "none"));
+#endif
+#ifdef WITH_WAKE_LOCK
+    m_table.insert(std::pair<Default, std::string>(Default::TCPActiveWakeLock, "false"));
+#endif
 
     m_vals.insert(std::pair<Val, std::string>(Val::True, "true"));
     m_vals.insert(std::pair<Val, std::string>(Val::False, "false"));

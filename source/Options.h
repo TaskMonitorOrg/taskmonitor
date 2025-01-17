@@ -32,6 +32,7 @@ public:
     RxBufferSize,
     TxBufferSize,
     MsgBufferSize,
+    EnableProcFDCount,
     ProdModeFastLaneInt,
     ProdModePaceLaneInt,
     ProdModeSlowLaneInt,
@@ -41,28 +42,39 @@ public:
     ProfModeIfPath,
     SelfLowerPriority,
     ReadProcAtInit,
+#ifdef WITH_PROC_EVENT
     EnableProcEvent,
-    EnableProcAcct,
-    EnableTCPServer,
-    EnableUDSServer,
-    EnableStartupData,
-    EnableProcFDCount,
-    EnableSysProcVMStat,
-    EnableJobControl,
     UpdateOnProcEvent,
+#endif
+#ifdef WITH_PROC_ACCT
+    EnableProcAcct,
+#endif
+#ifdef WITH_STARTUP_DATA
+    EnableStartupData,
     StartupDataCleanupTime,
-    TCPServerAddress,
-    TCPServerPort,
-    UDSServerSocketPath,
-    CollectorInactiveTimeout,
-    UDSMonitorCollectorInactivity,
-    TCPActiveWakeLock,
+#endif
+#ifdef WITH_VM_STAT
+    EnableSysProcVMStat,
+#endif
+#ifdef WITH_JOB_CONTROL
+    EnableJobControl,
     JCDefaultSuspendTimeout,
     JCTriggerGroupOnSignal,
     JCSignalDestination,
     JCSignalPath,
     JCSignalInterface,
-    JCSignalEventName
+    JCSignalEventName,
+#endif
+#ifdef WITH_WAKE_LOCK
+    TCPActiveWakeLock,
+#endif
+    EnableTCPServer,
+    TCPServerAddress,
+    TCPServerPort,
+    CollectorInactiveTimeout,
+    EnableUDSServer,
+    UDSServerSocketPath,
+    UDSMonitorCollectorInactivity,
   };
 
 public:
@@ -71,6 +83,16 @@ public:
   auto getFor(Key key) -> std::string const;
   bool hasConfigFile() { return m_configFile != nullptr; }
   auto getConfigFile() -> std::shared_ptr<bswi::kf::KeyFile> { return m_configFile; }
+
+private:
+  auto getStringOrDefault(const std::string &section,
+                          const std::string &prop,
+                          Defaults::Default defval) -> const std::string;
+  auto getStringOrDefaultValidateInterval(const std::string &section,
+                                          const std::string &prop,
+                                          Defaults::Default defval,
+                                          long min,
+                                          long max) -> const std::string;
 
 private:
   std::shared_ptr<bswi::kf::KeyFile> m_configFile = nullptr;
