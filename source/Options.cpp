@@ -48,11 +48,11 @@ auto Options::getStringOrDefaultValidateInterval(const std::string &section,
 
     try {
       auto interval = std::stoul(optProp.value_or(tkmDefaults.getFor(defval)));
-      if ((min != -1) && (interval < min)) {
+      if ((min != -1) && (interval < static_cast<unsigned long>(min))) {
         logWarn() << "Option '" << section << "::" << prop << "' not in range. Use default!";
         return tkmDefaults.getFor(defval);
       }
-      if ((max != -1) && (interval > max)) {
+      if ((max != -1) && (interval > static_cast<unsigned long>(max))) {
         logWarn() << "Option '" << section << "::" << prop << "' not in range. Use default!";
         return tkmDefaults.getFor(defval);
       }
