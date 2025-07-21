@@ -11,11 +11,18 @@
 
 #include <linux/cn_proc.h>
 #include <linux/connector.h>
+#include <linux/version.h>
 #include <netdb.h>
 #include <unistd.h>
 
 #include "Application.h"
 #include "ProcEvent.h"
+
+#if LINUX_VERSION_CODE <= KERNEL_VERSION(6,6,0)
+#define GET_EVENT_TYPE(type) (proc_event::what::type)
+#else
+#define GET_EVENT_TYPE(type) (proc_cn_event::type)
+#endif
 
 namespace tkm::monitor
 {
@@ -84,11 +91,11 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           return true;
         }
 
-        switch (static_cast<enum proc_cn_event>(proc_ev->what)) {
-        case PROC_EVENT_NONE:
+        switch (proc_ev->what) {
+        case GET_EVENT_TYPE(PROC_EVENT_NONE):
           logDebug() << "ProcEvent Set mcast listen OK";
           break;
-        case PROC_EVENT_FORK: {
+        case GET_EVENT_TYPE(PROC_EVENT_FORK): {
           logDebug() << "proc.event[fork]:" << " parent_pid=" << proc_ev->event_data.fork.parent_pid
                      << " parent_tgid=" << proc_ev->event_data.fork.parent_tgid
                      << " child_pid=" << proc_ev->event_data.fork.child_pid
@@ -104,7 +111,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           }
           break;
         }
-        case PROC_EVENT_EXEC: {
+        case GET_EVENT_TYPE(PROC_EVENT_EXEC): {
           logDebug() << "proc.event[exec]:" << " process_pid="
                      << proc_ev->event_data.exec.process_pid
                      << " process_tgid=" << proc_ev->event_data.exec.process_tgid;
@@ -115,7 +122,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           }
           break;
         }
-        case PROC_EVENT_UID: {
+        case GET_EVENT_TYPE(PROC_EVENT_UID): {
           logDebug() << "proc.event[uid]:" << " process_pid=" << proc_ev->event_data.id.process_pid
                      << " process_tgid=" << proc_ev->event_data.id.process_tgid
                      << " ruid=" << proc_ev->event_data.id.r.ruid
@@ -123,7 +130,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           m_eventData.set_uid_count(m_eventData.uid_count() + 1);
           break;
         }
-        case PROC_EVENT_GID: {
+        case GET_EVENT_TYPE(PROC_EVENT_GID): {
           logDebug() << "proc.event[gid]:" << " process_pid=" << proc_ev->event_data.id.process_pid
                      << " process_tgid=" << proc_ev->event_data.id.process_tgid
                      << " rgid=" << proc_ev->event_data.id.r.rgid
@@ -131,7 +138,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
           m_eventData.set_gid_count(m_eventData.gid_count() + 1);
           break;
         }
-        case PROC_EVENT_EXIT: {
+        case GET_EVENT_TYPE(PROC_EVENT_EXIT): {
           logDebug() << "proc.event[exit]:" << " process_pid=" << proc_ev->event_data.id.process_pid
                      << " process_tgid=" << proc_ev->event_data.id.process_tgid
                      << " exit_code=" << proc_ev->event_data.exit.exit_code;
