@@ -113,7 +113,6 @@ if(WITH_GCC_HARDEN_FLAGS)
         -Wno-strict-aliasing
         -fstack-protector-strong
         -fwrapv
-        -fpermissive  # Need this until cn_proc.h is fixed in newest kernels: https://lore.kernel.org/netdev/3878dc5a-9046-4d7a-bf9e-70dcdc5d9265@p183
         -Wformat-signedness
         -Wmissing-include-dirs
         -Wimplicit-fallthrough=5

@@ -18,7 +18,7 @@
 #include "Application.h"
 #include "ProcEvent.h"
 
-#if LINUX_VERSION_CODE <= KERNEL_VERSION(6,6,0)
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 6, 0)
 #define GET_EVENT_TYPE(type) (proc_event::what::type)
 #else
 #define GET_EVENT_TYPE(type) (proc_cn_event::type)
