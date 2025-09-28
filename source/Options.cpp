@@ -122,10 +122,18 @@ auto Options::getFor(Key key) -> string const
   case Key::EnableProcAcct:
     return getStringOrDefault("monitor", "EnableProcAcct", Defaults::Default::EnableProcAcct);
 #endif
+#ifdef WITH_TCP_SERVER
   case Key::EnableTCPServer:
     return getStringOrDefault("monitor", "EnableTCPServer", Defaults::Default::EnableTCPServer);
+#endif
+#ifdef WITH_UDS_SERVER
   case Key::EnableUDSServer:
     return getStringOrDefault("monitor", "EnableUDSServer", Defaults::Default::EnableUDSServer);
+#endif
+#ifdef WITH_UDP_SENDER
+  case Key::EnableUDPSender:
+    return getStringOrDefault("monitor", "EnableUDPSender", Defaults::Default::EnableUDPSender);
+#endif
 #ifdef WITH_STARTUP_DATA
   case Key::EnableStartupData:
     return getStringOrDefault("monitor", "EnableStartupData", Defaults::Default::EnableStartupData);
@@ -173,6 +181,7 @@ auto Options::getFor(Key key) -> string const
                                               Defaults::Default::CollectorInactiveTimeout,
                                               3000000,
                                               -1);
+#ifdef WITH_TCP_SERVER
   case Key::TCPServerAddress:
     return getStringOrDefault("tcpserver", "ServerAddress", Defaults::Default::TCPServerAddress);
   case Key::TCPServerPort:
@@ -181,12 +190,21 @@ auto Options::getFor(Key key) -> string const
   case Key::TCPActiveWakeLock:
     return getStringOrDefault("tcpserver", "ActiveWakeLock", Defaults::Default::TCPActiveWakeLock);
 #endif
+#endif
+#ifdef WITH_UDS_SERVER
   case Key::UDSServerSocketPath:
     return getStringOrDefault("udsserver", "SocketPath", Defaults::Default::UDSServerSocketPath);
   case Key::UDSMonitorCollectorInactivity:
     return getStringOrDefault("udsserver",
                               "MonitorCollectorInactivity",
                               Defaults::Default::UDSMonitorCollectorInactivity);
+#endif
+#ifdef WITH_UDP_SENDER
+  case Key::UDPSenderAddress:
+    return getStringOrDefault("UDPSender", "ServerAddress", Defaults::Default::UDPSenderAddress);
+  case Key::UDPSenderPort:
+    return getStringOrDefault("UDPSender", "ServerPort", Defaults::Default::UDPSenderPort);
+#endif
   default:
     logError() << "Unknown option key";
     break;

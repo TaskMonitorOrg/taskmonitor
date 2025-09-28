@@ -16,6 +16,7 @@
 #include <taskmonitor/taskmonitor.h>
 
 #include "IDataSource.h"
+#include "Logger.h"
 
 namespace tkm::monitor
 {
@@ -49,7 +50,13 @@ public:
 
   auto getShared() -> std::shared_ptr<ProcEntry> { return shared_from_this(); }
   auto update(const std::string &sourceName) -> bool override;
-  auto update() -> bool override;
+  auto update() -> bool final;
+
+  auto pushRequest(IDataSource::Request &request) -> int final 
+  { 
+    logError() << "Push request not supported in ProcEntry. Request data from ProcRegistry";
+    return -1; 
+  };
 
 #ifdef WITH_PROC_ACCT
   auto getAcct() -> tkm::msg::monitor::ProcAcct & { return m_acct; }

@@ -26,13 +26,6 @@ namespace tkm::monitor
 class SysProcVMStat : public IDataSource, public std::enable_shared_from_this<SysProcVMStat>
 {
 public:
-  enum class Action { UpdateStats, CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
-public:
   explicit SysProcVMStat(const std::shared_ptr<Options> &options);
   SysProcVMStat(SysProcVMStat const &) = delete;
   auto operator=(SysProcVMStat const &) -> SysProcVMStat & = delete;
@@ -43,7 +36,7 @@ public:
 public:
   auto getShared() -> std::shared_ptr<SysProcVMStat> { return shared_from_this(); }
   auto getProcVMStat() -> tkm::msg::monitor::SysProcVMStat & { return m_data; }
-  auto pushRequest(SysProcVMStat::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void setEventSource(bool enabled = true);
   auto update() -> bool final;
 

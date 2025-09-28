@@ -12,6 +12,8 @@
 #include "StartupData.h"
 #include "Application.h"
 
+#include "Helpers.h"
+
 #include "../bswinfra/source/Timer.h"
 
 namespace tkm::monitor
@@ -89,18 +91,11 @@ void StartupData::addPsiData(const tkm::msg::monitor::SysProcPressure &data)
 
 auto StartupData::requestHandler(const Request &request) -> bool
 {
-  bool status = false;
-
-  switch (request.action) {
-  case StartupData::Action::CollectAndSend:
-    status = doCollectAndSend(getShared(), request);
-    break;
-  default:
-    logError() << "Unknown action request";
-    break;
+  if (request.action == tkm::strings::CollectAndSend) {
+    return doCollectAndSend(getShared(), request);
   }
-
-  return status;
+  logError() << "StartupData: Unknown action request " << request.action;
+  return false;
 }
 
 static auto doCollectAndSend(const std::shared_ptr<StartupData> &mgr,

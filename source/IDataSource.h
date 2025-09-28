@@ -14,6 +14,8 @@
 #include <cstdint>
 #include <string>
 
+#include "ICollector.h"
+
 namespace tkm::monitor
 {
 
@@ -21,16 +23,19 @@ class IDataSource
 {
 public:
   using UpdateLane = enum _UpdateLane { Fast, Pace, Slow, Any };
+  using Request = struct Request {
+    const std::string_view action;
+    std::string_view argument;
+    std::shared_ptr<ICollector> collector;
+  };
 
 public:
   IDataSource() = default;
-  ~IDataSource() = default;
-
-public:
   IDataSource(IDataSource const &) = delete;
   auto operator=(IDataSource const &) -> IDataSource & = delete;
   IDataSource(IDataSource &&) = delete;
   auto operator=(IDataSource &&) -> IDataSource & = delete;
+  ~IDataSource() = default;
 
 public:
   auto getUpdateInterval() -> uint64_t { return m_updateInterval; };
@@ -42,10 +47,12 @@ public:
   }
   auto getUpdateLane() -> UpdateLane { return m_updateLane; }
   void setUpdateLane(UpdateLane lane) { m_updateLane = lane; }
+
+  virtual auto pushRequest(IDataSource::Request &request) -> int = 0;
   virtual auto update(const std::string & /*unused*/) -> bool { return update(); };
   virtual auto update(UpdateLane /*unused*/) -> bool { return update(); };
   virtual auto update() -> bool = 0;
-
+  
 protected:
   auto getUpdatePending() -> bool { return m_updatePending; }
   void setUpdatePending(bool state) { m_updatePending = state; }

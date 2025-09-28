@@ -14,6 +14,8 @@
 #include "Application.h"
 #include "UDSCollector.h"
 
+#include "Helpers.h"
+
 namespace tkm::monitor
 {
 
@@ -28,9 +30,7 @@ static auto doGetSysProcPressure(const std::shared_ptr<UDSCollector> &collector)
 static auto doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> &collector) -> bool;
 static auto doGetSysProcWireless(const std::shared_ptr<UDSCollector> &collector) -> bool;
 static auto doGetContextInfo(const std::shared_ptr<UDSCollector> &collector) -> bool;
-#ifdef WITH_VM_STAT
 static auto doGetSysProcVMStat(const std::shared_ptr<UDSCollector> &collector) -> bool;
-#endif
 
 UDSCollector::UDSCollector(int fd)
 : ICollector("UDSCollector", ICollector::Type::UDS, fd)
@@ -240,20 +240,19 @@ static auto doGetProcAcct(const std::shared_ptr<UDSCollector> &collector) -> boo
 {
 #ifdef WITH_PROC_ACCT
   if (App()->getProcAcct() != nullptr) {
-    ProcRegistry::Request rq = {.action = ProcRegistry::Action::CollectAndSendProcAcct,
+    ProcRegistry::Request rq = {.action = tkm::strings::CollectAndSendProcAcct,
                                 .collector = collector};
     return App()->getProcRegistry()->pushRequest(rq);
   }
-  return true;
 #else
   static_cast<void>(collector);
-  return true;
 #endif
+  return true;
 }
 
 static auto doGetProcInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
-  ProcRegistry::Request rq = {.action = ProcRegistry::Action::CollectAndSendProcInfo,
+  ProcRegistry::Request rq = {.action = tkm::strings::CollectAndSendProcInfo,
                               .collector = collector};
   return App()->getProcRegistry()->pushRequest(rq);
 }
@@ -261,8 +260,7 @@ static auto doGetProcInfo(const std::shared_ptr<UDSCollector> &collector) -> boo
 static auto doGetSysProcWireless(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcWireless() != nullptr) {
-    SysProcWireless::Request rq = {.action = SysProcWireless::Action::CollectAndSend,
-                                   .collector = collector};
+    SysProcWireless::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getSysProcWireless()->pushRequest(rq);
   }
   return true;
@@ -272,21 +270,19 @@ static auto doGetProcEventStats(const std::shared_ptr<UDSCollector> &collector) 
 {
 #ifdef WITH_PROC_EVENT
   if (App()->getProcEvent() != nullptr) {
-    ProcEvent::Request rq = {.action = ProcEvent::Action::CollectAndSend, .collector = collector};
+    ProcEvent::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getProcEvent()->pushRequest(rq);
   }
-  return true;
 #else
   static_cast<void>(collector);
-  return true;
 #endif
+  return true;
 }
 
 static auto doGetSysProcMemInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcMemInfo() != nullptr) {
-    SysProcMemInfo::Request rq = {.action = SysProcMemInfo::Action::CollectAndSend,
-                                  .collector = collector};
+    SysProcMemInfo::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getSysProcMemInfo()->pushRequest(rq);
   }
   return true;
@@ -295,8 +291,7 @@ static auto doGetSysProcMemInfo(const std::shared_ptr<UDSCollector> &collector) 
 static auto doGetSysProcDiskStats(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcDiskStats() != nullptr) {
-    SysProcDiskStats::Request rq = {.action = SysProcDiskStats::Action::CollectAndSend,
-                                    .collector = collector};
+    SysProcDiskStats::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getSysProcDiskStats()->pushRequest(rq);
   }
   return true;
@@ -305,8 +300,7 @@ static auto doGetSysProcDiskStats(const std::shared_ptr<UDSCollector> &collector
 static auto doGetSysProcStat(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcStat() != nullptr) {
-    SysProcStat::Request rq = {.action = SysProcStat::Action::CollectAndSend,
-                               .collector = collector};
+    SysProcStat::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getSysProcStat()->pushRequest(rq);
   }
   return true;
@@ -315,8 +309,7 @@ static auto doGetSysProcStat(const std::shared_ptr<UDSCollector> &collector) -> 
 static auto doGetSysProcPressure(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcPressure() != nullptr) {
-    SysProcPressure::Request rq = {.action = SysProcPressure::Action::CollectAndSend,
-                                   .collector = collector};
+    SysProcPressure::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getSysProcPressure()->pushRequest(rq);
   }
   return true;
@@ -325,8 +318,7 @@ static auto doGetSysProcPressure(const std::shared_ptr<UDSCollector> &collector)
 static auto doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcBuddyInfo() != nullptr) {
-    SysProcBuddyInfo::Request rq = {.action = SysProcBuddyInfo::Action::CollectAndSend,
-                                    .collector = collector};
+    SysProcBuddyInfo::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getSysProcBuddyInfo()->pushRequest(rq);
   }
   return true;
@@ -334,21 +326,22 @@ static auto doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> &collector
 
 static auto doGetContextInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
-  ProcRegistry::Request rq = {.action = ProcRegistry::Action::CollectAndSendContextInfo,
+  ProcRegistry::Request rq = {.action = tkm::strings::CollectAndSendContextInfo,
                               .collector = collector};
   return App()->getProcRegistry()->pushRequest(rq);
 }
 
-#ifdef WITH_VM_STAT
 static auto doGetSysProcVMStat(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
+#ifdef WITH_VM_STAT
   if (App()->getSysProcVMStat() != nullptr) {
-    SysProcVMStat::Request rq = {.action = SysProcVMStat::Action::CollectAndSend,
-                                 .collector = collector};
+    SysProcVMStat::Request rq = {.action = tkm::strings::CollectAndSend, .collector = collector};
     return App()->getSysProcVMStat()->pushRequest(rq);
   }
+#else
+  static_cast<void>(collector);
+#endif
   return true;
 }
-#endif
 
 } // namespace tkm::monitor

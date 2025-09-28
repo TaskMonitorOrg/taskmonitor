@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <string>
 #include <taskmonitor/taskmonitor.h>
 
 #include "ICollector.h"
@@ -114,9 +115,8 @@ class StartupData : public std::enable_shared_from_this<StartupData>
   };
 
 public:
-  enum class Action { CollectAndSend };
   using Request = struct Request {
-    Action action;
+    const std::string_view action;
     std::shared_ptr<ICollector> collector;
   };
 

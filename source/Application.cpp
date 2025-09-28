@@ -9,6 +9,7 @@
  *-
  */
 
+#include "IDataSource.h"
 #ifdef WITH_SYSTEMD
 #include <systemd/sd-daemon.h>
 #endif
@@ -21,6 +22,7 @@ namespace fs = std::experimental::filesystem;
 #endif
 
 #include "Application.h"
+#include "Helpers.h"
 
 #define USEC2SEC(x) (x / 1000000)
 
@@ -76,6 +78,7 @@ Application::Application(const std::string &name,
   logDebug() << "Update lanes interval fast=" << m_fastLaneInterval
              << " pace=" << m_paceLaneInterval << " slow=" << m_slowLaneInterval;
 
+#ifdef WITH_TCP_SERVER
   if (m_options->getFor(Options::Key::EnableTCPServer) == tkmDefaults.valFor(Defaults::Val::True)) {
     if (profModeEnabled) {
       m_netServer = std::make_shared<TCPServer>(m_options);
@@ -87,7 +90,8 @@ Application::Application(const std::string &name,
       }
     }
   }
-
+#endif
+#ifdef WITH_UDS_SERVER
   if (m_options->getFor(Options::Key::EnableUDSServer) == tkmDefaults.valFor(Defaults::Val::True)) {
     m_udsServer = std::make_shared<UDSServer>(m_options);
     try {
@@ -97,14 +101,21 @@ Application::Application(const std::string &name,
       logError() << "Fail to start UDS server. Exception: " << e.what();
     }
   }
-
+#endif
+#ifdef WITH_UDP_SENDER
+  if (m_options->getFor(Options::Key::EnableUDPSender) == tkmDefaults.valFor(Defaults::Val::True)) {
+    m_udpSender = std::make_shared<UDPSender>(m_options);
+    m_udpSender->setEventSource();
+  }
+#endif
 #ifdef WITH_PROC_EVENT
   if (m_options->getFor(Options::Key::EnableProcEvent) == tkmDefaults.valFor(Defaults::Val::True)) {
     m_procEvent = std::make_shared<ProcEvent>(m_options);
+    m_procEvent->setUpdateLane(IDataSource::UpdateLane::Pace);
+    m_procEvent->setUpdateInterval(m_paceLaneInterval);
     m_procEvent->setEventSource();
   }
 #endif
-
 #ifdef WITH_PROC_ACCT
   if (m_options->getFor(Options::Key::EnableProcAcct) == tkmDefaults.valFor(Defaults::Val::True)) {
     if (profModeEnabled) {
@@ -113,7 +124,6 @@ Application::Application(const std::string &name,
     }
   }
 #endif
-
 #ifdef WITH_STARTUP_DATA
   if (m_options->getFor(Options::Key::EnableStartupData) ==
       tkmDefaults.valFor(Defaults::Val::True)) {
@@ -123,7 +133,6 @@ Application::Application(const std::string &name,
     }
   }
 #endif
-
 #ifdef WITH_JOB_CONTROL
   if (m_options->getFor(Options::Key::EnableJobControl) ==
       tkmDefaults.valFor(Defaults::Val::True)) {
@@ -231,11 +240,15 @@ void Application::enableUpdateLanes()
 {
   m_fastLaneTimer = std::make_shared<Timer>("FastLaneTimer", [this]() {
     if (!m_stateManager->getLaneUpdateSuspended()) {
-      m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
+      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) {
         if (entry->getUpdateLane() == IDataSource::UpdateLane::Fast) {
           entry->update();
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
           entry->update(IDataSource::UpdateLane::Fast);
+        }
+        if (entry->getUpdateLane() == IDataSource::UpdateLane::Fast ||
+            entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
+          collectAndSendRequest(*entry, IDataSource::UpdateLane::Fast);
         }
       });
     }
@@ -244,11 +257,15 @@ void Application::enableUpdateLanes()
 
   m_paceLaneTimer = std::make_shared<Timer>("PaceLaneTimer", [this]() {
     if (!m_stateManager->getLaneUpdateSuspended()) {
-      m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
+      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) {
         if (entry->getUpdateLane() == IDataSource::UpdateLane::Pace) {
           entry->update();
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
           entry->update(IDataSource::UpdateLane::Pace);
+        }
+        if (entry->getUpdateLane() == IDataSource::UpdateLane::Pace ||
+            entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
+          collectAndSendRequest(*entry, IDataSource::UpdateLane::Pace);
         }
       });
     }
@@ -257,11 +274,15 @@ void Application::enableUpdateLanes()
 
   m_slowLaneTimer = std::make_shared<Timer>("SlowLaneTimer", [this]() {
     if (!m_stateManager->getLaneUpdateSuspended()) {
-      m_dataSources.foreach ([](const std::shared_ptr<IDataSource> &entry) {
+      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) {
         if (entry->getUpdateLane() == IDataSource::UpdateLane::Slow) {
           entry->update();
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
           entry->update(IDataSource::UpdateLane::Slow);
+        }
+        if (entry->getUpdateLane() == IDataSource::UpdateLane::Slow ||
+            entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
+          collectAndSendRequest(*entry, IDataSource::UpdateLane::Slow);
         }
       });
     }
@@ -307,6 +328,35 @@ void Application::startWatchdog()
   }
 #else
   logDebug() << "Watchdog build time disabled";
+#endif
+}
+
+void Application::collectAndSendRequest(IDataSource &dataSource, IDataSource::UpdateLane lane)
+{
+#ifdef WITH_UDP_SENDER
+  IDataSource::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_udpSender};
+
+  switch (lane) {
+  case IDataSource::UpdateLane::Fast:
+    rq.argument = tkm::strings::FastLane;
+    break;
+  case IDataSource::UpdateLane::Pace:
+    rq.argument = tkm::strings::PaceLane;
+    break;
+  case IDataSource::UpdateLane::Slow:
+    rq.argument = tkm::strings::SlowLane;
+    break;
+  case IDataSource::UpdateLane::Any:
+    rq.argument = tkm::strings::AnyLane;
+    break;
+  default:
+    rq.argument = tkm::strings::AnyLane;
+    break;
+  }
+
+  dataSource.pushRequest(rq);
+#else
+  void();
 #endif
 }
 

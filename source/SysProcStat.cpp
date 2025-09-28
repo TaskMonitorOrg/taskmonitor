@@ -11,6 +11,9 @@
 
 #include "SysProcStat.h"
 #include "Application.h"
+
+#include "Helpers.h"
+
 #include <cstring>
 #include <string>
 
@@ -19,7 +22,7 @@ namespace tkm::monitor
 
 static auto doUpdateStats(const std::shared_ptr<SysProcStat> &mgr) -> bool;
 static auto doCollectAndSend(const std::shared_ptr<SysProcStat> &mgr,
-                             const SysProcStat::Request &request) -> bool;
+                             const IDataSource::Request &request) -> bool;
 
 void CPUStat::updateStats(const CPUStatData &data)
 {
@@ -71,7 +74,7 @@ auto SysProcStat::update() -> bool
     return true;
   }
 
-  SysProcStat::Request request = {.action = SysProcStat::Action::UpdateStats, .collector = nullptr};
+  IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
   bool status = pushRequest(request);
 
   if (status) {
@@ -96,22 +99,16 @@ auto SysProcStat::getCPUStat(const std::string &name) -> const std::shared_ptr<C
 
 auto SysProcStat::requestHandler(const Request &request) -> bool
 {
-  bool status = false;
-
-  switch (request.action) {
-  case SysProcStat::Action::UpdateStats:
-    status = doUpdateStats(getShared());
-    setUpdatePending(false);
-    break;
-  case SysProcStat::Action::CollectAndSend:
-    status = doCollectAndSend(getShared(), request);
-    break;
-  default:
-    logError() << "Unknown action request";
-    break;
+  if (request.action == tkm::strings::UpdateStats) {
+    return doUpdateStats(getShared());
+  }
+  if (request.action == tkm::strings::CollectAndSend) {
+    return doCollectAndSend(getShared(), request);
   }
 
-  return status;
+  logError() << "SysProcStat: Unknown action request " << request.action;
+
+  return false;
 }
 
 static auto doUpdateStats(const std::shared_ptr<SysProcStat> &mgr) -> bool
@@ -190,7 +187,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcStat> &mgr) -> bool
 }
 
 static auto doCollectAndSend(const std::shared_ptr<SysProcStat> &mgr,
-                             const SysProcStat::Request &request) -> bool
+                             const IDataSource::Request &request) -> bool
 {
   tkm::msg::monitor::SysProcStat statEvent;
   tkm::msg::monitor::Data data;

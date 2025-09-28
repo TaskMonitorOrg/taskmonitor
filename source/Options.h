@@ -78,6 +78,9 @@ public:
     EnableUDSServer,
     UDSServerSocketPath,
     UDSMonitorCollectorInactivity,
+    EnableUDPSender,
+    UDPSenderAddress,
+    UDPSenderPort
   };
 
 public:

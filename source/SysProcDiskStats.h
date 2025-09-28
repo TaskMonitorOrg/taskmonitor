@@ -48,13 +48,6 @@ private:
 class SysProcDiskStats : public IDataSource, public std::enable_shared_from_this<SysProcDiskStats>
 {
 public:
-  enum class Action { UpdateStats, CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
-public:
   explicit SysProcDiskStats(const std::shared_ptr<Options> &options);
   SysProcDiskStats(SysProcDiskStats const &) = delete;
   auto operator=(SysProcDiskStats const &) -> SysProcDiskStats & = delete;
@@ -65,7 +58,7 @@ public:
 public:
   auto getShared() -> std::shared_ptr<SysProcDiskStats> { return shared_from_this(); }
   auto getDiskStatList() -> bswi::util::SafeList<std::shared_ptr<DiskStat>> & { return m_disks; }
-  auto pushRequest(SysProcDiskStats::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void setEventSource(bool enabled = true);
   auto update() -> bool final;
 

@@ -18,6 +18,7 @@ namespace fs = std::experimental::filesystem;
 #endif
 
 #include "Application.h"
+#include "Helpers.h"
 #include "SysProcPressure.h"
 
 namespace tkm::monitor
@@ -25,7 +26,7 @@ namespace tkm::monitor
 
 static auto doUpdateStats(const std::shared_ptr<SysProcPressure> &mgr) -> bool;
 static auto doCollectAndSend(const std::shared_ptr<SysProcPressure> &mgr,
-                             const SysProcPressure::Request &request) -> bool;
+                             const IDataSource::Request &request) -> bool;
 
 static auto tokenize(const std::string &str, const char &ch) -> std::vector<std::string>
 {
@@ -135,8 +136,7 @@ auto SysProcPressure::update() -> bool
     return true;
   }
 
-  SysProcPressure::Request request = {.action = SysProcPressure::Action::UpdateStats,
-                                      .collector = nullptr};
+  IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
   bool status = pushRequest(request);
 
   if (status) {
@@ -148,22 +148,16 @@ auto SysProcPressure::update() -> bool
 
 auto SysProcPressure::requestHandler(const Request &request) -> bool
 {
-  bool status = false;
-
-  switch (request.action) {
-  case SysProcPressure::Action::UpdateStats:
-    status = doUpdateStats(getShared());
-    setUpdatePending(false);
-    break;
-  case SysProcPressure::Action::CollectAndSend:
-    status = doCollectAndSend(getShared(), request);
-    break;
-  default:
-    logError() << "Unknown action request";
-    break;
+  if (request.action == tkm::strings::UpdateStats) {
+    return doUpdateStats(getShared());
+  }
+  if (request.action == tkm::strings::CollectAndSend) {
+    return doCollectAndSend(getShared(), request);
   }
 
-  return status;
+  logError() << "SysProcPressure: Unknown action request " << request.action;
+
+  return false;
 }
 
 static auto doUpdateStats(const std::shared_ptr<SysProcPressure> &mgr) -> bool
@@ -194,7 +188,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcPressure> &mgr) -> bool
 }
 
 static auto doCollectAndSend(const std::shared_ptr<SysProcPressure> &mgr,
-                             const SysProcPressure::Request &request) -> bool
+                             const IDataSource::Request &request) -> bool
 {
   tkm::msg::monitor::Data data;
 

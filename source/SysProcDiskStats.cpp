@@ -11,13 +11,16 @@
 
 #include "SysProcDiskStats.h"
 #include "Application.h"
+#include "IDataSource.h"
+
+#include "Helpers.h"
 
 namespace tkm::monitor
 {
 
 static auto doUpdateStats(const std::shared_ptr<SysProcDiskStats> &mgr) -> bool;
 static auto doCollectAndSend(const std::shared_ptr<SysProcDiskStats> &mgr,
-                             const SysProcDiskStats::Request &request) -> bool;
+                             const IDataSource::Request &request) -> bool;
 
 SysProcDiskStats::SysProcDiskStats(const std::shared_ptr<Options> &options)
 : m_options(options)
@@ -46,8 +49,7 @@ auto SysProcDiskStats::update() -> bool
     return true;
   }
 
-  SysProcDiskStats::Request request = {.action = SysProcDiskStats::Action::UpdateStats,
-                                       .collector = nullptr};
+  IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
   bool status = pushRequest(request);
 
   if (status) {
@@ -59,22 +61,16 @@ auto SysProcDiskStats::update() -> bool
 
 auto SysProcDiskStats::requestHandler(const Request &request) -> bool
 {
-  bool status = false;
-
-  switch (request.action) {
-  case SysProcDiskStats::Action::UpdateStats:
-    status = doUpdateStats(getShared());
-    setUpdatePending(false);
-    break;
-  case SysProcDiskStats::Action::CollectAndSend:
-    status = doCollectAndSend(getShared(), request);
-    break;
-  default:
-    logError() << "Unknown action request";
-    break;
+  if (request.action == tkm::strings::UpdateStats) {
+    return doUpdateStats(getShared());
+  }
+  if (request.action == tkm::strings::CollectAndSend) {
+    return doCollectAndSend(getShared(), request);
   }
 
-  return status;
+  logError() << "SysProcDiskStats: Unknown action request " << request.action;
+
+  return false;
 }
 
 static auto doUpdateStats(const std::shared_ptr<SysProcDiskStats> &mgr) -> bool
@@ -142,7 +138,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcDiskStats> &mgr) -> bool
 }
 
 static auto doCollectAndSend(const std::shared_ptr<SysProcDiskStats> &mgr,
-                             const SysProcDiskStats::Request &request) -> bool
+                             const IDataSource::Request &request) -> bool
 {
   tkm::msg::monitor::SysProcDiskStats diskStats;
   tkm::msg::monitor::Data data;

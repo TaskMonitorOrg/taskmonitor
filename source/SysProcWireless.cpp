@@ -11,13 +11,16 @@
 
 #include "SysProcWireless.h"
 #include "Application.h"
+#include "IDataSource.h"
+
+#include "Helpers.h"
 
 namespace tkm::monitor
 {
 
 static auto doUpdateStats(const std::shared_ptr<SysProcWireless> &mgr) -> bool;
 static auto doCollectAndSend(const std::shared_ptr<SysProcWireless> &mgr,
-                             const SysProcWireless::Request &request) -> bool;
+                             const IDataSource::Request &request) -> bool;
 
 SysProcWireless::SysProcWireless(const std::shared_ptr<Options> &options)
 : m_options(options)
@@ -46,8 +49,7 @@ auto SysProcWireless::update() -> bool
     return true;
   }
 
-  SysProcWireless::Request request = {.action = SysProcWireless::Action::UpdateStats,
-                                      .collector = nullptr};
+  IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
   bool status = pushRequest(request);
 
   if (status) {
@@ -59,22 +61,16 @@ auto SysProcWireless::update() -> bool
 
 auto SysProcWireless::requestHandler(const Request &request) -> bool
 {
-  bool status = false;
-
-  switch (request.action) {
-  case SysProcWireless::Action::UpdateStats:
-    status = doUpdateStats(getShared());
-    setUpdatePending(false);
-    break;
-  case SysProcWireless::Action::CollectAndSend:
-    status = doCollectAndSend(getShared(), request);
-    break;
-  default:
-    logError() << "Unknown action request";
-    break;
+  if (request.action == tkm::strings::UpdateStats) {
+    return doUpdateStats(getShared());
+  }
+  if (request.action == tkm::strings::CollectAndSend) {
+    return doCollectAndSend(getShared(), request);
   }
 
-  return status;
+  logError() << "SysProcWireless: Unknown action request " << request.action;
+
+  return false;
 }
 
 static auto doUpdateStats(const std::shared_ptr<SysProcWireless> &mgr) -> bool
@@ -159,7 +155,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcWireless> &mgr) -> bool
 }
 
 static auto doCollectAndSend(const std::shared_ptr<SysProcWireless> &mgr,
-                             const SysProcWireless::Request &request) -> bool
+                             const IDataSource::Request &request) -> bool
 {
   tkm::msg::monitor::SysProcWireless sysProcWireless;
   tkm::msg::monitor::Data data;

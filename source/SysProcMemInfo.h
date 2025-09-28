@@ -26,13 +26,6 @@ namespace tkm::monitor
 class SysProcMemInfo : public IDataSource, public std::enable_shared_from_this<SysProcMemInfo>
 {
 public:
-  enum class Action { UpdateStats, CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
-public:
   explicit SysProcMemInfo(const std::shared_ptr<Options> &options);
   SysProcMemInfo(SysProcMemInfo const &) = delete;
   auto operator=(SysProcMemInfo const &) -> SysProcMemInfo & = delete;
@@ -43,7 +36,7 @@ public:
 public:
   auto getShared() -> std::shared_ptr<SysProcMemInfo> { return shared_from_this(); }
   auto getProcMemInfo() -> tkm::msg::monitor::SysProcMemInfo & { return m_memInfo; }
-  auto pushRequest(SysProcMemInfo::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void setEventSource(bool enabled = true);
   auto update() -> bool final;
 

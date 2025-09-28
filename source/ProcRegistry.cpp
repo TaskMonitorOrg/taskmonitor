@@ -9,6 +9,7 @@
  *-
  */
 
+#include "Logger.h"
 #if __has_include(<filesystem>)
 #include <filesystem>
 namespace fs = std::filesystem;
@@ -16,6 +17,8 @@ namespace fs = std::filesystem;
 #include <experimental/filesystem>
 namespace fs = std::experimental::filesystem;
 #endif
+
+#include "Helpers.h"
 
 #include "Application.h"
 #include "ProcRegistry.h"
@@ -25,12 +28,14 @@ namespace tkm::monitor
 
 static auto doCommitProcList(const std::shared_ptr<ProcRegistry> &mgr) -> bool;
 static auto doCommitContextList(const std::shared_ptr<ProcRegistry> &mgr) -> bool;
+static auto doCollectAndSend(const std::shared_ptr<ProcRegistry> &mgr,
+                             const IDataSource::Request &rq) -> bool;
 static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const ProcRegistry::Request &rq) -> bool;
+                                     const IDataSource::Request &rq) -> bool;
 static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const ProcRegistry::Request &rq) -> bool;
+                                     const IDataSource::Request &rq) -> bool;
 static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                        const ProcRegistry::Request &rq) -> bool;
+                                        const IDataSource::Request &rq) -> bool;
 
 ProcRegistry::ProcRegistry(const std::shared_ptr<Options> &options)
 : m_options(options)
@@ -58,22 +63,27 @@ void ProcRegistry::setEventSource(bool enabled)
 
 auto ProcRegistry::requestHandler(const Request &request) -> bool
 {
-  switch (request.action) {
-  case ProcRegistry::Action::CommitProcList:
+  if (request.action == tkm::strings::CommitProcList) {
     return doCommitProcList(getShared());
-  case ProcRegistry::Action::CommitContextList:
+  }
+  if (request.action == tkm::strings::CommitContextList) {
     return doCommitContextList(getShared());
-  case ProcRegistry::Action::CollectAndSendProcAcct:
+  }
+  if (request.action == tkm::strings::CollectAndSend) {
+    return doCollectAndSend(getShared(), request);
+  }
+  if (request.action == tkm::strings::CollectAndSendProcAcct) {
     return doCollectAndSendProcAcct(getShared(), request);
-  case ProcRegistry::Action::CollectAndSendProcInfo:
+  }
+  if (request.action == tkm::strings::CollectAndSendProcInfo) {
     return doCollectAndSendProcInfo(getShared(), request);
-  case ProcRegistry::Action::CollectAndSendContextInfo:
+  }
+  if (request.action == tkm::strings::CollectAndSendContextInfo) {
     return doCollectAndSendContextInfo(getShared(), request);
-  default:
-    break;
   }
 
-  logError() << "Unknown action request";
+  logError() << "ProcRegistry: Unknown action request: " << request.action;
+
   return false;
 }
 
@@ -207,8 +217,7 @@ void ProcRegistry::remProcEntry(int pid, bool sync)
   if (sync) {
     m_procList.commit();
   } else {
-    ProcRegistry::Request rq = {.action = ProcRegistry::Action::CommitProcList,
-                                .collector = nullptr};
+    ProcRegistry::Request rq = {.action = tkm::strings::CommitProcList, .collector = nullptr};
     pushRequest(rq);
   }
 }
@@ -225,8 +234,7 @@ void ProcRegistry::remProcEntry(const std::string &name, bool sync)
   if (sync) {
     m_procList.commit();
   } else {
-    ProcRegistry::Request rq = {.action = ProcRegistry::Action::CommitProcList,
-                                .collector = nullptr};
+    ProcRegistry::Request rq = {.action = tkm::strings::CommitProcList, .collector = nullptr};
     pushRequest(rq);
   }
 }
@@ -412,8 +420,27 @@ static auto doCommitContextList(const std::shared_ptr<ProcRegistry> &mgr) -> boo
   return true;
 }
 
+static auto doCollectAndSend(const std::shared_ptr<ProcRegistry> &mgr,
+                             const IDataSource::Request &rq) -> bool
+{
+  bool status = false;
+
+  if (rq.argument == tkm::strings::SlowLane) {
+    status = doCollectAndSendProcAcct(mgr, rq);
+  } else if (rq.argument == tkm::strings::PaceLane) {
+    status = doCollectAndSendProcInfo(mgr, rq);
+    if (status) {
+      status = doCollectAndSendContextInfo(mgr, rq);
+    }
+  } else {
+    status = true; // nothing to do for Fast or Any
+  }
+
+  return status;
+}
+
 static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const ProcRegistry::Request &rq) -> bool
+                                     const IDataSource::Request &rq) -> bool
 {
 #ifdef WITH_PROC_ACCT
   // We ignore unexpected request for procacct data if not enabled
@@ -442,7 +469,7 @@ static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
 }
 
 static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const ProcRegistry::Request &rq) -> bool
+                                     const IDataSource::Request &rq) -> bool
 {
   tkm::msg::monitor::ProcInfo procInfo;
   tkm::msg::monitor::Data data;
@@ -466,7 +493,7 @@ static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
 }
 
 static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                        const ProcRegistry::Request &rq) -> bool
+                                        const IDataSource::Request &rq) -> bool
 {
   tkm::msg::monitor::ContextInfo contextInfo;
   tkm::msg::monitor::Data data;
@@ -505,8 +532,7 @@ static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr
       mgr->getContextList().remove(ctxEntry);
     }
   });
-  ProcRegistry::Request crq = {.action = ProcRegistry::Action::CommitContextList,
-                               .collector = nullptr};
+  ProcRegistry::Request crq = {.action = tkm::strings::CommitContextList, .collector = nullptr};
   mgr->pushRequest(crq);
 
   mgr->getContextList().foreach ([&contextInfo](const std::shared_ptr<ContextEntry> &entry) {
