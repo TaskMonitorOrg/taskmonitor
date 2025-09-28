@@ -146,7 +146,7 @@ void ProcEntry::initInfoData(void)
 #ifdef WITH_LXC
     m_info.set_ctx_name(tkm::getLXCContextName(
         App()->getOptions()->getFor(Options::Key::ContainersPath), m_info.ctx_id()));
-#else
+#elif WITH_CGROUPS_CONTEXT
     m_info.set_ctx_name(
         tkm::getGRPContextName(App()->getOptions()->getFor(Options::Key::CGroupsContextPath),
                                m_info.ctx_id(),

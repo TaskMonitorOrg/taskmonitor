@@ -1,1 +1,13 @@
--llvmlibc*
+---
+Checks: '
+          clang-diagnostic-*,
+          clang-analyzer-*,
+          performance-*,
+          hicpp-*,
+          modernize-*,
+          clang-analyzer-*,
+          -cppcoreguidelines-macro-usage,
+          -modernize-macro-to-enum
+        '
+WarningsAsErrors: '*'
+FormatStyle:     file

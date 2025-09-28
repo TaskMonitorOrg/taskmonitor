@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.7.2)
+cmake_minimum_required(VERSION 3.10.0)
 project(TaskMonitor
         LANGUAGES CXX
         VERSION 1.6.5
@@ -15,7 +15,7 @@ LIST(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake" "${CMAKE_CURRE
 # options
 option(WITH_STATIC_LIBS "Build with static libraries" N)
 option(WITH_LXC "Build with LXC container support" N)
-option(WITH_CGROUPS_CONTEXT "Identify context from cgroups leaf path for processes" N)
+option(WITH_CGROUPS_CONTEXT "Identify context from cgroups leaf path for processes" Y)
 option(WITH_SYSTEMD "Build with systemd watchdog and journald support" Y)
 option(WITH_STARTUP_DATA "Build with StartupData module support" Y)
 option(WITH_PROC_EVENT "Enable ProcEvent module" Y)

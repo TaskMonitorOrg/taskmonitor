@@ -77,8 +77,7 @@ auto Options::getFor(Key key) -> string const
 #ifdef WITH_LXC
   case Key::ContainersPath:
     return getStringOrDefault("monitor", "ContainersPath", Defaults::Default::ContainersPath);
-#endif
-#ifdef WITH_CGROUPS_CONTEXT
+#elif WITH_CGROUPS_CONTEXT
   case Key::CGroupsContextPath:
     return getStringOrDefault(
         "monitor", "CGroupsContextPath", Defaults::Default::CGroupsContextPath);

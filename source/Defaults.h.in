@@ -24,8 +24,11 @@ public:
     Version,
     ConfPath,
     LogLevel,
+#ifdef WITH_LXC
     ContainersPath,
+#elif WITH_CGROUPS_CONTEXT
     CGroupsContextPath,
+#endif
     RuntimeDirectory,
     RxBufferSize,
     TxBufferSize,

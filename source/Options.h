@@ -27,8 +27,11 @@ public:
   enum class Key {
     RuntimeDirectory,
     LogLevel,
+#ifdef WITH_LXC
     ContainersPath,
+#elif WITH_CGROUPS_CONTEXT
     CGroupsContextPath,
+#endif
     RxBufferSize,
     TxBufferSize,
     MsgBufferSize,
