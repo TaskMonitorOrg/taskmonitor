@@ -33,11 +33,11 @@ public:
     m_data.set_zone(zone);
     m_hash = tkm::jnkHsh(std::string(name + zone).c_str());
   };
-  ~BuddyInfo() = default;
-
-public:
   BuddyInfo(BuddyInfo const &) = delete;
-  void operator=(BuddyInfo const &) = delete;
+  auto operator=(BuddyInfo const &) -> BuddyInfo & = delete;
+  BuddyInfo(BuddyInfo &&) = delete;
+  auto operator=(BuddyInfo &&) -> BuddyInfo & = delete;
+  ~BuddyInfo() = default;
 
   auto getHash() -> uint64_t { return m_hash; }
   auto getData() -> tkm::msg::monitor::BuddyInfo & { return m_data; }

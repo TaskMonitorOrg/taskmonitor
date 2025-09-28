@@ -28,6 +28,10 @@ class UDSServer : public Pollable, public std::enable_shared_from_this<UDSServer
 {
 public:
   explicit UDSServer(const std::shared_ptr<Options> &options);
+  UDSServer(UDSServer const &) = delete;
+  auto operator=(UDSServer const &) -> UDSServer & = delete;
+  UDSServer(UDSServer &&) = delete;
+  auto operator=(UDSServer &&) -> UDSServer & = delete;
   ~UDSServer() override;
 
   auto getShared() -> std::shared_ptr<UDSServer> { return shared_from_this(); }
@@ -35,14 +39,9 @@ public:
   void start();
   void stop();
 
-public:
-  UDSServer(UDSServer const &) = delete;
-  void operator=(UDSServer const &) = delete;
-
 private:
   std::shared_ptr<Options> m_options = nullptr;
-  struct sockaddr_un m_addr {
-  };
+  struct sockaddr_un m_addr{};
   int m_sockFd = -1;
 };
 

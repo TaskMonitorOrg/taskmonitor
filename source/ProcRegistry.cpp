@@ -29,7 +29,7 @@ static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
                                      const ProcRegistry::Request &rq) -> bool;
 static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
                                      const ProcRegistry::Request &rq) -> bool;
-static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> mgr,
+static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr,
                                         const ProcRegistry::Request &rq) -> bool;
 
 ProcRegistry::ProcRegistry(const std::shared_ptr<Options> &options)
@@ -465,7 +465,7 @@ static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
   return true;
 }
 
-static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> mgr,
+static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr,
                                         const ProcRegistry::Request &rq) -> bool
 {
   tkm::msg::monitor::ContextInfo contextInfo;

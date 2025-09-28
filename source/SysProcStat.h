@@ -141,11 +141,11 @@ public:
       m_type = StatType::Core;
     }
   };
-  ~CPUStat() = default;
-
-public:
   CPUStat(CPUStat const &) = delete;
-  void operator=(CPUStat const &) = delete;
+  auto operator=(CPUStat const &) -> CPUStat & = delete;
+  CPUStat(CPUStat &&) = delete;
+  auto operator=(CPUStat &&) -> CPUStat & = delete;
+  ~CPUStat() = default;
 
   auto getName() -> const std::string & { return m_data.name(); }
   auto getType() -> StatType { return m_type; }
@@ -170,11 +170,11 @@ public:
 
 public:
   explicit SysProcStat(const std::shared_ptr<Options> &options);
-  virtual ~SysProcStat() = default;
-
-public:
   SysProcStat(SysProcStat const &) = delete;
-  void operator=(SysProcStat const &) = delete;
+  auto operator=(SysProcStat const &) -> SysProcStat & = delete;
+  SysProcStat(SysProcStat &&) = delete;
+  auto operator=(SysProcStat &&) -> SysProcStat & = delete;
+  virtual ~SysProcStat() = default;
 
 public:
   auto getShared() -> std::shared_ptr<SysProcStat> { return shared_from_this(); }

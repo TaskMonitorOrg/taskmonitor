@@ -44,11 +44,11 @@ public:
 
 public:
   explicit ProcRegistry(const std::shared_ptr<Options> &options);
-  virtual ~ProcRegistry() = default;
-
-public:
   ProcRegistry(ProcRegistry const &) = delete;
-  void operator=(ProcRegistry const &) = delete;
+  auto operator=(ProcRegistry const &) -> ProcRegistry & = delete;
+  ProcRegistry(ProcRegistry &&) = delete;
+  auto operator=(ProcRegistry &&) -> ProcRegistry & = delete;
+  virtual ~ProcRegistry() = default;
 
 public:
   auto getShared() -> std::shared_ptr<ProcRegistry> { return shared_from_this(); }

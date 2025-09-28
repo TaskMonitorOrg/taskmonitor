@@ -28,7 +28,14 @@ namespace tkm::monitor
 class StateManager : public std::enable_shared_from_this<StateManager>
 {
 public:
-  enum class Action { MonitorCollector, RemoveCollector, UpdateWakeLock, UpdateProcessList, SuspendLaneUpdate, ResumeLaneUpdate };
+  enum class Action {
+    MonitorCollector,
+    RemoveCollector,
+    UpdateWakeLock,
+    UpdateProcessList,
+    SuspendLaneUpdate,
+    ResumeLaneUpdate
+  };
 
   using Request = struct Request {
     Action action;
@@ -38,11 +45,11 @@ public:
 
 public:
   explicit StateManager(const std::shared_ptr<Options> &options);
-  virtual ~StateManager() = default;
-
-public:
   StateManager(StateManager const &) = delete;
-  void operator=(StateManager const &) = delete;
+  auto operator=(StateManager const &) -> StateManager & = delete;
+  StateManager(StateManager &&) = delete;
+  auto operator=(StateManager &&) -> StateManager & = delete;
+  virtual ~StateManager() = default;
 
 public:
   auto getShared() -> std::shared_ptr<StateManager> { return shared_from_this(); }

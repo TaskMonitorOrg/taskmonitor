@@ -28,7 +28,9 @@ public:
 
 public:
   IDataSource(IDataSource const &) = delete;
-  void operator=(IDataSource const &) = delete;
+  IDataSource &operator=(IDataSource const &) = delete;
+  IDataSource(IDataSource &&) = delete;
+  IDataSource &operator=(IDataSource &&) = delete;
 
 public:
   auto getUpdateInterval() -> uint64_t { return m_updateInterval; };

@@ -23,14 +23,14 @@ class TCPCollector : public ICollector, public std::enable_shared_from_this<TCPC
 {
 public:
   explicit TCPCollector(int fd);
+  TCPCollector(TCPCollector const &) = delete;
+  auto operator=(TCPCollector const &) -> TCPCollector & = delete;
+  TCPCollector(TCPCollector &&) = delete;
+  auto operator=(TCPCollector &&) -> TCPCollector & = delete;
   ~TCPCollector() override;
 
   auto getShared() -> std::shared_ptr<TCPCollector> { return shared_from_this(); }
   void setEventSource(bool enabled = true);
-
-public:
-  TCPCollector(TCPCollector const &) = delete;
-  void operator=(TCPCollector const &) = delete;
 };
 
 } // namespace tkm::monitor

@@ -23,7 +23,7 @@ namespace fs = std::experimental::filesystem;
 namespace tkm::monitor
 {
 
-static auto doUpdateStats(const std::shared_ptr<SysProcPressure> mgr) -> bool;
+static auto doUpdateStats(const std::shared_ptr<SysProcPressure> &mgr) -> bool;
 static auto doCollectAndSend(const std::shared_ptr<SysProcPressure> &mgr,
                              const SysProcPressure::Request &request) -> bool;
 
@@ -166,7 +166,7 @@ auto SysProcPressure::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static auto doUpdateStats(const std::shared_ptr<SysProcPressure> mgr) -> bool
+static auto doUpdateStats(const std::shared_ptr<SysProcPressure> &mgr) -> bool
 {
   mgr->getProcEntries().foreach ([&mgr](const std::shared_ptr<PressureStat> &entry) {
     entry->updateStats();

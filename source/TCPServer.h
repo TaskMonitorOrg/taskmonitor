@@ -28,11 +28,11 @@ class TCPServer : public Pollable, public std::enable_shared_from_this<TCPServer
 {
 public:
   explicit TCPServer(const std::shared_ptr<Options> &options);
-  ~TCPServer() override;
-
-public:
   TCPServer(TCPServer const &) = delete;
-  void operator=(TCPServer const &) = delete;
+  auto operator=(TCPServer const &) -> TCPServer & = delete;
+  TCPServer(TCPServer &&) = delete;
+  auto operator=(TCPServer &&) -> TCPServer & = delete;
+  ~TCPServer() override;
 
   auto getShared() -> std::shared_ptr<TCPServer> { return shared_from_this(); }
   void setEventSource(bool enabled = true);
@@ -41,8 +41,7 @@ public:
 
 private:
   std::shared_ptr<Options> m_options = nullptr;
-  struct sockaddr_in m_addr {
-  };
+  struct sockaddr_in m_addr{};
   int m_sockFd = -1;
   bool m_bound = false;
 };

@@ -39,11 +39,11 @@ class StartupData : public std::enable_shared_from_this<StartupData>
 
       m_data.CopyFrom(data);
     };
-    ~CPUStartupData() = default;
-
-  public:
     CPUStartupData(CPUStartupData const &) = delete;
-    void operator=(CPUStartupData const &) = delete;
+    auto operator=(CPUStartupData const &) -> CPUStartupData & = delete;
+    CPUStartupData(CPUStartupData &&) = delete;
+    auto operator=(CPUStartupData &&) -> CPUStartupData & = delete;
+    ~CPUStartupData() = default;
 
     auto getData() -> const tkm::msg::monitor::SysProcStat & { return m_data; }
     auto getMonotonicTime() -> long { return m_monotonicTime; };
@@ -68,11 +68,11 @@ class StartupData : public std::enable_shared_from_this<StartupData>
 
       m_data.CopyFrom(data);
     };
-    ~MEMStartupData() = default;
-
-  public:
     MEMStartupData(MEMStartupData const &) = delete;
-    void operator=(MEMStartupData const &) = delete;
+    auto operator=(MEMStartupData const &) -> MEMStartupData & = delete;
+    MEMStartupData(MEMStartupData &&) = delete;
+    auto operator=(MEMStartupData &&) -> MEMStartupData & = delete;
+    ~MEMStartupData() = default;
 
     auto getData() -> const tkm::msg::monitor::SysProcMemInfo & { return m_data; }
     auto getMonotonicTime() -> long { return m_monotonicTime; };
@@ -97,11 +97,11 @@ class StartupData : public std::enable_shared_from_this<StartupData>
 
       m_data.CopyFrom(data);
     };
-    ~PSIStartupData() = default;
-
-  public:
     PSIStartupData(PSIStartupData const &) = delete;
-    void operator=(PSIStartupData const &) = delete;
+    auto operator=(PSIStartupData const &) -> PSIStartupData & = delete;
+    PSIStartupData(PSIStartupData &&) = delete;
+    auto operator=(PSIStartupData &&) -> PSIStartupData & = delete;
+    ~PSIStartupData() = default;
 
     auto getData() -> const tkm::msg::monitor::SysProcPressure & { return m_data; }
     auto getMonotonicTime() -> long { return m_monotonicTime; };
@@ -122,11 +122,11 @@ public:
 
 public:
   explicit StartupData(const std::shared_ptr<Options> &options);
-  virtual ~StartupData() = default;
-
-public:
   StartupData(StartupData const &) = delete;
-  void operator=(StartupData const &) = delete;
+  auto operator=(StartupData const &) -> StartupData & = delete;
+  StartupData(StartupData &&) = delete;
+  auto operator=(StartupData &&) -> StartupData & = delete;
+  virtual ~StartupData() = default;
 
 public:
   auto getShared() -> std::shared_ptr<StartupData> { return shared_from_this(); }

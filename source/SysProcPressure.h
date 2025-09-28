@@ -31,11 +31,11 @@ struct PressureStat : public std::enable_shared_from_this<PressureStat> {
 public:
   explicit PressureStat(std::string name)
   : m_name(std::move(name)) {};
-  ~PressureStat() = default;
-
-public:
   PressureStat(PressureStat const &) = delete;
-  void operator=(PressureStat const &) = delete;
+  auto operator=(PressureStat const &) -> PressureStat & = delete;
+  PressureStat(PressureStat &&) = delete;
+  auto operator=(PressureStat &&) -> PressureStat & = delete;
+  ~PressureStat() = default;
 
   void updateStats();
   auto getName() -> const std::string & { return m_name; }

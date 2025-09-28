@@ -24,14 +24,28 @@ class ProcEntry : public IDataSource, public std::enable_shared_from_this<ProcEn
 {
 public:
   explicit ProcEntry(int pid, const std::string &name);
+  ProcEntry(ProcEntry const &) = delete;
+  auto operator=(ProcEntry const &) -> ProcEntry & = delete;
+  ProcEntry(ProcEntry &&) = delete;
+  auto operator=(ProcEntry &&) -> ProcEntry & = delete;
   virtual ~ProcEntry() = default;
 
 public:
-  ProcEntry(ProcEntry const &) = delete;
-  void operator=(ProcEntry const &) = delete;
-
-public:
-  enum class State {Running, Sleeping, Waiting, Zombie, Stopped, TracingStop, Paging, Dead, Wakekill, Waking, Parked, Idle, Unknown};
+  enum class State {
+    Running,
+    Sleeping,
+    Waiting,
+    Zombie,
+    Stopped,
+    TracingStop,
+    Paging,
+    Dead,
+    Wakekill,
+    Waking,
+    Parked,
+    Idle,
+    Unknown
+  };
 
   auto getShared() -> std::shared_ptr<ProcEntry> { return shared_from_this(); }
   auto update(const std::string &sourceName) -> bool override;
@@ -39,30 +53,18 @@ public:
 
 #ifdef WITH_PROC_ACCT
   auto getAcct() -> tkm::msg::monitor::ProcAcct & { return m_acct; }
-  void setAcct(tkm::msg::monitor::ProcAcct &acct)
-  {
-    m_acct.CopyFrom(acct);
-  }
+  void setAcct(tkm::msg::monitor::ProcAcct &acct) { m_acct.CopyFrom(acct); }
   auto getUpdateProcAcctPending() -> bool { return m_updateProcAcctPending; }
-  void setUpdateProcAcctPending(bool state)
-  {
-    m_updateProcAcctPending = state;
-  }
+  void setUpdateProcAcctPending(bool state) { m_updateProcAcctPending = state; }
 #endif
 
   auto getState() -> ProcEntry::State;
 
   auto getData() -> tkm::msg::monitor::ProcInfoEntry & { return m_info; }
-  void setData(tkm::msg::monitor::ProcInfoEntry &proc)
-  {
-    m_info.CopyFrom(proc);
-  }
+  void setData(tkm::msg::monitor::ProcInfoEntry &proc) { m_info.CopyFrom(proc); }
 
   auto getName() -> const std::string & { return m_info.comm(); }
-  void setName(const std::string &name)
-  {
-    m_info.set_comm(name);
-  }
+  void setName(const std::string &name) { m_info.set_comm(name); }
   auto getPid() -> int { return m_pid; }
   auto getContextId() -> uint64_t { return m_info.ctx_id(); }
   auto getContextName() -> std::string { return m_info.ctx_name(); }

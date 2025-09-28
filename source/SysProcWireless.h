@@ -28,12 +28,13 @@ namespace tkm::monitor
 struct WlanInterface : public std::enable_shared_from_this<WlanInterface> {
 public:
   explicit WlanInterface(const std::string &name) { m_data.set_name(name); };
+  WlanInterface(WlanInterface const &) = delete;
+  auto operator=(WlanInterface const &) -> WlanInterface & = delete;
+  WlanInterface(WlanInterface &&) = delete;
+  auto operator=(WlanInterface &&) -> WlanInterface & = delete;
   ~WlanInterface() = default;
 
 public:
-  WlanInterface(WlanInterface const &) = delete;
-  void operator=(WlanInterface const &) = delete;
-
   auto getData() -> tkm::msg::monitor::WlanInterface & { return m_data; }
 
 private:
@@ -51,11 +52,11 @@ public:
 
 public:
   explicit SysProcWireless(const std::shared_ptr<Options> &options);
-  virtual ~SysProcWireless() = default;
-
-public:
   SysProcWireless(SysProcWireless const &) = delete;
-  void operator=(SysProcWireless const &) = delete;
+  auto operator=(SysProcWireless const &) -> SysProcWireless & = delete;
+  SysProcWireless(SysProcWireless &&) = delete;
+  auto operator=(SysProcWireless &&) -> SysProcWireless & = delete;
+  virtual ~SysProcWireless() = default;
 
 public:
   auto getShared() -> std::shared_ptr<SysProcWireless> { return shared_from_this(); }

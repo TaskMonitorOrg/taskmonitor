@@ -34,11 +34,11 @@ public:
 
 public:
   explicit SysProcVMStat(const std::shared_ptr<Options> &options);
-  virtual ~SysProcVMStat() = default;
-
-public:
   SysProcVMStat(SysProcVMStat const &) = delete;
-  void operator=(SysProcVMStat const &) = delete;
+  auto operator=(SysProcVMStat const &) -> SysProcVMStat & = delete;
+  SysProcVMStat(SysProcVMStat &&) = delete;
+  auto operator=(SysProcVMStat &&) -> SysProcVMStat & = delete;
+  virtual ~SysProcVMStat() = default;
 
 public:
   auto getShared() -> std::shared_ptr<SysProcVMStat> { return shared_from_this(); }

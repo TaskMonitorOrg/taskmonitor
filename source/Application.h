@@ -55,6 +55,10 @@ public:
   explicit Application(const std::string &name,
                        const std::string &description,
                        const std::string &configFile);
+  Application(Application const &) = delete;
+  auto operator=(Application const &) -> Application & = delete;
+  Application(Application &&) = delete;
+  auto operator=(Application &&) -> Application & = delete;
 
   ~Application() override
   {
@@ -95,10 +99,7 @@ public:
   auto getSysProcVMStat() -> const std::shared_ptr<SysProcVMStat> { return m_sysProcVMStat; }
 #endif
 #ifdef WITH_JOB_CONTROL
-  auto getJobControl(void) -> const std::shared_ptr<JobControl>
-  {
-    return m_jobControl;
-  }
+  auto getJobControl(void) -> const std::shared_ptr<JobControl> { return m_jobControl; }
 #endif
   auto getSysProcStat() -> const std::shared_ptr<SysProcStat> { return m_sysProcStat; }
   auto getSysProcMemInfo() -> const std::shared_ptr<SysProcMemInfo> { return m_sysProcMemInfo; }
@@ -125,10 +126,6 @@ public:
   auto getFastLaneInterval() -> uint64_t { return m_fastLaneInterval; }
   auto getPaceLaneInterval() -> uint64_t { return m_paceLaneInterval; }
   auto getSlowLaneInterval() -> uint64_t { return m_slowLaneInterval; }
-
-public:
-  Application(Application const &) = delete;
-  void operator=(Application const &) = delete;
 
 private:
   void startWatchdog();

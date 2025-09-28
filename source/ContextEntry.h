@@ -21,11 +21,11 @@ class ContextEntry : public std::enable_shared_from_this<ContextEntry>
 {
 public:
   explicit ContextEntry(uint64_t id, const std::string &name);
-  ~ContextEntry() = default;
-
-public:
   ContextEntry(ContextEntry const &) = delete;
-  void operator=(ContextEntry const &) = delete;
+  auto operator=(ContextEntry const &) -> ContextEntry & = delete;
+  ContextEntry(ContextEntry &&) = delete;
+  auto operator=(ContextEntry &&) -> ContextEntry & = delete;
+  ~ContextEntry() = default;
 
 public:
   auto getShared() -> std::shared_ptr<ContextEntry> { return shared_from_this(); }

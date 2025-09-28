@@ -36,6 +36,10 @@ public:
 
 public:
   explicit JobControl(const std::shared_ptr<Options> &options);
+  JobControl(JobControl const &) = delete;
+  auto operator=(JobControl const &) -> JobControl & = delete;
+  JobControl(JobControl &&) = delete;
+  auto operator=(JobControl &&) -> JobControl & = delete;
   virtual ~JobControl() = default;
 
 public:
@@ -55,7 +59,7 @@ public:
   auto getInProgress() -> bool { return m_inProgress; }
 
   auto getRegistered() -> bool { return m_registered; }
-  auto getSDBusObject() -> std::unique_ptr<sdbus::IObject>& { return m_sdbusObject; }
+  auto getSDBusObject() -> std::unique_ptr<sdbus::IObject> & { return m_sdbusObject; }
 
   auto pushRequest(JobControl::Request &request) -> int;
 

@@ -7,7 +7,9 @@ Checks: '
           modernize-*,
           clang-analyzer-*,
           -cppcoreguidelines-macro-usage,
-          -modernize-macro-to-enum
+          -modernize-macro-to-enum,
+          -hicpp-avoid-c-arrays,
+          -hicpp-no-array-decay
         '
 WarningsAsErrors: '*'
 FormatStyle:     file

@@ -32,11 +32,13 @@ public:
     m_data.set_node_minor(minor);
     m_data.set_name(name);
   };
+  DiskStat(DiskStat const &) = delete;
+  auto operator=(DiskStat const &) -> DiskStat & = delete;
+  DiskStat(DiskStat &&) = delete;
+  auto operator=(DiskStat &&) -> DiskStat & = delete;
   ~DiskStat() = default;
 
 public:
-  DiskStat(DiskStat const &) = delete;
-  void operator=(DiskStat const &) = delete;
   auto getData() -> tkm::msg::monitor::DiskStatEntry & { return m_data; }
 
 private:
@@ -54,11 +56,11 @@ public:
 
 public:
   explicit SysProcDiskStats(const std::shared_ptr<Options> &options);
-  virtual ~SysProcDiskStats() = default;
-
-public:
   SysProcDiskStats(SysProcDiskStats const &) = delete;
-  void operator=(SysProcDiskStats const &) = delete;
+  auto operator=(SysProcDiskStats const &) -> SysProcDiskStats & = delete;
+  SysProcDiskStats(SysProcDiskStats &&) = delete;
+  auto operator=(SysProcDiskStats &&) -> SysProcDiskStats & = delete;
+  virtual ~SysProcDiskStats() = default;
 
 public:
   auto getShared() -> std::shared_ptr<SysProcDiskStats> { return shared_from_this(); }

@@ -37,11 +37,11 @@ public:
 
 public:
   explicit ProcEvent(const std::shared_ptr<Options> &options);
-  ~ProcEvent() override;
-
-public:
   ProcEvent(ProcEvent const &) = delete;
-  void operator=(ProcEvent const &) = delete;
+  auto operator=(ProcEvent const &) -> ProcEvent & = delete;
+  ProcEvent(ProcEvent &&) = delete;
+  auto operator=(ProcEvent &&) -> ProcEvent & = delete;
+  ~ProcEvent() override;
 
 public:
   auto getShared() -> std::shared_ptr<ProcEvent> { return shared_from_this(); }

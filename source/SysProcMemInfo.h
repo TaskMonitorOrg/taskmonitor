@@ -34,11 +34,11 @@ public:
 
 public:
   explicit SysProcMemInfo(const std::shared_ptr<Options> &options);
-  virtual ~SysProcMemInfo() = default;
-
-public:
   SysProcMemInfo(SysProcMemInfo const &) = delete;
-  void operator=(SysProcMemInfo const &) = delete;
+  auto operator=(SysProcMemInfo const &) -> SysProcMemInfo & = delete;
+  SysProcMemInfo(SysProcMemInfo &&) = delete;
+  auto operator=(SysProcMemInfo &&) -> SysProcMemInfo & = delete;
+  virtual ~SysProcMemInfo() = default;
 
 public:
   auto getShared() -> std::shared_ptr<SysProcMemInfo> { return shared_from_this(); }

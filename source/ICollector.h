@@ -34,6 +34,10 @@ public:
   {
     setLastUpdateTime(std::chrono::steady_clock::now());
   }
+  ICollector(ICollector const &) = delete;
+  ICollector &operator=(ICollector const &) = delete;
+  ICollector(ICollector &&) = delete;
+  ICollector &operator=(ICollector &&) = delete;
 
   ~ICollector() override { disconnect(); }
 
@@ -85,10 +89,6 @@ public:
   {
     return m_lastUpdateTime;
   }
-
-public:
-  ICollector(ICollector const &) = delete;
-  void operator=(ICollector const &) = delete;
 
 private:
   std::chrono::time_point<std::chrono::steady_clock> m_lastUpdateTime{};

@@ -29,11 +29,11 @@ class ProcAcct : public Pollable, public std::enable_shared_from_this<ProcAcct>
 {
 public:
   explicit ProcAcct(const std::shared_ptr<Options> &options);
-  ~ProcAcct() override;
-
-public:
   ProcAcct(ProcAcct const &) = delete;
-  void operator=(ProcAcct const &) = delete;
+  auto operator=(ProcAcct const &) -> ProcAcct & = delete;
+  ProcAcct(ProcAcct &&) = delete;
+  auto operator=(ProcAcct &&) -> ProcAcct & = delete;
+  ~ProcAcct() override;
 
 public:
   auto getShared() -> std::shared_ptr<ProcAcct> { return shared_from_this(); }

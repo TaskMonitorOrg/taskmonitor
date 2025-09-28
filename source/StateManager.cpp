@@ -54,25 +54,24 @@ StateManager::StateManager(const std::shared_ptr<Options> &options)
     const auto timeNow = std::chrono::steady_clock::now();
     using USec = std::chrono::microseconds;
 
-    m_activeCollectorList.foreach (
-        [&timeNow, collectorTimeout](const std::shared_ptr<ICollector> &entry) {
-          auto durationUs =
-              std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
+    m_activeCollectorList.foreach ([&timeNow,
+                                    collectorTimeout](const std::shared_ptr<ICollector> &entry) {
+      auto durationUs =
+          std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
 
-          if (static_cast<unsigned long>(durationUs) > collectorTimeout) {
-            const std::map<Defaults::Arg, std::string> reqArgs{
-                std::make_pair<Defaults::Arg, std::string>(
-                    Defaults::Arg::WithEventSource,
-                    std::string(tkmDefaults.argFor(Defaults::Arg::WithEventSource)))};
+      if (static_cast<unsigned long>(durationUs) > collectorTimeout) {
+        const std::map<Defaults::Arg, std::string> reqArgs{
+            std::make_pair<Defaults::Arg, std::string>(
+                Defaults::Arg::WithEventSource,
+                std::string(tkmDefaults.argFor(Defaults::Arg::WithEventSource)))};
 
-            logWarn() << "Collector " << entry->getName()
-                      << " is inactive. Remove collector connection";
-            StateManager::Request rq = {.action = StateManager::Action::RemoveCollector,
-                                        .collector = entry,
-                                        .args = reqArgs};
-            App()->getStateManager()->pushRequest(rq);
-          }
-        });
+        logWarn() << "Collector " << entry->getName()
+                  << " is inactive. Remove collector connection";
+        StateManager::Request rq = {
+            .action = StateManager::Action::RemoveCollector, .collector = entry, .args = reqArgs};
+        App()->getStateManager()->pushRequest(rq);
+      }
+    });
 
     return true;
   });
