@@ -17,19 +17,19 @@
 namespace tkm::monitor
 {
 
-static bool doCreateSession(const std::shared_ptr<UDSCollector> collector);
-static bool doGetProcAcct(const std::shared_ptr<UDSCollector> collector);
-static bool doGetProcInfo(const std::shared_ptr<UDSCollector> collector);
-static bool doGetProcEventStats(const std::shared_ptr<UDSCollector> collector);
-static bool doGetSysProcMemInfo(const std::shared_ptr<UDSCollector> collector);
-static bool doGetSysProcDiskStats(const std::shared_ptr<UDSCollector> collector);
-static bool doGetSysProcStat(const std::shared_ptr<UDSCollector> collector);
-static bool doGetSysProcPressure(const std::shared_ptr<UDSCollector> collector);
-static bool doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> collector);
-static bool doGetSysProcWireless(const std::shared_ptr<UDSCollector> collector);
-static bool doGetContextInfo(const std::shared_ptr<UDSCollector> collector);
+static auto doCreateSession(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetProcAcct(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetProcInfo(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetProcEventStats(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetSysProcMemInfo(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetSysProcDiskStats(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetSysProcStat(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetSysProcPressure(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetSysProcWireless(const std::shared_ptr<UDSCollector> &collector) -> bool;
+static auto doGetContextInfo(const std::shared_ptr<UDSCollector> &collector) -> bool;
 #ifdef WITH_VM_STAT
-static bool doGetSysProcVMStat(const std::shared_ptr<UDSCollector> collector);
+static auto doGetSysProcVMStat(const std::shared_ptr<UDSCollector> &collector) -> bool;
 #endif
 
 UDSCollector::UDSCollector(int fd)
@@ -151,14 +151,14 @@ UDSCollector::~UDSCollector()
   logDebug() << "UDSCollector " << getFD() << " destructed";
 }
 
-static bool doCreateSession(const std::shared_ptr<UDSCollector> collector)
+static auto doCreateSession(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   tkm::msg::Envelope envelope;
   tkm::msg::monitor::Message message;
   std::string idContent(collector->getDescriptor().id());
 
   char randData[64] = {0};
-  srandom(static_cast<unsigned int>(time(0)));
+  srandom(static_cast<unsigned int>(time(nullptr)));
   snprintf(randData, sizeof(randData), "%0lx", static_cast<unsigned long>(random()));
   idContent += randData;
 
@@ -236,7 +236,7 @@ static bool doCreateSession(const std::shared_ptr<UDSCollector> collector)
   return collector->writeEnvelope(envelope);
 }
 
-static bool doGetProcAcct(const std::shared_ptr<UDSCollector> collector)
+static auto doGetProcAcct(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
 #ifdef WITH_PROC_ACCT
   if (App()->getProcAcct() != nullptr) {
@@ -251,14 +251,14 @@ static bool doGetProcAcct(const std::shared_ptr<UDSCollector> collector)
 #endif
 }
 
-static bool doGetProcInfo(const std::shared_ptr<UDSCollector> collector)
+static auto doGetProcInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   ProcRegistry::Request rq = {.action = ProcRegistry::Action::CollectAndSendProcInfo,
                               .collector = collector};
   return App()->getProcRegistry()->pushRequest(rq);
 }
 
-static bool doGetSysProcWireless(const std::shared_ptr<UDSCollector> collector)
+static auto doGetSysProcWireless(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcWireless() != nullptr) {
     SysProcWireless::Request rq = {.action = SysProcWireless::Action::CollectAndSend,
@@ -268,7 +268,7 @@ static bool doGetSysProcWireless(const std::shared_ptr<UDSCollector> collector)
   return true;
 }
 
-static bool doGetProcEventStats(const std::shared_ptr<UDSCollector> collector)
+static auto doGetProcEventStats(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
 #ifdef WITH_PROC_EVENT
   if (App()->getProcEvent() != nullptr) {
@@ -282,7 +282,7 @@ static bool doGetProcEventStats(const std::shared_ptr<UDSCollector> collector)
 #endif
 }
 
-static bool doGetSysProcMemInfo(const std::shared_ptr<UDSCollector> collector)
+static auto doGetSysProcMemInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcMemInfo() != nullptr) {
     SysProcMemInfo::Request rq = {.action = SysProcMemInfo::Action::CollectAndSend,
@@ -292,7 +292,7 @@ static bool doGetSysProcMemInfo(const std::shared_ptr<UDSCollector> collector)
   return true;
 }
 
-static bool doGetSysProcDiskStats(const std::shared_ptr<UDSCollector> collector)
+static auto doGetSysProcDiskStats(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcDiskStats() != nullptr) {
     SysProcDiskStats::Request rq = {.action = SysProcDiskStats::Action::CollectAndSend,
@@ -302,7 +302,7 @@ static bool doGetSysProcDiskStats(const std::shared_ptr<UDSCollector> collector)
   return true;
 }
 
-static bool doGetSysProcStat(const std::shared_ptr<UDSCollector> collector)
+static auto doGetSysProcStat(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcStat() != nullptr) {
     SysProcStat::Request rq = {.action = SysProcStat::Action::CollectAndSend,
@@ -312,7 +312,7 @@ static bool doGetSysProcStat(const std::shared_ptr<UDSCollector> collector)
   return true;
 }
 
-static bool doGetSysProcPressure(const std::shared_ptr<UDSCollector> collector)
+static auto doGetSysProcPressure(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcPressure() != nullptr) {
     SysProcPressure::Request rq = {.action = SysProcPressure::Action::CollectAndSend,
@@ -322,7 +322,7 @@ static bool doGetSysProcPressure(const std::shared_ptr<UDSCollector> collector)
   return true;
 }
 
-static bool doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> collector)
+static auto doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcBuddyInfo() != nullptr) {
     SysProcBuddyInfo::Request rq = {.action = SysProcBuddyInfo::Action::CollectAndSend,
@@ -332,7 +332,7 @@ static bool doGetSysProcBuddyInfo(const std::shared_ptr<UDSCollector> collector)
   return true;
 }
 
-static bool doGetContextInfo(const std::shared_ptr<UDSCollector> collector)
+static auto doGetContextInfo(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   ProcRegistry::Request rq = {.action = ProcRegistry::Action::CollectAndSendContextInfo,
                               .collector = collector};
@@ -340,7 +340,7 @@ static bool doGetContextInfo(const std::shared_ptr<UDSCollector> collector)
 }
 
 #ifdef WITH_VM_STAT
-static bool doGetSysProcVMStat(const std::shared_ptr<UDSCollector> collector)
+static auto doGetSysProcVMStat(const std::shared_ptr<UDSCollector> &collector) -> bool
 {
   if (App()->getSysProcVMStat() != nullptr) {
     SysProcVMStat::Request rq = {.action = SysProcVMStat::Action::CollectAndSend,

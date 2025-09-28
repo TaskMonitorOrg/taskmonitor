@@ -15,11 +15,11 @@
 namespace tkm::monitor
 {
 
-static bool doUpdateStats(const std::shared_ptr<SysProcMemInfo> mgr);
-static bool doCollectAndSend(const std::shared_ptr<SysProcMemInfo> mgr,
-                             const SysProcMemInfo::Request &request);
+static auto doUpdateStats(const std::shared_ptr<SysProcMemInfo> &mgr) -> bool;
+static auto doCollectAndSend(const std::shared_ptr<SysProcMemInfo> &mgr,
+                             const SysProcMemInfo::Request &request) -> bool;
 
-SysProcMemInfo::SysProcMemInfo(const std::shared_ptr<Options> options)
+SysProcMemInfo::SysProcMemInfo(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
@@ -40,7 +40,7 @@ void SysProcMemInfo::setEventSource(bool enabled)
   }
 }
 
-bool SysProcMemInfo::update()
+auto SysProcMemInfo::update() -> bool
 {
   if (getUpdatePending()) {
     return true;
@@ -77,11 +77,11 @@ auto SysProcMemInfo::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static bool doUpdateStats(const std::shared_ptr<SysProcMemInfo> mgr)
+static auto doUpdateStats(const std::shared_ptr<SysProcMemInfo> &mgr) -> bool
 {
   std::ifstream memInfoStream{"/proc/meminfo"};
 
-  typedef enum _LineData {
+  using LineData = enum _LineData {
     Unknown,
     MemTotal,
     MemFree,
@@ -99,7 +99,7 @@ static bool doUpdateStats(const std::shared_ptr<SysProcMemInfo> mgr)
     SwapCached,
     CmaTotal,
     CmaFree
-  } LineData;
+  };
 
   if (!memInfoStream.is_open()) {
     throw std::runtime_error("Fail to open /proc/meminfo file");
@@ -235,14 +235,14 @@ static bool doUpdateStats(const std::shared_ptr<SysProcMemInfo> mgr)
   return true;
 }
 
-static bool doCollectAndSend(const std::shared_ptr<SysProcMemInfo> mgr,
-                             const SysProcMemInfo::Request &request)
+static auto doCollectAndSend(const std::shared_ptr<SysProcMemInfo> &mgr,
+                             const SysProcMemInfo::Request &request) -> bool
 {
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcMemInfo);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

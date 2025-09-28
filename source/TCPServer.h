@@ -27,8 +27,8 @@ namespace tkm::monitor
 class TCPServer : public Pollable, public std::enable_shared_from_this<TCPServer>
 {
 public:
-  explicit TCPServer(const std::shared_ptr<Options> options);
-  ~TCPServer();
+  explicit TCPServer(const std::shared_ptr<Options> &options);
+  ~TCPServer() override;
 
 public:
   TCPServer(TCPServer const &) = delete;

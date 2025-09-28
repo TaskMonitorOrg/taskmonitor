@@ -23,16 +23,16 @@ namespace fs = std::experimental::filesystem;
 namespace tkm::monitor
 {
 
-static bool doCommitProcList(const std::shared_ptr<ProcRegistry> mgr);
-static bool doCommitContextList(const std::shared_ptr<ProcRegistry> mgr);
-static bool doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> mgr,
-                                     const ProcRegistry::Request &rq);
-static bool doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> mgr,
-                                     const ProcRegistry::Request &rq);
-static bool doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> mgr,
-                                        const ProcRegistry::Request &rq);
+static auto doCommitProcList(const std::shared_ptr<ProcRegistry> &mgr) -> bool;
+static auto doCommitContextList(const std::shared_ptr<ProcRegistry> &mgr) -> bool;
+static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
+                                     const ProcRegistry::Request &rq) -> bool;
+static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
+                                     const ProcRegistry::Request &rq) -> bool;
+static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> mgr,
+                                        const ProcRegistry::Request &rq) -> bool;
 
-ProcRegistry::ProcRegistry(const std::shared_ptr<Options> options)
+ProcRegistry::ProcRegistry(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
@@ -77,7 +77,7 @@ auto ProcRegistry::requestHandler(const Request &request) -> bool
   return false;
 }
 
-void ProcRegistry::initFromProc(void)
+void ProcRegistry::initFromProc()
 {
   std::string path = "/proc";
 
@@ -231,7 +231,7 @@ void ProcRegistry::remProcEntry(const std::string &name, bool sync)
   }
 }
 
-bool ProcRegistry::isBlacklisted(const std::string &name)
+auto ProcRegistry::isBlacklisted(const std::string &name) -> bool
 {
   if (m_options->hasConfigFile()) {
     const std::vector<bswi::kf::Property> props =
@@ -328,7 +328,7 @@ void ProcRegistry::updContextEntryName(uint64_t ctxId, const std::string &name)
   });
 }
 
-bool ProcRegistry::update(UpdateLane lane)
+auto ProcRegistry::update(UpdateLane lane) -> bool
 {
 #ifndef WITH_PROC_EVENT
   updateProcessList();
@@ -363,7 +363,7 @@ bool ProcRegistry::update(UpdateLane lane)
   return true;
 }
 
-bool ProcRegistry::update(void)
+auto ProcRegistry::update() -> bool
 {
 #ifndef WITH_PROC_EVENT
   updateProcessList();
@@ -381,7 +381,7 @@ bool ProcRegistry::update(void)
   return true;
 }
 
-void ProcRegistry::updateProcessList(void)
+void ProcRegistry::updateProcessList()
 {
   const fs::path procPath{"/proc"};
   for (auto const &procEntry : fs::directory_iterator{procPath}) {
@@ -400,20 +400,20 @@ void ProcRegistry::updateProcessList(void)
   }
 }
 
-static bool doCommitProcList(const std::shared_ptr<ProcRegistry> mgr)
+static auto doCommitProcList(const std::shared_ptr<ProcRegistry> &mgr) -> bool
 {
   mgr->getProcList().commit();
   return true;
 }
 
-static bool doCommitContextList(const std::shared_ptr<ProcRegistry> mgr)
+static auto doCommitContextList(const std::shared_ptr<ProcRegistry> &mgr) -> bool
 {
   mgr->getContextList().commit();
   return true;
 }
 
-static bool doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> mgr,
-                                     const ProcRegistry::Request &rq)
+static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
+                                     const ProcRegistry::Request &rq) -> bool
 {
 #ifdef WITH_PROC_ACCT
   // We ignore unexpected request for procacct data if not enabled
@@ -426,7 +426,7 @@ static bool doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> mgr,
 
     data.set_what(tkm::msg::monitor::Data_What_ProcAcct);
 
-    struct timespec currentTime;
+    struct timespec currentTime{};
     clock_gettime(CLOCK_REALTIME, &currentTime);
     data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
     clock_gettime(CLOCK_MONOTONIC, &currentTime);
@@ -441,15 +441,15 @@ static bool doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> mgr,
   return true;
 }
 
-static bool doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> mgr,
-                                     const ProcRegistry::Request &rq)
+static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
+                                     const ProcRegistry::Request &rq) -> bool
 {
   tkm::msg::monitor::ProcInfo procInfo;
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_ProcInfo);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);
@@ -465,15 +465,15 @@ static bool doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> mgr,
   return true;
 }
 
-static bool doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> mgr,
-                                        const ProcRegistry::Request &rq)
+static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> mgr,
+                                        const ProcRegistry::Request &rq) -> bool
 {
   tkm::msg::monitor::ContextInfo contextInfo;
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_ContextInfo);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

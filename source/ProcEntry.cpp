@@ -45,7 +45,7 @@ ProcEntry::ProcEntry(int pid, const std::string &name)
 }
 
 #ifdef WITH_PROC_ACCT
-bool ProcEntry::updateProcAcct(void)
+auto ProcEntry::updateProcAcct() -> bool
 {
   if (App()->getProcAcctCollectorCounter() == 0) {
     return true;
@@ -65,7 +65,7 @@ bool ProcEntry::updateProcAcct(void)
 }
 #endif
 
-bool ProcEntry::updateProcInfo(void)
+auto ProcEntry::updateProcInfo() -> bool
 {
   bool status = true;
 
@@ -107,7 +107,7 @@ bool ProcEntry::updateProcInfo(void)
   return status;
 }
 
-void ProcEntry::initInfoData(void)
+void ProcEntry::initInfoData()
 {
   std::ifstream statStream{"/proc/" + std::to_string(m_pid) + "/stat"};
 
@@ -158,7 +158,7 @@ void ProcEntry::initInfoData(void)
   }
 }
 
-bool ProcEntry::readProcStat(void)
+auto ProcEntry::readProcStat() -> bool
 {
   std::ifstream statStream{"/proc/" + std::to_string(m_pid) + "/stat"};
   if (!statStream.is_open()) {
@@ -205,7 +205,7 @@ bool ProcEntry::readProcStat(void)
   return true;
 }
 
-auto ProcEntry::getState(void) -> ProcEntry::State
+auto ProcEntry::getState() -> ProcEntry::State
 {
   auto state = ProcEntry::State::Unknown;
 
@@ -234,33 +234,34 @@ auto ProcEntry::getState(void) -> ProcEntry::State
   const auto afterNameOffset = tokens.size() - 52;
   const auto stateSymbol = tokens[2 + afterNameOffset];
 
-  if (stateSymbol == "R")
+  if (stateSymbol == "R") {
     state = ProcEntry::State::Running;
-  else if (stateSymbol == "S")
+  } else if (stateSymbol == "S") {
     state = ProcEntry::State::Sleeping;
-  else if (stateSymbol == "D")
+  } else if (stateSymbol == "D") {
     state = ProcEntry::State::Waiting;
-  else if (stateSymbol == "Z")
+  } else if (stateSymbol == "Z") {
     state = ProcEntry::State::Zombie;
-  else if (stateSymbol == "T")
+  } else if (stateSymbol == "T") {
     state = ProcEntry::State::Stopped;
-  else if (stateSymbol == "t")
+  } else if (stateSymbol == "t") {
     state = ProcEntry::State::TracingStop;
-  else if (stateSymbol == "W")
+  } else if (stateSymbol == "W") {
     state = ProcEntry::State::Paging;
-  else if (stateSymbol == "X" || stateSymbol == "x")
+  } else if (stateSymbol == "X" || stateSymbol == "x") {
     state = ProcEntry::State::Dead;
-  else if (stateSymbol == "K")
+  } else if (stateSymbol == "K") {
     state = ProcEntry::State::Wakekill;
-  else if (stateSymbol == "P")
+  } else if (stateSymbol == "P") {
     state = ProcEntry::State::Parked;
-  else if (stateSymbol == "I")
+  } else if (stateSymbol == "I") {
     state = ProcEntry::State::Idle;
+  }
 
   return state;
 }
 
-bool ProcEntry::readProcSmapsRollup(void)
+auto ProcEntry::readProcSmapsRollup() -> bool
 {
   std::ifstream memStream{"/proc/" + std::to_string(m_pid) + "/smaps_rollup"};
   if (!memStream.is_open()) {
@@ -271,7 +272,7 @@ bool ProcEntry::readProcSmapsRollup(void)
   std::string line;
   std::string buf;
 
-  typedef enum _LineMemData { IGN, RSS, PSS } LineMemData;
+  using LineMemData = enum _LineMemData { IGN, RSS, PSS };
 
   size_t complete = 2;
   while (std::getline(memStream, line)) {
@@ -319,7 +320,7 @@ bool ProcEntry::readProcSmapsRollup(void)
   return true;
 }
 
-bool ProcEntry::countFileDescriptors(void)
+auto ProcEntry::countFileDescriptors() -> bool
 {
   auto dirIter = fs::directory_iterator("/proc/" + std::to_string(m_pid) + "/fd");
   auto fdCount = m_info.fd_count();
@@ -342,7 +343,7 @@ bool ProcEntry::countFileDescriptors(void)
   return true;
 }
 
-bool ProcEntry::updateInfoData(void)
+auto ProcEntry::updateInfoData() -> bool
 {
   if (!readProcStat()) {
     return false;
@@ -361,7 +362,7 @@ bool ProcEntry::updateInfoData(void)
   return true;
 }
 
-bool ProcEntry::update(const std::string &sourceName)
+auto ProcEntry::update(const std::string &sourceName) -> bool
 {
   if (tkmDefaults.valFor(Defaults::Val::ProcAcct) == sourceName) {
 #ifdef WITH_PROC_ACCT
@@ -373,7 +374,7 @@ bool ProcEntry::update(const std::string &sourceName)
   return updateProcInfo();
 }
 
-bool ProcEntry::update(void)
+auto ProcEntry::update() -> bool
 {
   auto status = updateProcInfo();
 #ifdef WITH_PROC_ACCT

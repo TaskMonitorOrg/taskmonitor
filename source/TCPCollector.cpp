@@ -21,20 +21,20 @@
 namespace tkm::monitor
 {
 
-static bool doCreateSession(const std::shared_ptr<TCPCollector> collector);
-static bool doGetStartupData(const std::shared_ptr<TCPCollector> collector);
-static bool doGetProcAcct(const std::shared_ptr<TCPCollector> collector);
-static bool doGetProcInfo(const std::shared_ptr<TCPCollector> collector);
-static bool doGetProcEventStats(const std::shared_ptr<TCPCollector> collector);
-static bool doGetSysProcMemInfo(const std::shared_ptr<TCPCollector> collector);
-static bool doGetSysProcDiskStats(const std::shared_ptr<TCPCollector> collector);
-static bool doGetSysProcStat(const std::shared_ptr<TCPCollector> collector);
-static bool doGetSysProcPressure(const std::shared_ptr<TCPCollector> collector);
-static bool doGetSysProcBuddyInfo(const std::shared_ptr<TCPCollector> collector);
-static bool doGetSysProcWireless(const std::shared_ptr<TCPCollector> collector);
-static bool doGetContextInfo(const std::shared_ptr<TCPCollector> collector);
+static auto doCreateSession(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetStartupData(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetProcAcct(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetProcInfo(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetProcEventStats(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetSysProcMemInfo(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetSysProcDiskStats(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetSysProcStat(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetSysProcPressure(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetSysProcBuddyInfo(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetSysProcWireless(const std::shared_ptr<TCPCollector> &collector) -> bool;
+static auto doGetContextInfo(const std::shared_ptr<TCPCollector> &collector) -> bool;
 #ifdef WITH_VM_STAT
-static bool doGetSysProcVMStat(const std::shared_ptr<TCPCollector> collector);
+static auto doGetSysProcVMStat(const std::shared_ptr<TCPCollector> &collector) -> bool;
 #endif
 
 TCPCollector::TCPCollector(int fd)
@@ -163,14 +163,14 @@ TCPCollector::~TCPCollector()
   logDebug() << "TCPCollector " << getFD() << " destructed";
 }
 
-static bool doCreateSession(const std::shared_ptr<TCPCollector> collector)
+static auto doCreateSession(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   tkm::msg::Envelope envelope;
   tkm::msg::monitor::Message message;
   std::string idContent(collector->getDescriptor().id());
 
   char randData[64] = {0};
-  srandom(static_cast<unsigned int>(time(0)));
+  srandom(static_cast<unsigned int>(time(nullptr)));
   snprintf(randData, sizeof(randData), "%0lX", static_cast<unsigned long>(random()));
   idContent += randData;
 
@@ -248,7 +248,7 @@ static bool doCreateSession(const std::shared_ptr<TCPCollector> collector)
   return collector->writeEnvelope(envelope);
 }
 
-static bool doGetStartupData(const std::shared_ptr<TCPCollector> collector)
+static auto doGetStartupData(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
 #ifdef WITH_STARTUP_DATA
   if (App()->getStartupData() != nullptr) {
@@ -263,7 +263,7 @@ static bool doGetStartupData(const std::shared_ptr<TCPCollector> collector)
 #endif
 }
 
-static bool doGetProcAcct(const std::shared_ptr<TCPCollector> collector)
+static auto doGetProcAcct(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
 #ifdef WITH_PROC_ACCT
   if (App()->getProcAcct() != nullptr) {
@@ -278,14 +278,14 @@ static bool doGetProcAcct(const std::shared_ptr<TCPCollector> collector)
 #endif
 }
 
-static bool doGetProcInfo(const std::shared_ptr<TCPCollector> collector)
+static auto doGetProcInfo(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   ProcRegistry::Request rq = {.action = ProcRegistry::Action::CollectAndSendProcInfo,
                               .collector = collector};
   return App()->getProcRegistry()->pushRequest(rq);
 }
 
-static bool doGetSysProcWireless(const std::shared_ptr<TCPCollector> collector)
+static auto doGetSysProcWireless(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   if (App()->getSysProcWireless() != nullptr) {
     SysProcWireless::Request rq = {.action = SysProcWireless::Action::CollectAndSend,
@@ -295,7 +295,7 @@ static bool doGetSysProcWireless(const std::shared_ptr<TCPCollector> collector)
   return true;
 }
 
-static bool doGetProcEventStats(const std::shared_ptr<TCPCollector> collector)
+static auto doGetProcEventStats(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
 #ifdef WITH_PROC_EVENT
   if (App()->getProcEvent() != nullptr) {
@@ -309,7 +309,7 @@ static bool doGetProcEventStats(const std::shared_ptr<TCPCollector> collector)
 #endif
 }
 
-static bool doGetSysProcMemInfo(const std::shared_ptr<TCPCollector> collector)
+static auto doGetSysProcMemInfo(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   if (App()->getSysProcMemInfo() != nullptr) {
     SysProcMemInfo::Request rq = {.action = SysProcMemInfo::Action::CollectAndSend,
@@ -319,7 +319,7 @@ static bool doGetSysProcMemInfo(const std::shared_ptr<TCPCollector> collector)
   return true;
 }
 
-static bool doGetSysProcDiskStats(const std::shared_ptr<TCPCollector> collector)
+static auto doGetSysProcDiskStats(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   if (App()->getSysProcDiskStats() != nullptr) {
     SysProcDiskStats::Request rq = {.action = SysProcDiskStats::Action::CollectAndSend,
@@ -329,7 +329,7 @@ static bool doGetSysProcDiskStats(const std::shared_ptr<TCPCollector> collector)
   return true;
 }
 
-static bool doGetSysProcStat(const std::shared_ptr<TCPCollector> collector)
+static auto doGetSysProcStat(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   if (App()->getSysProcStat() != nullptr) {
     SysProcStat::Request rq = {.action = SysProcStat::Action::CollectAndSend,
@@ -339,7 +339,7 @@ static bool doGetSysProcStat(const std::shared_ptr<TCPCollector> collector)
   return true;
 }
 
-static bool doGetSysProcPressure(const std::shared_ptr<TCPCollector> collector)
+static auto doGetSysProcPressure(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   if (App()->getSysProcPressure() != nullptr) {
     SysProcPressure::Request rq = {.action = SysProcPressure::Action::CollectAndSend,
@@ -349,7 +349,7 @@ static bool doGetSysProcPressure(const std::shared_ptr<TCPCollector> collector)
   return true;
 }
 
-static bool doGetSysProcBuddyInfo(const std::shared_ptr<TCPCollector> collector)
+static auto doGetSysProcBuddyInfo(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   if (App()->getSysProcBuddyInfo() != nullptr) {
     SysProcBuddyInfo::Request rq = {.action = SysProcBuddyInfo::Action::CollectAndSend,
@@ -359,7 +359,7 @@ static bool doGetSysProcBuddyInfo(const std::shared_ptr<TCPCollector> collector)
   return true;
 }
 
-static bool doGetContextInfo(const std::shared_ptr<TCPCollector> collector)
+static auto doGetContextInfo(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   ProcRegistry::Request rq = {.action = ProcRegistry::Action::CollectAndSendContextInfo,
                               .collector = collector};
@@ -367,7 +367,7 @@ static bool doGetContextInfo(const std::shared_ptr<TCPCollector> collector)
 }
 
 #ifdef WITH_VM_STAT
-static bool doGetSysProcVMStat(const std::shared_ptr<TCPCollector> collector)
+static auto doGetSysProcVMStat(const std::shared_ptr<TCPCollector> &collector) -> bool
 {
   if (App()->getSysProcVMStat() != nullptr) {
     SysProcVMStat::Request rq = {.action = SysProcVMStat::Action::CollectAndSend,

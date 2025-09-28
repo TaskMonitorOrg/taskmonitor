@@ -23,33 +23,34 @@ namespace fs = std::experimental::filesystem;
 namespace tkm::monitor
 {
 
-static bool doUpdateStats(const std::shared_ptr<SysProcPressure> mgr);
-static bool doCollectAndSend(const std::shared_ptr<SysProcPressure> mgr,
-                             const SysProcPressure::Request &request);
+static auto doUpdateStats(const std::shared_ptr<SysProcPressure> mgr) -> bool;
+static auto doCollectAndSend(const std::shared_ptr<SysProcPressure> &mgr,
+                             const SysProcPressure::Request &request) -> bool;
 
 static auto tokenize(const std::string &str, const char &ch) -> std::vector<std::string>
 {
   std::string next;
   std::vector<std::string> result;
 
-  for (std::string::const_iterator it = str.begin(); it != str.end(); it++) {
-    if (*it == ch) {
+  for (char it : str) {
+    if (it == ch) {
       if (!next.empty()) {
         result.push_back(next);
         next.clear();
       }
     } else {
-      next += *it;
+      next += it;
     }
   }
 
-  if (!next.empty())
+  if (!next.empty()) {
     result.push_back(next);
+  }
 
   return result;
 }
 
-void PressureStat::updateStats(void)
+void PressureStat::updateStats()
 {
   std::ifstream file("/proc/pressure/" + m_name);
 
@@ -93,7 +94,7 @@ void PressureStat::updateStats(void)
   }
 }
 
-SysProcPressure::SysProcPressure(const std::shared_ptr<Options> options)
+SysProcPressure::SysProcPressure(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   if (fs::exists("/proc/pressure/cpu")) {
@@ -128,7 +129,7 @@ void SysProcPressure::setEventSource(bool enabled)
   }
 }
 
-bool SysProcPressure::update()
+auto SysProcPressure::update() -> bool
 {
   if (getUpdatePending()) {
     return true;
@@ -165,7 +166,7 @@ auto SysProcPressure::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static bool doUpdateStats(const std::shared_ptr<SysProcPressure> mgr)
+static auto doUpdateStats(const std::shared_ptr<SysProcPressure> mgr) -> bool
 {
   mgr->getProcEntries().foreach ([&mgr](const std::shared_ptr<PressureStat> &entry) {
     entry->updateStats();
@@ -192,14 +193,14 @@ static bool doUpdateStats(const std::shared_ptr<SysProcPressure> mgr)
   return true;
 }
 
-static bool doCollectAndSend(const std::shared_ptr<SysProcPressure> mgr,
-                             const SysProcPressure::Request &request)
+static auto doCollectAndSend(const std::shared_ptr<SysProcPressure> &mgr,
+                             const SysProcPressure::Request &request) -> bool
 {
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcPressure);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

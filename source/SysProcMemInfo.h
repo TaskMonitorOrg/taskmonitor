@@ -27,13 +27,13 @@ class SysProcMemInfo : public IDataSource, public std::enable_shared_from_this<S
 {
 public:
   enum class Action { UpdateStats, CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit SysProcMemInfo(const std::shared_ptr<Options> options);
+  explicit SysProcMemInfo(const std::shared_ptr<Options> &options);
   virtual ~SysProcMemInfo() = default;
 
 public:
@@ -45,10 +45,10 @@ public:
   auto getProcMemInfo() -> tkm::msg::monitor::SysProcMemInfo & { return m_memInfo; }
   auto pushRequest(SysProcMemInfo::Request &request) -> int;
   void setEventSource(bool enabled = true);
-  bool update(void) final;
+  auto update() -> bool final;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;

@@ -27,13 +27,13 @@ namespace tkm::monitor
 class UDSServer : public Pollable, public std::enable_shared_from_this<UDSServer>
 {
 public:
-  explicit UDSServer(const std::shared_ptr<Options> options);
-  ~UDSServer();
+  explicit UDSServer(const std::shared_ptr<Options> &options);
+  ~UDSServer() override;
 
-  auto getShared(void) -> std::shared_ptr<UDSServer> { return shared_from_this(); }
+  auto getShared() -> std::shared_ptr<UDSServer> { return shared_from_this(); }
   void setEventSource(bool enabled = true);
-  void start(void);
-  void stop(void);
+  void start();
+  void stop();
 
 public:
   UDSServer(UDSServer const &) = delete;

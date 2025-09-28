@@ -39,8 +39,8 @@ public:
   BuddyInfo(BuddyInfo const &) = delete;
   void operator=(BuddyInfo const &) = delete;
 
-  auto getHash(void) -> uint64_t { return m_hash; }
-  auto getData(void) -> tkm::msg::monitor::BuddyInfo & { return m_data; }
+  auto getHash() -> uint64_t { return m_hash; }
+  auto getData() -> tkm::msg::monitor::BuddyInfo & { return m_data; }
 
 private:
   tkm::msg::monitor::BuddyInfo m_data;
@@ -51,13 +51,13 @@ class SysProcBuddyInfo : public IDataSource, public std::enable_shared_from_this
 {
 public:
   enum class Action { UpdateStats, CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit SysProcBuddyInfo(const std::shared_ptr<Options> options);
+  explicit SysProcBuddyInfo(const std::shared_ptr<Options> &options);
   virtual ~SysProcBuddyInfo() = default;
 
 public:
@@ -69,10 +69,10 @@ public:
   auto getBuddyInfoList() -> bswi::util::SafeList<std::shared_ptr<BuddyInfo>> & { return m_nodes; }
   auto pushRequest(SysProcBuddyInfo::Request &request) -> int;
   void setEventSource(bool enabled = true);
-  bool update(void) final;
+  auto update() -> bool final;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   bswi::util::SafeList<std::shared_ptr<BuddyInfo>> m_nodes{"BuddyInfoList"};

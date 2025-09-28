@@ -27,21 +27,21 @@ namespace fs = std::experimental::filesystem;
 namespace tkm::monitor
 {
 
-static bool doMonitorCollector(const std::shared_ptr<StateManager> mgr,
-                               const StateManager::Request &rq);
-static bool doRemoveCollector(const std::shared_ptr<StateManager> mgr,
-                              const StateManager::Request &rq);
-static bool doUpdateWakeLock(const std::shared_ptr<StateManager> mgr);
-static bool doSuspendLaneUpdate(const std::shared_ptr<StateManager> mgr);
-static bool doResumeLaneUpdate(const std::shared_ptr<StateManager> mgr);
-static bool doUpdateProcessList(void);
+static auto doMonitorCollector(const std::shared_ptr<StateManager> &mgr,
+                               const StateManager::Request &rq) -> bool;
+static auto doRemoveCollector(const std::shared_ptr<StateManager> &mgr,
+                              const StateManager::Request &rq) -> bool;
+static auto doUpdateWakeLock(const std::shared_ptr<StateManager> &mgr) -> bool;
+static auto doSuspendLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool;
+static auto doResumeLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool;
+static auto doUpdateProcessList() -> bool;
 
 #ifdef WITH_WAKE_LOCK
 static const std::string gWakeLockName{"taskmonitor"};
 static bool gActiveWakeLock = false;
 #endif
 
-StateManager::StateManager(const std::shared_ptr<Options> options)
+StateManager::StateManager(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   const auto collectorTimeout =
@@ -69,7 +69,7 @@ StateManager::StateManager(const std::shared_ptr<Options> options)
                       << " is inactive. Remove collector connection";
             StateManager::Request rq = {.action = StateManager::Action::RemoveCollector,
                                         .collector = entry,
-                                        .args = std::move(reqArgs)};
+                                        .args = reqArgs};
             App()->getStateManager()->pushRequest(rq);
           }
         });
@@ -127,8 +127,8 @@ auto StateManager::requestHandler(const StateManager::Request &request) -> bool
   return false;
 }
 
-static bool doMonitorCollector(const std::shared_ptr<StateManager> mgr,
-                               const StateManager::Request &rq)
+static auto doMonitorCollector(const std::shared_ptr<StateManager> &mgr,
+                               const StateManager::Request &rq) -> bool
 {
   mgr->getActiveCollectorList().append(rq.collector, true);
 
@@ -142,8 +142,8 @@ static bool doMonitorCollector(const std::shared_ptr<StateManager> mgr,
   return true;
 }
 
-static bool doRemoveCollector(const std::shared_ptr<StateManager> mgr,
-                              const StateManager::Request &rq)
+static auto doRemoveCollector(const std::shared_ptr<StateManager> &mgr,
+                              const StateManager::Request &rq) -> bool
 {
   // Remove the event source if requested
   if (rq.args.count(Defaults::Arg::WithEventSource)) {
@@ -164,7 +164,7 @@ static bool doRemoveCollector(const std::shared_ptr<StateManager> mgr,
   return true;
 }
 
-static bool doUpdateWakeLock(const std::shared_ptr<StateManager> mgr)
+static auto doUpdateWakeLock(const std::shared_ptr<StateManager> &mgr) -> bool
 {
 #ifdef WITH_WAKE_LOCK
   if (App()->getOptions()->getFor(Options::Key::TCPActiveWakeLock) ==
@@ -206,7 +206,7 @@ static bool doUpdateWakeLock(const std::shared_ptr<StateManager> mgr)
   return true;
 }
 
-static bool doUpdateProcessList(void)
+static auto doUpdateProcessList() -> bool
 {
   if (App()->getProcRegistry() != nullptr) {
     App()->getProcRegistry()->updateProcessList();
@@ -214,13 +214,13 @@ static bool doUpdateProcessList(void)
   return true;
 }
 
-static bool doSuspendLaneUpdate(const std::shared_ptr<StateManager> mgr)
+static auto doSuspendLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool
 {
   mgr->setLaneUpdateSuspended(true);
   return true;
 }
 
-static bool doResumeLaneUpdate(const std::shared_ptr<StateManager> mgr)
+static auto doResumeLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool
 {
   mgr->setLaneUpdateSuspended(false);
   return true;

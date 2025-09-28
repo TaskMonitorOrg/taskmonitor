@@ -29,13 +29,13 @@ class JobControl : public std::enable_shared_from_this<JobControl>
 public:
   enum class Action { Connect, RegisterSignal, Trigger, Cleanup };
 
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::string arg;
-  } Request;
+  };
 
 public:
-  explicit JobControl(const std::shared_ptr<Options> options);
+  explicit JobControl(const std::shared_ptr<Options> &options);
   virtual ~JobControl() = default;
 
 public:
@@ -46,21 +46,21 @@ public:
   auto getShared() -> std::shared_ptr<JobControl> { return shared_from_this(); }
   void setEventSource(bool enabled = true);
 
-  bool resetConnection();
-  bool triggerCleanup();
-  bool registerForGroupSignal();
-  bool triggerGroup(const std::string &groupName);
+  auto resetConnection() -> bool;
+  auto triggerCleanup() -> bool;
+  auto registerForGroupSignal() -> bool;
+  auto triggerGroup(const std::string &groupName) -> bool;
 
   void setInProgress(const bool state) { m_inProgress = state; }
-  bool getInProgress() { return m_inProgress; }
+  auto getInProgress() -> bool { return m_inProgress; }
 
-  bool getRegistered() { return m_registered; }
+  auto getRegistered() -> bool { return m_registered; }
   auto getSDBusObject() -> std::unique_ptr<sdbus::IObject>& { return m_sdbusObject; }
 
   auto pushRequest(JobControl::Request &request) -> int;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;

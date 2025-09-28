@@ -28,13 +28,13 @@ public:
   void operator=(ContextEntry const &) = delete;
 
 public:
-  auto getShared(void) -> std::shared_ptr<ContextEntry> { return shared_from_this(); }
-  auto getData(void) -> tkm::msg::monitor::ContextInfoEntry & { return m_data; }
+  auto getShared() -> std::shared_ptr<ContextEntry> { return shared_from_this(); }
+  auto getData() -> tkm::msg::monitor::ContextInfoEntry & { return m_data; }
   void setData(tkm::msg::monitor::ContextInfoEntry &data) { m_data.CopyFrom(data); }
-  auto getContextId(void) -> uint64_t { return m_data.ctx_id(); }
-  auto getContextName(void) -> std::string { return m_data.ctx_name(); }
+  auto getContextId() -> uint64_t { return m_data.ctx_id(); }
+  auto getContextName() -> std::string { return m_data.ctx_name(); }
   void setContextName(const std::string &name) { m_data.set_ctx_name(name); }
-  void resetData(void);
+  void resetData();
 
 private:
   tkm::msg::monitor::ContextInfoEntry m_data;

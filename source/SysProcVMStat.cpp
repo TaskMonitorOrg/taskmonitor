@@ -15,11 +15,11 @@
 namespace tkm::monitor
 {
 
-static bool doUpdateStats(const std::shared_ptr<SysProcVMStat> mgr);
-static bool doCollectAndSend(const std::shared_ptr<SysProcVMStat> mgr,
-                             const SysProcVMStat::Request &request);
+static auto doUpdateStats(const std::shared_ptr<SysProcVMStat> &mgr) -> bool;
+static auto doCollectAndSend(const std::shared_ptr<SysProcVMStat> &mgr,
+                             const SysProcVMStat::Request &request) -> bool;
 
-SysProcVMStat::SysProcVMStat(const std::shared_ptr<Options> options)
+SysProcVMStat::SysProcVMStat(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
@@ -40,7 +40,7 @@ void SysProcVMStat::setEventSource(bool enabled)
   }
 }
 
-bool SysProcVMStat::update()
+auto SysProcVMStat::update() -> bool
 {
   if (getUpdatePending()) {
     return true;
@@ -77,11 +77,11 @@ auto SysProcVMStat::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static bool doUpdateStats(const std::shared_ptr<SysProcVMStat> mgr)
+static auto doUpdateStats(const std::shared_ptr<SysProcVMStat> &mgr) -> bool
 {
   std::ifstream memInfoStream{"/proc/vmstat"};
 
-  typedef enum _LineData {
+  using LineData = enum _LineData {
     unknown,
     pgpgin,
     pgpgout,
@@ -115,7 +115,7 @@ static bool doUpdateStats(const std::shared_ptr<SysProcVMStat> mgr)
     thp_zero_page_alloc_failed,
     thp_swpout,
     thp_swpout_fallback
-  } LineData;
+  };
 
   if (!memInfoStream.is_open()) {
     throw std::runtime_error("Fail to open /proc/vmstat file");
@@ -312,14 +312,14 @@ static bool doUpdateStats(const std::shared_ptr<SysProcVMStat> mgr)
   return true;
 }
 
-static bool doCollectAndSend(const std::shared_ptr<SysProcVMStat> mgr,
-                             const SysProcVMStat::Request &request)
+static auto doCollectAndSend(const std::shared_ptr<SysProcVMStat> &mgr,
+                             const SysProcVMStat::Request &request) -> bool
 {
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcVMStat);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

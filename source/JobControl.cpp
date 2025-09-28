@@ -17,14 +17,14 @@
 #include "Logger.h"
 #include "ProcEntry.h"
 
-#include <signal.h>
+#include <csignal>
 
 namespace tkm::monitor
 {
 
-static bool doTrigger(const std::shared_ptr<JobControl> mgr, const JobControl::Request &rq);
+static auto doTrigger(const std::shared_ptr<JobControl> mgr, const JobControl::Request &rq) -> bool;
 
-JobControl::JobControl(const std::shared_ptr<Options> options)
+JobControl::JobControl(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
@@ -64,7 +64,7 @@ auto JobControl::requestHandler(const JobControl::Request &request) -> bool
   return false;
 }
 
-bool JobControl::resetConnection()
+auto JobControl::resetConnection() -> bool
 {
   // Reset any existing connection
   m_sdbusConnection.reset();
@@ -115,7 +115,7 @@ bool JobControl::resetConnection()
   return true;
 }
 
-bool JobControl::triggerGroup(const std::string &groupName)
+auto JobControl::triggerGroup(const std::string &groupName) -> bool
 {
   if (!m_options->hasConfigFile()) {
     return true;
@@ -200,7 +200,7 @@ bool JobControl::triggerGroup(const std::string &groupName)
   return true;
 }
 
-bool JobControl::triggerCleanup()
+auto JobControl::triggerCleanup() -> bool
 {
   if (!m_options->hasConfigFile()) {
     return true;
@@ -251,7 +251,7 @@ bool JobControl::triggerCleanup()
   return true;
 }
 
-bool JobControl::registerForGroupSignal()
+auto JobControl::registerForGroupSignal() -> bool
 {
   const auto signalDestination = m_options->getFor(Options::Key::JCSignalDestination);
   const auto signalPath = m_options->getFor(Options::Key::JCSignalPath);
@@ -288,7 +288,7 @@ bool JobControl::registerForGroupSignal()
   return true;
 }
 
-static bool doTrigger(const std::shared_ptr<JobControl> mgr, const JobControl::Request &rq)
+static auto doTrigger(const std::shared_ptr<JobControl> mgr, const JobControl::Request &rq) -> bool
 {
   if (!mgr->getRegistered()) {
     logError() << "JobControl DBus server not registered";

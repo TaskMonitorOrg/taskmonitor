@@ -29,7 +29,7 @@ namespace tkm::monitor
 
 Application *Application::appInstance = nullptr;
 
-static bool isProfMode(const std::shared_ptr<tkm::monitor::Options> opts);
+static auto isProfMode(const std::shared_ptr<tkm::monitor::Options> &opts) -> bool;
 
 Application::Application(const std::string &name,
                          const std::string &description,
@@ -227,7 +227,7 @@ Application::Application(const std::string &name,
   }
 }
 
-void Application::enableUpdateLanes(void)
+void Application::enableUpdateLanes()
 {
   m_fastLaneTimer = std::make_shared<Timer>("FastLaneTimer", [this]() {
     if (!m_stateManager->getLaneUpdateSuspended()) {
@@ -276,7 +276,7 @@ void Application::enableUpdateLanes(void)
   addEventSource(m_slowLaneTimer);
 }
 
-void Application::startWatchdog(void)
+void Application::startWatchdog()
 {
 #ifdef WITH_SYSTEMD
   uint64_t usec = 0;
@@ -310,7 +310,7 @@ void Application::startWatchdog(void)
 #endif
 }
 
-static bool isProfMode(const std::shared_ptr<tkm::monitor::Options> opts)
+static auto isProfMode(const std::shared_ptr<tkm::monitor::Options> &opts) -> bool
 {
   auto profCond = opts->getFor(Options::Key::ProfModeIfPath);
   if (profCond != tkmDefaults.valFor(Defaults::Val::None)) {

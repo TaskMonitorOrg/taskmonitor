@@ -37,13 +37,13 @@ public:
     CollectAndSendProcInfo,
     CollectAndSendContextInfo
   };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit ProcRegistry(const std::shared_ptr<Options> options);
+  explicit ProcRegistry(const std::shared_ptr<Options> &options);
   virtual ~ProcRegistry() = default;
 
 public:
@@ -53,7 +53,7 @@ public:
 public:
   auto getShared() -> std::shared_ptr<ProcRegistry> { return shared_from_this(); }
   void setEventSource(bool enabled = true);
-  void initFromProc(void);
+  void initFromProc();
 
   void addProcEntry(int pid);
   void updProcEntry(int pid);
@@ -61,25 +61,22 @@ public:
   void remProcEntry(const std::string &name, bool sync = false);
   auto getProcEntry(int pid) -> const std::shared_ptr<ProcEntry>;
   auto getProcEntry(const std::string &name) -> const std::shared_ptr<ProcEntry>;
-  auto getProcList(void) -> bswi::util::SafeList<std::shared_ptr<ProcEntry>> &
-  {
-    return m_procList;
-  }
-  auto getContextList(void) -> bswi::util::SafeList<std::shared_ptr<ContextEntry>> &
+  auto getProcList() -> bswi::util::SafeList<std::shared_ptr<ProcEntry>> & { return m_procList; }
+  auto getContextList() -> bswi::util::SafeList<std::shared_ptr<ContextEntry>> &
   {
     return m_contextList;
   }
   void updContextEntryName(uint64_t ctxId, const std::string &name);
 
   auto pushRequest(ProcRegistry::Request &request) -> int;
-  void updateProcessList(void);
-  bool update(UpdateLane lane) final;
-  bool update(void) final;
+  void updateProcessList();
+  auto update(UpdateLane lane) -> bool final;
+  auto update() -> bool final;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
   auto getProcNameForPID(int pid) -> std::string;
-  bool isBlacklisted(const std::string &name);
+  auto isBlacklisted(const std::string &name) -> bool;
   void createProcessEntry(int pid, const std::string &name);
 
 private:

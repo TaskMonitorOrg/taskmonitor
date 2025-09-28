@@ -33,71 +33,50 @@ public:
 public:
   enum class State {Running, Sleeping, Waiting, Zombie, Stopped, TracingStop, Paging, Dead, Wakekill, Waking, Parked, Idle, Unknown};
 
-  auto getShared(void) -> std::shared_ptr<ProcEntry> { return shared_from_this(); }
-  bool update(const std::string &sourceName) override;
-  bool update(void) override;
+  auto getShared() -> std::shared_ptr<ProcEntry> { return shared_from_this(); }
+  auto update(const std::string &sourceName) -> bool override;
+  auto update() -> bool override;
 
 #ifdef WITH_PROC_ACCT
-  auto getAcct(void) -> tkm::msg::monitor::ProcAcct &
-  {
-    return m_acct;
-  }
+  auto getAcct() -> tkm::msg::monitor::ProcAcct & { return m_acct; }
   void setAcct(tkm::msg::monitor::ProcAcct &acct)
   {
     m_acct.CopyFrom(acct);
   }
-  bool getUpdateProcAcctPending(void)
-  {
-    return m_updateProcAcctPending;
-  }
+  auto getUpdateProcAcctPending() -> bool { return m_updateProcAcctPending; }
   void setUpdateProcAcctPending(bool state)
   {
     m_updateProcAcctPending = state;
   }
 #endif
 
-  auto getState(void) -> ProcEntry::State;
+  auto getState() -> ProcEntry::State;
 
-  auto getData(void) -> tkm::msg::monitor::ProcInfoEntry &
-  {
-    return m_info;
-  }
+  auto getData() -> tkm::msg::monitor::ProcInfoEntry & { return m_info; }
   void setData(tkm::msg::monitor::ProcInfoEntry &proc)
   {
     m_info.CopyFrom(proc);
   }
 
-  auto getName(void) -> const std::string &
-  {
-    return m_info.comm();
-  }
+  auto getName() -> const std::string & { return m_info.comm(); }
   void setName(const std::string &name)
   {
     m_info.set_comm(name);
   }
-  auto getPid(void) -> int
-  {
-    return m_pid;
-  }
-  auto getContextId(void) -> uint64_t
-  {
-    return m_info.ctx_id();
-  }
-  auto getContextName(void) -> std::string
-  {
-    return m_info.ctx_name();
-  }
+  auto getPid() -> int { return m_pid; }
+  auto getContextId() -> uint64_t { return m_info.ctx_id(); }
+  auto getContextName() -> std::string { return m_info.ctx_name(); }
 
 private:
-  void initInfoData(void);
-  bool updateInfoData(void);
-  bool readProcStat(void);
-  bool readProcSmapsRollup(void);
-  bool countFileDescriptors(void);
+  void initInfoData();
+  auto updateInfoData() -> bool;
+  auto readProcStat() -> bool;
+  auto readProcSmapsRollup() -> bool;
+  auto countFileDescriptors() -> bool;
 #ifdef WITH_PROC_ACCT
-  bool updateProcAcct(void);
+  auto updateProcAcct() -> bool;
 #endif
-  bool updateProcInfo(void);
+  auto updateProcInfo() -> bool;
 
 private:
   std::chrono::time_point<std::chrono::steady_clock> m_lastUpdateTime{};

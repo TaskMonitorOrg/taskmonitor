@@ -35,7 +35,7 @@ public:
     setLastUpdateTime(std::chrono::steady_clock::now());
   }
 
-  ~ICollector() { disconnect(); }
+  ~ICollector() override { disconnect(); }
 
   void disconnect()
   {
@@ -50,7 +50,7 @@ public:
     return m_reader->next(envelope);
   }
 
-  bool writeEnvelope(const tkm::msg::Envelope &envelope)
+  auto writeEnvelope(const tkm::msg::Envelope &envelope) -> bool
   {
     if (m_writer->send(envelope) == IAsyncEnvelope::Status::Ok) {
       return m_writer->flush();
@@ -72,16 +72,16 @@ public:
     writeEnvelope(envelope);
   }
 
-  auto getDescriptor(void) -> tkm::msg::collector::Descriptor & { return m_descriptor; }
-  auto getSessionInfo(void) -> tkm::msg::monitor::SessionInfo & { return m_sessionInfo; }
-  auto getFD(void) -> int { return m_fd; }
-  auto getType(void) -> ICollector::Type { return m_type; }
+  auto getDescriptor() -> tkm::msg::collector::Descriptor & { return m_descriptor; }
+  auto getSessionInfo() -> tkm::msg::monitor::SessionInfo & { return m_sessionInfo; }
+  auto getFD() -> int { return m_fd; }
+  auto getType() -> ICollector::Type { return m_type; }
 
   void setLastUpdateTime(std::chrono::time_point<std::chrono::steady_clock> newTime)
   {
     m_lastUpdateTime = newTime;
   }
-  auto getLastUpdateTime(void) -> std::chrono::time_point<std::chrono::steady_clock>
+  auto getLastUpdateTime() -> std::chrono::time_point<std::chrono::steady_clock>
   {
     return m_lastUpdateTime;
   }

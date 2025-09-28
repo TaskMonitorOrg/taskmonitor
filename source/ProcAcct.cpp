@@ -85,7 +85,7 @@ static void processDelayAcct(struct taskstats *t)
   entry->setUpdateProcAcctPending(false);
 }
 
-int callbackStatisticsMessage(struct nl_msg *nlmsg, void *)
+auto callbackStatisticsMessage(struct nl_msg *nlmsg, void * /*unused*/) -> int
 {
   struct nlmsghdr *nlhdr;
   struct nlattr *nlattrs[TASKSTATS_TYPE_MAX + 1];
@@ -93,13 +93,13 @@ int callbackStatisticsMessage(struct nl_msg *nlmsg, void *)
   int rem, answer;
 
   nlhdr = nlmsg_hdr(nlmsg);
-  if ((answer = genlmsg_parse(nlhdr, 0, nlattrs, TASKSTATS_TYPE_MAX, NULL)) < 0) {
+  if ((answer = genlmsg_parse(nlhdr, 0, nlattrs, TASKSTATS_TYPE_MAX, nullptr)) < 0) {
     logError() << "Error parsing msg: " << nl_geterror(answer);
     return -1;
   }
 
   if ((nlattr = nlattrs[TASKSTATS_TYPE_AGGR_PID]) || (nlattr = nlattrs[TASKSTATS_TYPE_TGID])) {
-    struct taskstats *stats = static_cast<struct taskstats *>(
+    auto *stats = static_cast<struct taskstats *>(
         nla_data(nla_next(static_cast<struct nlattr *>(nla_data(nlattr)), &rem)));
     processDelayAcct(stats);
   } else {
@@ -113,7 +113,7 @@ int callbackStatisticsMessage(struct nl_msg *nlmsg, void *)
 namespace tkm::monitor
 {
 
-ProcAcct::ProcAcct(const std::shared_ptr<Options> options)
+ProcAcct::ProcAcct(const std::shared_ptr<Options> &options)
 : Pollable("ProcAcct")
 , m_options(options)
 {
@@ -214,7 +214,7 @@ ProcAcct::~ProcAcct()
   }
 }
 
-bool ProcAcct::requestTaskAcct(int pid)
+auto ProcAcct::requestTaskAcct(int pid) -> bool
 {
   struct nl_msg *msg = nullptr;
   int err = NLE_SUCCESS;

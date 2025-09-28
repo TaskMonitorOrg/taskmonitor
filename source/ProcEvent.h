@@ -30,28 +30,28 @@ class ProcEvent : public Pollable, public std::enable_shared_from_this<ProcEvent
 {
 public:
   enum class Action { CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit ProcEvent(const std::shared_ptr<Options> options);
-  ~ProcEvent(void);
+  explicit ProcEvent(const std::shared_ptr<Options> &options);
+  ~ProcEvent() override;
 
 public:
   ProcEvent(ProcEvent const &) = delete;
   void operator=(ProcEvent const &) = delete;
 
 public:
-  auto getShared(void) -> std::shared_ptr<ProcEvent> { return shared_from_this(); }
-  auto getProcEventData(void) -> tkm::msg::monitor::ProcEvent & { return m_eventData; }
+  auto getShared() -> std::shared_ptr<ProcEvent> { return shared_from_this(); }
+  auto getProcEventData() -> tkm::msg::monitor::ProcEvent & { return m_eventData; }
   auto pushRequest(ProcEvent::Request &request) -> int;
   void setEventSource(bool enabled = true);
 
 private:
-  void startMonitoring(void);
-  bool requestHandler(const Request &request);
+  void startMonitoring();
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   std::shared_ptr<AsyncQueue<ProcEvent::Request>> m_queue = nullptr;

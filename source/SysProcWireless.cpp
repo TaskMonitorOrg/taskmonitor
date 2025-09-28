@@ -15,11 +15,11 @@
 namespace tkm::monitor
 {
 
-static bool doUpdateStats(const std::shared_ptr<SysProcWireless> mgr);
-static bool doCollectAndSend(const std::shared_ptr<SysProcWireless> mgr,
-                             const SysProcWireless::Request &request);
+static auto doUpdateStats(const std::shared_ptr<SysProcWireless> &mgr) -> bool;
+static auto doCollectAndSend(const std::shared_ptr<SysProcWireless> &mgr,
+                             const SysProcWireless::Request &request) -> bool;
 
-SysProcWireless::SysProcWireless(const std::shared_ptr<Options> options)
+SysProcWireless::SysProcWireless(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
@@ -40,7 +40,7 @@ void SysProcWireless::setEventSource(bool enabled)
   }
 }
 
-bool SysProcWireless::update(void)
+auto SysProcWireless::update() -> bool
 {
   if (getUpdatePending()) {
     return true;
@@ -77,7 +77,7 @@ auto SysProcWireless::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static bool doUpdateStats(const std::shared_ptr<SysProcWireless> mgr)
+static auto doUpdateStats(const std::shared_ptr<SysProcWireless> &mgr) -> bool
 {
   std::ifstream statStream{"/proc/net/wireless"};
 
@@ -158,15 +158,15 @@ static bool doUpdateStats(const std::shared_ptr<SysProcWireless> mgr)
   return true;
 }
 
-static bool doCollectAndSend(const std::shared_ptr<SysProcWireless> mgr,
-                             const SysProcWireless::Request &request)
+static auto doCollectAndSend(const std::shared_ptr<SysProcWireless> &mgr,
+                             const SysProcWireless::Request &request) -> bool
 {
   tkm::msg::monitor::SysProcWireless sysProcWireless;
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcWireless);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

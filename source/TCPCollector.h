@@ -23,7 +23,7 @@ class TCPCollector : public ICollector, public std::enable_shared_from_this<TCPC
 {
 public:
   explicit TCPCollector(int fd);
-  ~TCPCollector();
+  ~TCPCollector() override;
 
   auto getShared() -> std::shared_ptr<TCPCollector> { return shared_from_this(); }
   void setEventSource(bool enabled = true);

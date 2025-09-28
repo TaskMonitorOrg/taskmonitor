@@ -13,6 +13,8 @@
 
 #include <taskmonitor/taskmonitor.h>
 
+#include <utility>
+
 #include "ICollector.h"
 #include "IDataSource.h"
 #include "Options.h"
@@ -27,18 +29,18 @@ namespace tkm::monitor
 
 struct PressureStat : public std::enable_shared_from_this<PressureStat> {
 public:
-  explicit PressureStat(const std::string &name)
-  : m_name(name){};
+  explicit PressureStat(std::string name)
+  : m_name(std::move(name)) {};
   ~PressureStat() = default;
 
 public:
   PressureStat(PressureStat const &) = delete;
   void operator=(PressureStat const &) = delete;
 
-  void updateStats(void);
-  auto getName(void) -> const std::string & { return m_name; }
-  auto getDataSome(void) -> tkm::msg::monitor::PSIData & { return m_dataSome; }
-  auto getDataFull(void) -> tkm::msg::monitor::PSIData & { return m_dataFull; }
+  void updateStats();
+  auto getName() -> const std::string & { return m_name; }
+  auto getDataSome() -> tkm::msg::monitor::PSIData & { return m_dataSome; }
+  auto getDataFull() -> tkm::msg::monitor::PSIData & { return m_dataFull; }
 
 private:
   tkm::msg::monitor::PSIData m_dataSome;
@@ -50,12 +52,12 @@ class SysProcPressure : public IDataSource, public std::enable_shared_from_this<
 {
 public:
   enum class Action { UpdateStats, CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
-  explicit SysProcPressure(const std::shared_ptr<Options> options);
+  explicit SysProcPressure(const std::shared_ptr<Options> &options);
   virtual ~SysProcPressure() = default;
 
 public:
@@ -71,10 +73,10 @@ public:
     return m_entries;
   }
   void setEventSource(bool enabled = true);
-  bool update(void) final;
+  auto update() -> bool final;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   bswi::util::SafeList<std::shared_ptr<PressureStat>> m_entries{"StatPressureList"};

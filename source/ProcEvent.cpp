@@ -27,9 +27,10 @@
 namespace tkm::monitor
 {
 
-static bool doCollectAndSend(const std::shared_ptr<ProcEvent> mgr, const ProcEvent::Request &rq);
+static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const ProcEvent::Request &rq)
+    -> bool;
 
-ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
+ProcEvent::ProcEvent(const std::shared_ptr<Options> &options)
 : Pollable("ProcEvent")
 , m_options(options)
 {
@@ -66,9 +67,9 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> options)
       [this]() {
         __attribute__((aligned(NLMSG_ALIGNTO))) char
             msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) + sizeof(struct proc_event)]{};
-        struct nlmsghdr *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
-        struct cn_msg *cn_msg = reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
-        struct proc_event *proc_ev = reinterpret_cast<struct proc_event *>(&cn_msg->data[0]);
+        auto *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
+        auto *cn_msg = reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
+        auto *proc_ev = reinterpret_cast<struct proc_event *>(&cn_msg->data[0]);
         ssize_t rc;
 
         rc = recv(m_sockFd, &msg_buf, sizeof(msg_buf), 0);
@@ -221,13 +222,13 @@ auto ProcEvent::requestHandler(const Request &request) -> bool
   return false;
 }
 
-void ProcEvent::startMonitoring(void)
+void ProcEvent::startMonitoring()
 {
   __attribute__((aligned(NLMSG_ALIGNTO))) char
       msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) + sizeof(enum proc_cn_mcast_op)]{};
-  struct nlmsghdr *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
-  struct cn_msg *cn_msg = reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
-  enum proc_cn_mcast_op *cn_mcast = reinterpret_cast<enum proc_cn_mcast_op *>(&cn_msg->data[0]);
+  auto *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
+  auto *cn_msg = reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
+  auto *cn_mcast = reinterpret_cast<enum proc_cn_mcast_op *>(&cn_msg->data[0]);
 
   nl_hdr->nlmsg_len = sizeof(msg_buf);
   nl_hdr->nlmsg_pid = static_cast<uint32_t>(getpid());
@@ -244,13 +245,14 @@ void ProcEvent::startMonitoring(void)
   }
 }
 
-static bool doCollectAndSend(const std::shared_ptr<ProcEvent> mgr, const ProcEvent::Request &rq)
+static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const ProcEvent::Request &rq)
+    -> bool
 {
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_ProcEvent);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

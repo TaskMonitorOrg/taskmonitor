@@ -30,14 +30,14 @@ class StateManager : public std::enable_shared_from_this<StateManager>
 public:
   enum class Action { MonitorCollector, RemoveCollector, UpdateWakeLock, UpdateProcessList, SuspendLaneUpdate, ResumeLaneUpdate };
 
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
     std::map<Defaults::Arg, std::string> args;
-  } Request;
+  };
 
 public:
-  explicit StateManager(const std::shared_ptr<Options> options);
+  explicit StateManager(const std::shared_ptr<Options> &options);
   virtual ~StateManager() = default;
 
 public:
@@ -48,16 +48,16 @@ public:
   auto getShared() -> std::shared_ptr<StateManager> { return shared_from_this(); }
   void setEventSource(bool enabled = true);
 
-  auto getActiveCollectorList(void) -> bswi::util::SafeList<std::shared_ptr<ICollector>> &
+  auto getActiveCollectorList() -> bswi::util::SafeList<std::shared_ptr<ICollector>> &
   {
     return m_activeCollectorList;
   }
-  bool getLaneUpdateSuspended(void) { return m_laneUpdateSuspended; }
+  auto getLaneUpdateSuspended() -> bool { return m_laneUpdateSuspended; }
   void setLaneUpdateSuspended(const bool state) { m_laneUpdateSuspended = state; }
   auto pushRequest(StateManager::Request &request) -> int;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   bswi::util::SafeList<std::shared_ptr<ICollector>> m_activeCollectorList{"ActiveCollectorList"};

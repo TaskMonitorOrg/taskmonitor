@@ -78,14 +78,14 @@ auto main(int argc, char **argv) -> int
   try {
     TKMLIB_CHECK_VERSION;
   } catch (...) {
-    std::cout << "The libtaskmonitor headers mismatch library" << std::endl;
+    std::cout << "The libtaskmonitor headers mismatch library" << '\n';
     ::exit(EXIT_FAILURE);
   }
 
   fs::path configPath(tkmDefaults.getFor(Defaults::Default::ConfPath));
   if (config_path != nullptr) {
     if (!fs::exists(config_path)) {
-      std::cout << "Provided configuration file cannot be accesed: " << config_path << std::endl;
+      std::cout << "Provided configuration file cannot be accesed: " << config_path << '\n';
       return EXIT_FAILURE;
     }
     configPath = std::string(config_path);

@@ -34,7 +34,7 @@ public:
   WlanInterface(WlanInterface const &) = delete;
   void operator=(WlanInterface const &) = delete;
 
-  auto getData(void) -> tkm::msg::monitor::WlanInterface & { return m_data; }
+  auto getData() -> tkm::msg::monitor::WlanInterface & { return m_data; }
 
 private:
   tkm::msg::monitor::WlanInterface m_data;
@@ -44,13 +44,13 @@ class SysProcWireless : public IDataSource, public std::enable_shared_from_this<
 {
 public:
   enum class Action { UpdateStats, CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit SysProcWireless(const std::shared_ptr<Options> options);
+  explicit SysProcWireless(const std::shared_ptr<Options> &options);
   virtual ~SysProcWireless() = default;
 
 public:
@@ -65,10 +65,10 @@ public:
   }
   auto pushRequest(SysProcWireless::Request &request) -> int;
   void setEventSource(bool enabled = true);
-  bool update(void) final;
+  auto update() -> bool final;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   bswi::util::SafeList<std::shared_ptr<WlanInterface>> m_nodes{"WlanInterfaceList"};

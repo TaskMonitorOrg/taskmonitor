@@ -28,8 +28,8 @@ namespace tkm::monitor
 class ProcAcct : public Pollable, public std::enable_shared_from_this<ProcAcct>
 {
 public:
-  explicit ProcAcct(const std::shared_ptr<Options> options);
-  ~ProcAcct();
+  explicit ProcAcct(const std::shared_ptr<Options> &options);
+  ~ProcAcct() override;
 
 public:
   ProcAcct(ProcAcct const &) = delete;
@@ -38,7 +38,7 @@ public:
 public:
   auto getShared() -> std::shared_ptr<ProcAcct> { return shared_from_this(); }
   void setEventSource(bool enabled = true);
-  bool requestTaskAcct(int pid);
+  auto requestTaskAcct(int pid) -> bool;
 
 private:
   std::shared_ptr<Options> m_options = nullptr;

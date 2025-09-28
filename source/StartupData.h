@@ -30,7 +30,7 @@ class StartupData : public std::enable_shared_from_this<StartupData>
   public:
     explicit CPUStartupData(const tkm::msg::monitor::SysProcStat &data)
     {
-      struct timespec currentTime;
+      struct timespec currentTime{};
 
       clock_gettime(CLOCK_REALTIME, &currentTime);
       m_systemTime = currentTime.tv_sec;
@@ -45,9 +45,9 @@ class StartupData : public std::enable_shared_from_this<StartupData>
     CPUStartupData(CPUStartupData const &) = delete;
     void operator=(CPUStartupData const &) = delete;
 
-    auto getData(void) -> const tkm::msg::monitor::SysProcStat & { return m_data; }
-    auto getMonotonicTime(void) -> long { return m_monotonicTime; };
-    auto getSystemTime(void) -> long { return m_systemTime; };
+    auto getData() -> const tkm::msg::monitor::SysProcStat & { return m_data; }
+    auto getMonotonicTime() -> long { return m_monotonicTime; };
+    auto getSystemTime() -> long { return m_systemTime; };
 
   private:
     tkm::msg::monitor::SysProcStat m_data;
@@ -59,7 +59,7 @@ class StartupData : public std::enable_shared_from_this<StartupData>
   public:
     explicit MEMStartupData(const tkm::msg::monitor::SysProcMemInfo &data)
     {
-      struct timespec currentTime;
+      struct timespec currentTime{};
 
       clock_gettime(CLOCK_REALTIME, &currentTime);
       m_systemTime = currentTime.tv_sec;
@@ -74,9 +74,9 @@ class StartupData : public std::enable_shared_from_this<StartupData>
     MEMStartupData(MEMStartupData const &) = delete;
     void operator=(MEMStartupData const &) = delete;
 
-    auto getData(void) -> const tkm::msg::monitor::SysProcMemInfo & { return m_data; }
-    auto getMonotonicTime(void) -> long { return m_monotonicTime; };
-    auto getSystemTime(void) -> long { return m_systemTime; };
+    auto getData() -> const tkm::msg::monitor::SysProcMemInfo & { return m_data; }
+    auto getMonotonicTime() -> long { return m_monotonicTime; };
+    auto getSystemTime() -> long { return m_systemTime; };
 
   private:
     tkm::msg::monitor::SysProcMemInfo m_data;
@@ -88,7 +88,7 @@ class StartupData : public std::enable_shared_from_this<StartupData>
   public:
     explicit PSIStartupData(const tkm::msg::monitor::SysProcPressure &data)
     {
-      struct timespec currentTime;
+      struct timespec currentTime{};
 
       clock_gettime(CLOCK_REALTIME, &currentTime);
       m_systemTime = currentTime.tv_sec;
@@ -103,9 +103,9 @@ class StartupData : public std::enable_shared_from_this<StartupData>
     PSIStartupData(PSIStartupData const &) = delete;
     void operator=(PSIStartupData const &) = delete;
 
-    auto getData(void) -> const tkm::msg::monitor::SysProcPressure & { return m_data; }
-    auto getMonotonicTime(void) -> long { return m_monotonicTime; };
-    auto getSystemTime(void) -> long { return m_systemTime; };
+    auto getData() -> const tkm::msg::monitor::SysProcPressure & { return m_data; }
+    auto getMonotonicTime() -> long { return m_monotonicTime; };
+    auto getSystemTime() -> long { return m_systemTime; };
 
   private:
     tkm::msg::monitor::SysProcPressure m_data;
@@ -115,13 +115,13 @@ class StartupData : public std::enable_shared_from_this<StartupData>
 
 public:
   enum class Action { CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit StartupData(const std::shared_ptr<Options> options);
+  explicit StartupData(const std::shared_ptr<Options> &options);
   virtual ~StartupData() = default;
 
 public:
@@ -131,7 +131,7 @@ public:
 public:
   auto getShared() -> std::shared_ptr<StartupData> { return shared_from_this(); }
 
-  bool expired() { return m_expired; }
+  auto expired() -> bool { return m_expired; }
   void dropData();
 
   auto getCpuList() -> const std::vector<std::shared_ptr<CPUStartupData>> & { return m_cpuList; }
@@ -145,7 +145,7 @@ public:
   void setEventSource(bool enabled = true);
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;

@@ -23,7 +23,7 @@ class UDSCollector : public ICollector, public std::enable_shared_from_this<UDSC
 {
 public:
   explicit UDSCollector(int fd);
-  ~UDSCollector();
+  ~UDSCollector() override;
 
   auto getShared() -> std::shared_ptr<UDSCollector> { return shared_from_this(); }
   void setEventSource(bool enabled = true);

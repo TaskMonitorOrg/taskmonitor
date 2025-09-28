@@ -15,11 +15,11 @@
 namespace tkm::monitor
 {
 
-static bool doUpdateStats(const std::shared_ptr<SysProcDiskStats> mgr);
-static bool doCollectAndSend(const std::shared_ptr<SysProcDiskStats> mgr,
-                             const SysProcDiskStats::Request &request);
+static auto doUpdateStats(const std::shared_ptr<SysProcDiskStats> &mgr) -> bool;
+static auto doCollectAndSend(const std::shared_ptr<SysProcDiskStats> &mgr,
+                             const SysProcDiskStats::Request &request) -> bool;
 
-SysProcDiskStats::SysProcDiskStats(const std::shared_ptr<Options> options)
+SysProcDiskStats::SysProcDiskStats(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
@@ -40,7 +40,7 @@ void SysProcDiskStats::setEventSource(bool enabled)
   }
 }
 
-bool SysProcDiskStats::update()
+auto SysProcDiskStats::update() -> bool
 {
   if (getUpdatePending()) {
     return true;
@@ -77,7 +77,7 @@ auto SysProcDiskStats::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static bool doUpdateStats(const std::shared_ptr<SysProcDiskStats> mgr)
+static auto doUpdateStats(const std::shared_ptr<SysProcDiskStats> &mgr) -> bool
 {
   std::ifstream diskStatsStream{"/proc/diskstats"};
 
@@ -141,15 +141,15 @@ static bool doUpdateStats(const std::shared_ptr<SysProcDiskStats> mgr)
   return true;
 }
 
-static bool doCollectAndSend(const std::shared_ptr<SysProcDiskStats> mgr,
-                             const SysProcDiskStats::Request &request)
+static auto doCollectAndSend(const std::shared_ptr<SysProcDiskStats> &mgr,
+                             const SysProcDiskStats::Request &request) -> bool
 {
   tkm::msg::monitor::SysProcDiskStats diskStats;
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcDiskStats);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

@@ -84,7 +84,7 @@ public:
   explicit Options(const std::string &configFile);
 
   auto getFor(Key key) -> std::string const;
-  bool hasConfigFile() { return m_configFile != nullptr; }
+  auto hasConfigFile() -> bool { return m_configFile != nullptr; }
   auto getConfigFile() -> std::shared_ptr<bswi::kf::KeyFile> { return m_configFile; }
 
 private:

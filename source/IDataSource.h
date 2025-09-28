@@ -20,7 +20,7 @@ namespace tkm::monitor
 class IDataSource
 {
 public:
-  typedef enum _UpdateLane { Fast, Pace, Slow, Any } UpdateLane;
+  using UpdateLane = enum _UpdateLane { Fast, Pace, Slow, Any };
 
 public:
   IDataSource() = default;
@@ -38,14 +38,14 @@ public:
       m_updateInterval = interval;
     }
   }
-  auto getUpdateLane(void) -> UpdateLane { return m_updateLane; }
+  auto getUpdateLane() -> UpdateLane { return m_updateLane; }
   void setUpdateLane(UpdateLane lane) { m_updateLane = lane; }
-  virtual bool update(const std::string &) { return update(); };
-  virtual bool update(UpdateLane) { return update(); };
-  virtual bool update(void) = 0;
+  virtual auto update(const std::string & /*unused*/) -> bool { return update(); };
+  virtual auto update(UpdateLane /*unused*/) -> bool { return update(); };
+  virtual auto update() -> bool = 0;
 
 protected:
-  bool getUpdatePending(void) { return m_updatePending; }
+  auto getUpdatePending() -> bool { return m_updatePending; }
   void setUpdatePending(bool state) { m_updatePending = state; }
 
 protected:

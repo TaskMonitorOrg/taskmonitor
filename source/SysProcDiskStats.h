@@ -37,7 +37,7 @@ public:
 public:
   DiskStat(DiskStat const &) = delete;
   void operator=(DiskStat const &) = delete;
-  auto getData(void) -> tkm::msg::monitor::DiskStatEntry & { return m_data; }
+  auto getData() -> tkm::msg::monitor::DiskStatEntry & { return m_data; }
 
 private:
   tkm::msg::monitor::DiskStatEntry m_data;
@@ -47,13 +47,13 @@ class SysProcDiskStats : public IDataSource, public std::enable_shared_from_this
 {
 public:
   enum class Action { UpdateStats, CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit SysProcDiskStats(const std::shared_ptr<Options> options);
+  explicit SysProcDiskStats(const std::shared_ptr<Options> &options);
   virtual ~SysProcDiskStats() = default;
 
 public:
@@ -65,10 +65,10 @@ public:
   auto getDiskStatList() -> bswi::util::SafeList<std::shared_ptr<DiskStat>> & { return m_disks; }
   auto pushRequest(SysProcDiskStats::Request &request) -> int;
   void setEventSource(bool enabled = true);
-  bool update(void) final;
+  auto update() -> bool final;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   bswi::util::SafeList<std::shared_ptr<DiskStat>> m_disks{"DiskStatList"};

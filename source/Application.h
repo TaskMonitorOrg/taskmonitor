@@ -56,13 +56,13 @@ public:
                        const std::string &description,
                        const std::string &configFile);
 
-  ~Application()
+  ~Application() override
   {
     this->stop();
     appInstance = nullptr;
   }
 
-  static Application *getInstance()
+  static auto getInstance() -> Application *
   {
     return appInstance == nullptr
                ? appInstance = new Application("TKM",
@@ -77,34 +77,22 @@ public:
       m_mainEventLoop->stop();
     }
   }
-  auto getOptions(void) -> const std::shared_ptr<Options> { return m_options; }
-  auto getTCPServer(void) -> const std::shared_ptr<TCPServer> { return m_netServer; }
-  auto getUDSServer(void) -> const std::shared_ptr<UDSServer> { return m_udsServer; }
-  auto getProcRegistry(void) -> const std::shared_ptr<ProcRegistry> { return m_procRegistry; }
-  auto getStateManager(void) -> const std::shared_ptr<StateManager> { return m_stateManager; }
+  auto getOptions() -> const std::shared_ptr<Options> { return m_options; }
+  auto getTCPServer() -> const std::shared_ptr<TCPServer> { return m_netServer; }
+  auto getUDSServer() -> const std::shared_ptr<UDSServer> { return m_udsServer; }
+  auto getProcRegistry() -> const std::shared_ptr<ProcRegistry> { return m_procRegistry; }
+  auto getStateManager() -> const std::shared_ptr<StateManager> { return m_stateManager; }
 #ifdef WITH_PROC_ACCT
-  auto getProcAcct(void) -> const std::shared_ptr<ProcAcct>
-  {
-    return m_procAcct;
-  }
+  auto getProcAcct() -> const std::shared_ptr<ProcAcct> { return m_procAcct; }
 #endif
 #ifdef WITH_PROC_EVENT
-  auto getProcEvent(void) -> const std::shared_ptr<ProcEvent>
-  {
-    return m_procEvent;
-  }
+  auto getProcEvent() -> const std::shared_ptr<ProcEvent> { return m_procEvent; }
 #endif
 #ifdef WITH_STARTUP_DATA
-  auto getStartupData(void) -> const std::shared_ptr<StartupData>
-  {
-    return m_startupData;
-  }
+  auto getStartupData() -> const std::shared_ptr<StartupData> { return m_startupData; }
 #endif
 #ifdef WITH_VM_STAT
-  auto getSysProcVMStat(void) -> const std::shared_ptr<SysProcVMStat>
-  {
-    return m_sysProcVMStat;
-  }
+  auto getSysProcVMStat() -> const std::shared_ptr<SysProcVMStat> { return m_sysProcVMStat; }
 #endif
 #ifdef WITH_JOB_CONTROL
   auto getJobControl(void) -> const std::shared_ptr<JobControl>
@@ -112,72 +100,39 @@ public:
     return m_jobControl;
   }
 #endif
-  auto getSysProcStat(void) -> const std::shared_ptr<SysProcStat>
-  {
-    return m_sysProcStat;
-  }
-  auto getSysProcMemInfo(void) -> const std::shared_ptr<SysProcMemInfo>
-  {
-    return m_sysProcMemInfo;
-  }
-  auto getSysProcWireless(void) -> const std::shared_ptr<SysProcWireless>
-  {
-    return m_sysProcWireless;
-  }
-  auto getSysProcDiskStats(void) -> const std::shared_ptr<SysProcDiskStats>
+  auto getSysProcStat() -> const std::shared_ptr<SysProcStat> { return m_sysProcStat; }
+  auto getSysProcMemInfo() -> const std::shared_ptr<SysProcMemInfo> { return m_sysProcMemInfo; }
+  auto getSysProcWireless() -> const std::shared_ptr<SysProcWireless> { return m_sysProcWireless; }
+  auto getSysProcDiskStats() -> const std::shared_ptr<SysProcDiskStats>
   {
     return m_sysProcDiskStats;
   }
-  auto getSysProcPressure(void) -> const std::shared_ptr<SysProcPressure>
-  {
-    return m_sysProcPressure;
-  }
-  auto getSysProcBuddyInfo(void) -> const std::shared_ptr<SysProcBuddyInfo>
+  auto getSysProcPressure() -> const std::shared_ptr<SysProcPressure> { return m_sysProcPressure; }
+  auto getSysProcBuddyInfo() -> const std::shared_ptr<SysProcBuddyInfo>
   {
     return m_sysProcBuddyInfo;
   }
-  bool hasConfigFile(void)
-  {
-    return m_options->hasConfigFile();
-  }
-  auto getConfigFile(void) -> const std::shared_ptr<bswi::kf::KeyFile>
+  auto hasConfigFile() -> bool { return m_options->hasConfigFile(); }
+  auto getConfigFile() -> const std::shared_ptr<bswi::kf::KeyFile>
   {
     return m_options->getConfigFile();
   }
 
-  void incProcAcctCollectorCounter(void)
-  {
-    m_procAcctCollectorCounter++;
-  }
-  void decProcAcctCollectorCounter(void)
-  {
-    m_procAcctCollectorCounter--;
-  }
-  auto getProcAcctCollectorCounter(void) -> unsigned short
-  {
-    return m_procAcctCollectorCounter;
-  }
+  void incProcAcctCollectorCounter() { m_procAcctCollectorCounter++; }
+  void decProcAcctCollectorCounter() { m_procAcctCollectorCounter--; }
+  auto getProcAcctCollectorCounter() -> unsigned short { return m_procAcctCollectorCounter; }
 
-  auto getFastLaneInterval(void) -> uint64_t
-  {
-    return m_fastLaneInterval;
-  }
-  auto getPaceLaneInterval(void) -> uint64_t
-  {
-    return m_paceLaneInterval;
-  }
-  auto getSlowLaneInterval(void) -> uint64_t
-  {
-    return m_slowLaneInterval;
-  }
+  auto getFastLaneInterval() -> uint64_t { return m_fastLaneInterval; }
+  auto getPaceLaneInterval() -> uint64_t { return m_paceLaneInterval; }
+  auto getSlowLaneInterval() -> uint64_t { return m_slowLaneInterval; }
 
 public:
   Application(Application const &) = delete;
   void operator=(Application const &) = delete;
 
 private:
-  void startWatchdog(void);
-  void enableUpdateLanes(void);
+  void startWatchdog();
+  void enableUpdateLanes();
 
 private:
   std::shared_ptr<Options> m_options = nullptr;

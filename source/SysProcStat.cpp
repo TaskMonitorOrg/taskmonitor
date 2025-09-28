@@ -17,9 +17,9 @@
 namespace tkm::monitor
 {
 
-static bool doUpdateStats(const std::shared_ptr<SysProcStat> mgr);
-static bool doCollectAndSend(const std::shared_ptr<SysProcStat> mgr,
-                             const SysProcStat::Request &request);
+static auto doUpdateStats(const std::shared_ptr<SysProcStat> &mgr) -> bool;
+static auto doCollectAndSend(const std::shared_ptr<SysProcStat> &mgr,
+                             const SysProcStat::Request &request) -> bool;
 
 void CPUStat::updateStats(const CPUStatData &data)
 {
@@ -44,7 +44,7 @@ void CPUStat::updateStats(const CPUStatData &data)
   }
 }
 
-SysProcStat::SysProcStat(const std::shared_ptr<Options> options)
+SysProcStat::SysProcStat(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
@@ -65,7 +65,7 @@ void SysProcStat::setEventSource(bool enabled)
   }
 }
 
-bool SysProcStat::update(void)
+auto SysProcStat::update() -> bool
 {
   if (getUpdatePending()) {
     return true;
@@ -114,7 +114,7 @@ auto SysProcStat::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static bool doUpdateStats(const std::shared_ptr<SysProcStat> mgr)
+static auto doUpdateStats(const std::shared_ptr<SysProcStat> &mgr) -> bool
 {
   std::ifstream statStream{"/proc/stat"};
 
@@ -189,15 +189,15 @@ static bool doUpdateStats(const std::shared_ptr<SysProcStat> mgr)
   return true;
 }
 
-static bool doCollectAndSend(const std::shared_ptr<SysProcStat> mgr,
-                             const SysProcStat::Request &request)
+static auto doCollectAndSend(const std::shared_ptr<SysProcStat> &mgr,
+                             const SysProcStat::Request &request) -> bool
 {
   tkm::msg::monitor::SysProcStat statEvent;
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcStat);
 
-  struct timespec currentTime;
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

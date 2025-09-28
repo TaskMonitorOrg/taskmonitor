@@ -9,7 +9,7 @@
  *-
  */
 
-#include <errno.h>
+#include <cerrno>
 #include <netdb.h>
 #include <taskmonitor/taskmonitor.h>
 #include <unistd.h>
@@ -22,7 +22,7 @@
 namespace tkm::monitor
 {
 
-TCPServer::TCPServer(const std::shared_ptr<Options> options)
+TCPServer::TCPServer(const std::shared_ptr<Options> &options)
 : Pollable("TCPServer")
 , m_options(options)
 {
@@ -50,7 +50,7 @@ TCPServer::TCPServer(const std::shared_ptr<Options> options)
         }
 
         // The collector has 3 seconds to send the descriptor or will be disconnected
-        struct timeval tv;
+        struct timeval tv{};
         tv.tv_sec = 3;
         tv.tv_usec = 0;
         setsockopt(collectorFd, SOL_SOCKET, SO_RCVTIMEO, (const char *) &tv, sizeof(tv));

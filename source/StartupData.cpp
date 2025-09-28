@@ -17,10 +17,10 @@
 namespace tkm::monitor
 {
 
-static bool doCollectAndSend(const std::shared_ptr<StartupData> mgr,
-                             const StartupData::Request &request);
+static auto doCollectAndSend(const std::shared_ptr<StartupData> &mgr,
+                             const StartupData::Request &request) -> bool;
 
-StartupData::StartupData(const std::shared_ptr<Options> options)
+StartupData::StartupData(const std::shared_ptr<Options> &options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
       "StartupDataQueue", [this](const Request &request) { return requestHandler(request); });
@@ -103,8 +103,8 @@ auto StartupData::requestHandler(const Request &request) -> bool
   return status;
 }
 
-static bool doCollectAndSend(const std::shared_ptr<StartupData> mgr,
-                             const StartupData::Request &request)
+static auto doCollectAndSend(const std::shared_ptr<StartupData> &mgr,
+                             const StartupData::Request &request) -> bool
 {
   if (mgr->expired()) {
     return true;

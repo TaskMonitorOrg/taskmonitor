@@ -51,13 +51,13 @@ struct CPUStatData {
   uint64_t guestTime = 0;
   uint64_t guestNiceTime = 0;
 
-  uint64_t getTotalTime()
+  auto getTotalTime() -> uint64_t
   {
     return userTime + niceTime + systemTime + idleTime + ioWaitTime + irqTime + softIRQTime +
            stealTime + guestTime + guestNiceTime;
   }
 
-  CPUStatData getDiff(const CPUStatData &prev) const
+  [[nodiscard]] auto getDiff(const CPUStatData &prev) const -> CPUStatData
   {
     return {.userTime = userTime - prev.userTime,
             .niceTime = niceTime - prev.niceTime,
@@ -85,7 +85,7 @@ struct CPUStatData {
     guestNiceTime = src.guestNiceTime;
   }
 
-  void clear(void)
+  void clear()
   {
     userTime = 0;
     niceTime = 0;
@@ -99,7 +99,7 @@ struct CPUStatData {
     guestNiceTime = 0;
   }
 
-  uint64_t getPercent(DataField type)
+  auto getPercent(DataField type) -> uint64_t
   {
     switch (type) {
     case DataField::UserTime:
@@ -147,10 +147,10 @@ public:
   CPUStat(CPUStat const &) = delete;
   void operator=(CPUStat const &) = delete;
 
-  auto getName(void) -> const std::string & { return m_data.name(); }
-  auto getType(void) -> StatType { return m_type; }
+  auto getName() -> const std::string & { return m_data.name(); }
+  auto getType() -> StatType { return m_type; }
   void updateStats(const CPUStatData &data);
-  auto getData(void) -> tkm::msg::monitor::CPUStat & { return m_data; }
+  auto getData() -> tkm::msg::monitor::CPUStat & { return m_data; }
 
 private:
   std::chrono::time_point<std::chrono::steady_clock> m_lastUpdateTime{};
@@ -163,13 +163,13 @@ class SysProcStat : public IDataSource, public std::enable_shared_from_this<SysP
 {
 public:
   enum class Action { UpdateStats, CollectAndSend };
-  typedef struct Request {
+  using Request = struct Request {
     Action action;
     std::shared_ptr<ICollector> collector;
-  } Request;
+  };
 
 public:
-  explicit SysProcStat(const std::shared_ptr<Options> options);
+  explicit SysProcStat(const std::shared_ptr<Options> &options);
   virtual ~SysProcStat() = default;
 
 public:
@@ -182,10 +182,10 @@ public:
   auto getCPUStatList() -> bswi::util::SafeList<std::shared_ptr<CPUStat>> & { return m_cpus; }
   auto pushRequest(SysProcStat::Request &request) -> int;
   void setEventSource(bool enabled = true);
-  bool update(void) final;
+  auto update() -> bool final;
 
 private:
-  bool requestHandler(const Request &request);
+  auto requestHandler(const Request &request) -> bool;
 
 private:
   bswi::util::SafeList<std::shared_ptr<CPUStat>> m_cpus{"StatCPUList"};
