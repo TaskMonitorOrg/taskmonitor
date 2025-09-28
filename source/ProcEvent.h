@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     ProcEvent Class
  * @details   Monitor system process events using netlink interfaces

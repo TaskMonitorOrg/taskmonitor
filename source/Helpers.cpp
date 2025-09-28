@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     Helper methods
  * @details   Verious helper methods
@@ -111,13 +111,13 @@ auto getLXCContextName(const std::string &contPath, uint64_t ctxId) -> std::stri
     pidOneCtxId = tkm::getContextId(1);
   }
   if (ctxId == pidOneCtxId) {
-    return std::string{"root"};
+    return {"root"};
   }
 #ifdef WITH_LXC
   return getContainerNameForContext(contPath, ctxId);
 #else
   static_cast<void>(contPath); // UNUSED
-  return std::string("unknown");
+  return {"unknown"};
 #endif
 }
 
@@ -127,7 +127,7 @@ auto getGRPContextName(const std::string &groupPath, uint64_t ctxId, uint64_t pI
     pidOneCtxId = tkm::getContextId(1);
   }
   if (ctxId == pidOneCtxId) {
-    return std::string{"root"};
+    return {"root"};
   }
 #ifdef WITH_CGROUPS_CONTEXT
   auto name = std::string("unknown");
@@ -142,7 +142,7 @@ auto getGRPContextName(const std::string &groupPath, uint64_t ctxId, uint64_t pI
 #else
   static_cast<void>(groupPath); // UNUSED
   static_cast<void>(pId);       // UNUSED
-  return std::string("unknown");
+  return {"unknown"};
 #endif
 }
 

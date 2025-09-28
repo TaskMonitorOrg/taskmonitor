@@ -22,7 +22,8 @@
 namespace tkm::monitor
 {
 
-static auto doTrigger(const std::shared_ptr<JobControl> mgr, const JobControl::Request &rq) -> bool;
+static auto doTrigger(const std::shared_ptr<JobControl> &mgr, const JobControl::Request &rq)
+    -> bool;
 
 JobControl::JobControl(const std::shared_ptr<Options> &options)
 : m_options(options)
@@ -70,8 +71,9 @@ auto JobControl::resetConnection() -> bool
   m_sdbusConnection.reset();
   m_sdbusObject.reset();
 
-  const std::string serviceName{"org.tkm.taskmonitor"};
-  m_sdbusConnection = sdbus::createSystemBusConnection(serviceName);
+  sdbus::ServiceName serviceName{"org.tkm.taskmonitor"};
+  m_sdbusConnection = sdbus::createSessionBusConnection();
+  m_sdbusConnection->requestName(serviceName);
 
   sdbus::ObjectPath objectPath{"/org/tkm/taskmonitor/jobcontrol"};
   m_sdbusObject = sdbus::createObject(*m_sdbusConnection, std::move(objectPath));
@@ -90,13 +92,8 @@ auto JobControl::resetConnection() -> bool
   };
 
   const std::string interfaceName{"org.tkm.taskmonitor.jobcontrol"};
-  m_sdbusObject->registerMethod("trigger")
-      .onInterface(interfaceName)
-      .implementedAs(std::move(triggerGroup));
-  m_sdbusObject->registerSignal("triggered")
-      .onInterface(interfaceName)
-      .withParameters<std::string>();
-  m_sdbusObject->finishRegistration();
+  m_sdbusObject->addVTable(sdbus::registerMethod("trigger").implementedAs(std::move(triggerGroup)),
+                           sdbus::registerSignal("triggered").withParameters<std::string>()).forInterface(interfaceName);
 
   m_sdbusConnection->enterEventLoopAsync();
   m_registered = true;
@@ -129,7 +126,7 @@ auto JobControl::triggerGroup(const std::string &groupName) -> bool
 
   for (const auto &prop : props) {
     if (prop.key.rfind(groupToken, 0) != std::string::npos) {
-      const std::string subKey = prop.key.substr(prop.key.find(".") + 1);
+      const std::string subKey = prop.key.substr(prop.key.find('.') + 1);
       if (subKey == "Entries") {
         groupEntries = prop.value;
       } else if (subKey == "Timeout") {
@@ -253,10 +250,10 @@ auto JobControl::triggerCleanup() -> bool
 
 auto JobControl::registerForGroupSignal() -> bool
 {
-  const auto signalDestination = m_options->getFor(Options::Key::JCSignalDestination);
-  const auto signalPath = m_options->getFor(Options::Key::JCSignalPath);
-  const auto signalInterface = m_options->getFor(Options::Key::JCSignalInterface);
-  const auto signalName = m_options->getFor(Options::Key::JCSignalEventName);
+  const auto signalDestination = sdbus::ServiceName{m_options->getFor(Options::Key::JCSignalDestination)};
+  const auto signalPath = sdbus::ObjectPath{m_options->getFor(Options::Key::JCSignalPath)};
+  const auto signalInterface = sdbus::InterfaceName{m_options->getFor(Options::Key::JCSignalInterface)};
+  const auto signalName = sdbus::SignalName{m_options->getFor(Options::Key::JCSignalEventName)};
   const auto groupName = m_options->getFor(Options::Key::JCTriggerGroupOnSignal);
 
   if (groupName.empty() || signalDestination.empty() || signalPath.empty() ||
@@ -273,22 +270,23 @@ auto JobControl::registerForGroupSignal() -> bool
 
   logDebug() << "JobControl register on dest: " << signalDestination << " path: " << signalPath
              << " interface: " << signalInterface << " name: " << signalName;
+
   m_sdbusSignalProxy = sdbus::createProxy(signalDestination, signalPath);
-  m_sdbusSignalProxy->uponSignal(signalName).onInterface(signalInterface).call([this, groupName]() {
-    if (getInProgress()) {
-      logWarn() << "Trigger jobcontrol for group: " << groupName << " while in progress";
-    } else {
-      setInProgress(true);
-      JobControl::Request request = {.action = JobControl::Action::Trigger, .arg = groupName};
-      pushRequest(request);
-    }
-  });
-  m_sdbusSignalProxy->finishRegistration();
+  m_sdbusSignalProxy->registerSignalHandler(
+      signalInterface, signalName, [this, groupName](const sdbus::Signal & /*unused*/) {
+        if (getInProgress()) {
+          logWarn() << "Trigger jobcontrol for group: " << groupName << " while in progress";
+        } else {
+          setInProgress(true);
+          JobControl::Request request = {.action = JobControl::Action::Trigger, .arg = groupName};
+          pushRequest(request);
+        }
+      });
 
   return true;
 }
 
-static auto doTrigger(const std::shared_ptr<JobControl> mgr, const JobControl::Request &rq) -> bool
+static auto doTrigger(const std::shared_ptr<JobControl> &mgr, const JobControl::Request &rq) -> bool
 {
   if (!mgr->getRegistered()) {
     logError() << "JobControl DBus server not registered";

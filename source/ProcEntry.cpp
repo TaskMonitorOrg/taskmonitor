@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     ProcEntry Class
  * @details   Represent per process statistics
@@ -323,10 +323,9 @@ auto ProcEntry::readProcSmapsRollup() -> bool
 auto ProcEntry::countFileDescriptors() -> bool
 {
   auto dirIter = fs::directory_iterator("/proc/" + std::to_string(m_pid) + "/fd");
-  auto fdCount = m_info.fd_count();
 
   try {
-    fdCount =
+    const auto fdCount =
         static_cast<unsigned int>(std::count_if(begin(dirIter), end(dirIter), [](auto &entry) {
 #if __has_include(<filesystem>)
           return entry.is_symlink();
@@ -334,11 +333,10 @@ auto ProcEntry::countFileDescriptors() -> bool
       return fs::is_symlink(entry);
 #endif
         }));
+    m_info.set_fd_count(fdCount);
   } catch (...) {
     return false;
   }
-
-  m_info.set_fd_count(fdCount);
 
   return true;
 }

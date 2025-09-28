@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     SysProcBuddyInfo Class
  * @details   Collect and report information from /proc/buddyinfo
@@ -58,11 +58,11 @@ public:
 
 public:
   explicit SysProcBuddyInfo(const std::shared_ptr<Options> &options);
-  virtual ~SysProcBuddyInfo() = default;
-
-public:
   SysProcBuddyInfo(SysProcBuddyInfo const &) = delete;
-  void operator=(SysProcBuddyInfo const &) = delete;
+  auto operator=(SysProcBuddyInfo const &) -> SysProcBuddyInfo & = delete;
+  SysProcBuddyInfo(SysProcBuddyInfo &&) = delete;
+  auto operator=(SysProcBuddyInfo &&) -> SysProcBuddyInfo & = delete;
+  virtual ~SysProcBuddyInfo() = default;
 
 public:
   auto getShared() -> std::shared_ptr<SysProcBuddyInfo> { return shared_from_this(); }

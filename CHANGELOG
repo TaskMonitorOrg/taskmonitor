@@ -1,68 +1,68 @@
 * Thu Dec 18 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.5
 - Add support for context name resolution using cgroups
 
-* Thu Sep 8 2023 Alin Popa <alin.popa@fxdata.ro> - 1.6.4
+* Thu Sep 8 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.4
 - Send libtkm version to collectors
 - Improve console log format
 - Fix build as conan package
 - Limit CPU percent to correct values
 - Fix build with wakelock off option
 
-* Thu Aug 16 2023 Alin Popa <alin.popa@fxdata.ro> - 1.6.3
+* Thu Aug 16 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.3
 - Fix eventloop close after suspend
 - Handle netlink buffer full scenario in ProcEvent module
 
-* Thu Aug 8 2023 Alin Popa <alin.popa@fxdata.ro> - 1.6.2
+* Thu Aug 8 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.2
 - Add option to monitor UDS clients explicitly
 - Add support for PM wake locks
 
-* Thu Jul 12 2023 Alin Popa <alin.popa@fxdata.ro> - 1.6.1
+* Thu Jul 12 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.1
 - Add interface for ProcInfo file descriptor count
 
-* Thu Jun 7 2023 Alin Popa <alin.popa@fxdata.ro> - 1.6.0
+* Thu Jun 7 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.0
 - read RSS and PSS for process memory info
 - this requiere libtaskmonitor v1.1.0 and brakes interface with
 previous releases of tkmreader
 
-* Thu Jun 1 2023 Alin Popa <alin.popa@fxdata.ro> - 1.5.11
+* Thu Jun 1 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.11
 - fix memory cached data in SysProcMemInfo module
 
-* Thu May 4 2023 Alin Popa <alin.popa@fxdata.ro> - 1.5.10
+* Thu May 4 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.10
 - add option to link with static version of dependeny libraries
 
-* Thu Apr 20 2023 Alin Popa <alin.popa@fxdata.ro> - 1.5.9
+* Thu Apr 20 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.9
 - fix PSI crash on total time out of range
 
-* Thu Jan 24 2023 Alin Popa <alin.popa@fxdata.ro> - 1.5.7
+* Thu Jan 24 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.7
 - monitor collectors for inactivity
 - retry context name lookup
 
-* Thu Jan 17 2023 Alin Popa <alin.popa@fxdata.ro> - 1.5.6
+* Thu Jan 17 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.6
 - fix netlink for proc event
 - fix build on old platform
 
-* Thu Nov 16 2023 Alin Popa <alin.popa@fxdata.ro> - 1.5.5
+* Thu Nov 16 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.5
 - add unit tests
 - improve documentation
 - add sample SQL scripts in the manual
 - fix build with newest kernels
 - performance optimizations
 
-* Thu Nov 10 2022 Alin Popa <alin.popa@fxdata.ro> - 1.5.4
+* Thu Nov 10 2025 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.4
 - Update to libtaskmonitor v1.0.4
 - Add VmSize and MemShared data support
 
-* Thu Nov 3 2022 Alin Popa <alin.popa@fxdata.ro> - 1.5.3
+* Thu Nov 3 2025 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.3
 - Update to libtaskmonitor v1.0.3
 - Fix errors when building with harden security flags
 - Update readme content and documentation
 
-* Thu Oct 4 2022 Alin Popa <alin.popa@fxdata.ro> - 1.5.2
+* Thu Oct 4 2025 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.2
 - Update to libtaskmonitor v1.0.2
 - Fix process not re-added to context after restart
 
-* Thu Sep 15 2022 Alin Popa <alin.popa@fxdata.ro> - 1.5.1
+* Thu Sep 15 2025 Alin Popa <alin.popa@triboo-tech.ro> - 1.5.1
 - Add IO Wait in CPU Stats
 
-* Fri May 06 2022 Alin Popa <alin.popa@fxdata.ro> - 1.0
+* Fri May 06 2025 Alin Popa <alin.popa@triboo-tech.ro> - 1.0
 - Initial release with distro packages

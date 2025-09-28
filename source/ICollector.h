@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     ICollector Class
  * @details   Collector Interface
@@ -35,9 +35,9 @@ public:
     setLastUpdateTime(std::chrono::steady_clock::now());
   }
   ICollector(ICollector const &) = delete;
-  ICollector &operator=(ICollector const &) = delete;
+  auto operator=(ICollector const &) -> ICollector & = delete;
   ICollector(ICollector &&) = delete;
-  ICollector &operator=(ICollector &&) = delete;
+  auto operator=(ICollector &&) -> ICollector & = delete;
 
   ~ICollector() override { disconnect(); }
 

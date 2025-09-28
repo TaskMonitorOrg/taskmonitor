@@ -1,8 +1,8 @@
 /*-
  * SPDX-License-Identifier: MIT
  *-
- * @date      2021-2022
- * @author    Alin Popa <alin.popa@fxdata.ro>
+ * @date      2021-2025
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     SysProcPresure Class
  * @details   Collect and report PSI information
@@ -58,11 +58,11 @@ public:
   };
 
   explicit SysProcPressure(const std::shared_ptr<Options> &options);
-  virtual ~SysProcPressure() = default;
-
-public:
   SysProcPressure(SysProcPressure const &) = delete;
-  void operator=(SysProcPressure const &) = delete;
+  auto operator=(SysProcPressure const &) -> SysProcPressure & = delete;
+  SysProcPressure(SysProcPressure &&) = delete;
+  auto operator=(SysProcPressure &&) -> SysProcPressure & = delete;
+  virtual ~SysProcPressure() = default;
 
 public:
   auto getShared() -> std::shared_ptr<SysProcPressure> { return shared_from_this(); }

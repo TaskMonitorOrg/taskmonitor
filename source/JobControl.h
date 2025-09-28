@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include <sdbus-c++/IConnection.h>
-#include <sdbus-c++/sdbus-c++.h>
+#include <sdbus-c++/IConnection.h> // NOLINT
+#include <sdbus-c++/sdbus-c++.h>   // NOLINT
 #include <string>
 
 #include "Options.h"
@@ -41,10 +41,6 @@ public:
   JobControl(JobControl &&) = delete;
   auto operator=(JobControl &&) -> JobControl & = delete;
   virtual ~JobControl() = default;
-
-public:
-  JobControl(JobControl const &) = delete;
-  void operator=(JobControl const &) = delete;
 
 public:
   auto getShared() -> std::shared_ptr<JobControl> { return shared_from_this(); }
