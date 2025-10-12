@@ -24,8 +24,14 @@ namespace tkm::monitor
 class ICollector : public Pollable
 {
 public:
-  enum class Type { TCP, UDS };
+  enum class Type { TCP, UDS, UDP };
 
+  explicit ICollector(const std::string &name, ICollector::Type type)
+  : Pollable(name)
+  , m_type(type)
+  {
+    setLastUpdateTime(std::chrono::steady_clock::now());
+  }
   explicit ICollector(const std::string &name, ICollector::Type type, int fd)
   : Pollable(name, fd)
   , m_reader(std::make_unique<tkm::EnvelopeReader>(fd))
@@ -49,12 +55,12 @@ public:
     }
   }
 
-  auto readEnvelope(tkm::msg::Envelope &envelope) -> IAsyncEnvelope::Status
+  virtual auto readEnvelope(tkm::msg::Envelope &envelope) -> IAsyncEnvelope::Status
   {
     return m_reader->next(envelope);
   }
 
-  auto writeEnvelope(const tkm::msg::Envelope &envelope) -> bool
+  virtual auto writeEnvelope(const tkm::msg::Envelope &envelope) -> bool
   {
     if (m_writer->send(envelope) == IAsyncEnvelope::Status::Ok) {
       return m_writer->flush();
@@ -62,7 +68,7 @@ public:
     return true;
   }
 
-  void sendData(const tkm::msg::monitor::Data &data)
+  virtual void sendData(const tkm::msg::monitor::Data &data)
   {
     tkm::msg::Envelope envelope;
     tkm::msg::monitor::Message message;
@@ -92,11 +98,13 @@ public:
 
 private:
   std::chrono::time_point<std::chrono::steady_clock> m_lastUpdateTime{};
+  ICollector::Type m_type;
+
+protected:
   std::unique_ptr<tkm::EnvelopeReader> m_reader = nullptr;
   std::unique_ptr<tkm::EnvelopeWriter> m_writer = nullptr;
   tkm::msg::collector::Descriptor m_descriptor{};
   tkm::msg::monitor::SessionInfo m_sessionInfo{};
-  ICollector::Type m_type;
 };
 
 } // namespace tkm::monitor

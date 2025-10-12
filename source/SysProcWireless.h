@@ -13,7 +13,6 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "ICollector.h"
 #include "IDataSource.h"
 #include "Options.h"
 
@@ -44,13 +43,6 @@ private:
 class SysProcWireless : public IDataSource, public std::enable_shared_from_this<SysProcWireless>
 {
 public:
-  enum class Action { UpdateStats, CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
-public:
   explicit SysProcWireless(const std::shared_ptr<Options> &options);
   SysProcWireless(SysProcWireless const &) = delete;
   auto operator=(SysProcWireless const &) -> SysProcWireless & = delete;
@@ -64,7 +56,7 @@ public:
   {
     return m_nodes;
   }
-  auto pushRequest(SysProcWireless::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void setEventSource(bool enabled = true);
   auto update() -> bool final;
 

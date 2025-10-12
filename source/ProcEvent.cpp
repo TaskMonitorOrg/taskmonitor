@@ -16,6 +16,8 @@
 #include <unistd.h>
 
 #include "Application.h"
+#include "Helpers.h"
+#include "IDataSource.h"
 #include "ProcEvent.h"
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 6, 0)
@@ -27,7 +29,7 @@
 namespace tkm::monitor
 {
 
-static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const ProcEvent::Request &rq)
+static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const IDataSource::Request &rq)
     -> bool;
 
 ProcEvent::ProcEvent(const std::shared_ptr<Options> &options)
@@ -211,14 +213,11 @@ void ProcEvent::setEventSource(bool enabled)
 
 auto ProcEvent::requestHandler(const Request &request) -> bool
 {
-  switch (request.action) {
-  case ProcEvent::Action::CollectAndSend:
+  if (request.action == tkm::strings::CollectAndSend) {
     return doCollectAndSend(getShared(), request);
-  default:
-    break;
   }
 
-  logError() << "Unknown action request";
+  logError() << "ProcEvent: Unknown action request " << request.action;
   return false;
 }
 
@@ -245,7 +244,7 @@ void ProcEvent::startMonitoring()
   }
 }
 
-static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const ProcEvent::Request &rq)
+static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const IDataSource::Request &rq)
     -> bool
 {
   tkm::msg::monitor::Data data;

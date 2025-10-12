@@ -13,6 +13,16 @@
 
 #include "IDataSource.h"
 #include "Options.h"
+
+#include "ProcEntry.h"
+#include "ProcRegistry.h"
+#include "StateManager.h"
+#include "SysProcBuddyInfo.h"
+#include "SysProcDiskStats.h"
+#include "SysProcMemInfo.h"
+#include "SysProcPressure.h"
+#include "SysProcStat.h"
+#include "SysProcWireless.h"
 #ifdef WITH_PROC_ACCT
 #include "ProcAcct.h"
 #endif
@@ -25,20 +35,18 @@
 #ifdef WITH_JOB_CONTROL
 #include "JobControl.h"
 #endif
-#include "ProcEntry.h"
-#include "ProcRegistry.h"
-#include "StateManager.h"
-#include "SysProcBuddyInfo.h"
-#include "SysProcDiskStats.h"
-#include "SysProcMemInfo.h"
-#include "SysProcPressure.h"
-#include "SysProcStat.h"
-#include "SysProcWireless.h"
 #ifdef WITH_VM_STAT
 #include "SysProcVMStat.h"
 #endif
+#ifdef WITH_TCP_SERVER
 #include "TCPServer.h"
+#endif
+#ifdef WITH_UDS_SERVER
 #include "UDSServer.h"
+#endif
+#ifdef WITH_UDP_SENDER
+#include "UDPSender.h"
+#endif
 
 #include "../bswinfra/source/IApplication.h"
 #include "../bswinfra/source/SafeList.h"
@@ -81,9 +89,15 @@ public:
       m_mainEventLoop->stop();
     }
   }
-  auto getOptions() -> const std::shared_ptr<Options> { return m_options; }
+#ifdef WITH_TCP_SERVER
   auto getTCPServer() -> const std::shared_ptr<TCPServer> { return m_netServer; }
+#endif
+#ifdef WITH_UDS_SERVER
   auto getUDSServer() -> const std::shared_ptr<UDSServer> { return m_udsServer; }
+#endif
+#ifdef WITH_UDP_SENDER
+  auto getUDPSender() -> const std::shared_ptr<UDPSender> { return m_udpSender; }
+#endif
   auto getProcRegistry() -> const std::shared_ptr<ProcRegistry> { return m_procRegistry; }
   auto getStateManager() -> const std::shared_ptr<StateManager> { return m_stateManager; }
 #ifdef WITH_PROC_ACCT
@@ -101,6 +115,7 @@ public:
 #ifdef WITH_JOB_CONTROL
   auto getJobControl(void) -> const std::shared_ptr<JobControl> { return m_jobControl; }
 #endif
+  auto getOptions() -> const std::shared_ptr<Options> { return m_options; }
   auto getSysProcStat() -> const std::shared_ptr<SysProcStat> { return m_sysProcStat; }
   auto getSysProcMemInfo() -> const std::shared_ptr<SysProcMemInfo> { return m_sysProcMemInfo; }
   auto getSysProcWireless() -> const std::shared_ptr<SysProcWireless> { return m_sysProcWireless; }
@@ -130,11 +145,18 @@ public:
 private:
   void startWatchdog();
   void enableUpdateLanes();
+  void collectAndSendRequest(IDataSource &dataSource, IDataSource::UpdateLane lane);
 
 private:
-  std::shared_ptr<Options> m_options = nullptr;
+#ifdef WITH_TCP_SERVER
   std::shared_ptr<TCPServer> m_netServer = nullptr;
+#endif
+#ifdef WITH_UDS_SERVER
   std::shared_ptr<UDSServer> m_udsServer = nullptr;
+#endif
+#ifdef WITH_UDP_SENDER
+  std::shared_ptr<UDPSender> m_udpSender = nullptr;
+#endif
   std::shared_ptr<StateManager> m_stateManager = nullptr;
 #ifdef WITH_PROC_ACCT
   std::shared_ptr<ProcAcct> m_procAcct = nullptr;
@@ -151,6 +173,7 @@ private:
 #ifdef WITH_JOB_CONTROL
   std::shared_ptr<JobControl> m_jobControl = nullptr;
 #endif
+  std::shared_ptr<Options> m_options = nullptr;
   std::shared_ptr<ProcRegistry> m_procRegistry = nullptr;
   std::shared_ptr<SysProcStat> m_sysProcStat = nullptr;
   std::shared_ptr<SysProcMemInfo> m_sysProcMemInfo = nullptr;

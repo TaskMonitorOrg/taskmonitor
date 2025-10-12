@@ -51,12 +51,6 @@ private:
 class SysProcPressure : public IDataSource, public std::enable_shared_from_this<SysProcPressure>
 {
 public:
-  enum class Action { UpdateStats, CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
   explicit SysProcPressure(const std::shared_ptr<Options> &options);
   SysProcPressure(SysProcPressure const &) = delete;
   auto operator=(SysProcPressure const &) -> SysProcPressure & = delete;
@@ -66,7 +60,7 @@ public:
 
 public:
   auto getShared() -> std::shared_ptr<SysProcPressure> { return shared_from_this(); }
-  auto pushRequest(SysProcPressure::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   auto getProcPressure() -> tkm::msg::monitor::SysProcPressure & { return m_psiData; }
   auto getProcEntries() -> bswi::util::SafeList<std::shared_ptr<PressureStat>> &
   {

@@ -29,6 +29,9 @@ option(WITH_TIDY "Build with clang-tidy" N)
 option(WITH_ASAN "Build with address sanitize" N)
 option(WITH_GCC_HARDEN_FLAGS "Build with GCC harden compile flags" N)
 option(WITH_JOB_CONTROL "Build with processes job suspend/resume control" N)
+option(WITH_TCP_SERVER "Build with TCP server for session connection" N)
+option(WITH_UDS_SERVER "Build with UDS server for local session connection" N)
+option(WITH_UDP_SENDER "Build with UDP server for datagram data sending" Y)
 
 # static library paths
 set(LIBTKM_STATIC_PATH "/usr/lib/libtkm.a" CACHE STRING "The libtaskmonitor static library path")
@@ -76,6 +79,18 @@ endif()
 
 if(WITH_JOB_CONTROL)
     add_compile_options("-DWITH_JOB_CONTROL")
+endif()
+
+if(WITH_TCP_SERVER)
+    add_compile_options("-DWITH_TCP_SERVER")
+endif()
+
+if(WITH_UDS_SERVER)
+    add_compile_options("-DWITH_UDS_SERVER")
+endif()
+
+if(WITH_UDP_SENDER)
+    add_compile_options("-DWITH_UDP_SENDER")
 endif()
 
 # Build time configuration setup
@@ -226,6 +241,19 @@ if(WITH_JOB_CONTROL)
     LIST(APPEND BINARY_SRC source/JobControl.cpp)
 endif()
 
+if(WITH_TCP_SERVER)
+    LIST(APPEND BINARY_SRC source/TCPServer.cpp)
+    LIST(APPEND BINARY_SRC source/TCPCollector.cpp)
+endif()
+
+if(WITH_UDS_SERVER)
+    LIST(APPEND BINARY_SRC source/UDSServer.cpp)
+    LIST(APPEND BINARY_SRC source/UDSCollector.cpp)
+endif()
+
+if(WITH_UDP_SENDER)
+    LIST(APPEND BINARY_SRC source/UDPSender.cpp)
+endif()
 
 include_directories(
     ${LIBNL_INCLUDE_DIRS}
@@ -244,10 +272,6 @@ add_executable(taskmonitor
     source/ContextEntry.cpp
     source/ProcRegistry.cpp
     source/StateManager.cpp
-    source/TCPCollector.cpp
-    source/TCPServer.cpp
-    source/UDSCollector.cpp
-    source/UDSServer.cpp
     source/SysProcStat.cpp
     source/SysProcMemInfo.cpp
     source/SysProcPressure.cpp
@@ -349,6 +373,9 @@ if(WITH_STATIC_LIBS)
     message (STATUS "   LIBLXC_STATIC_PATH: "        ${LIBLXC_STATIC_PATH})
     message (STATUS "   LIBSYSTEMD_STATIC_PATH: "    ${LIBSYSTEMD_STATIC_PATH})
 endif()
+message (STATUS "WITH_TCP_SERVER: "         ${WITH_TCP_SERVER})
+message (STATUS "WITH_UDS_SERVER: "         ${WITH_UDS_SERVER})
+message (STATUS "WITH_UDP_SENDER: "         ${WITH_UDP_SENDER})
 message (STATUS "WITH_LXC: "                ${WITH_LXC})
 message (STATUS "WITH_CGROUPS_CONTEXT: "    ${WITH_CGROUPS_CONTEXT})
 message (STATUS "WITH_SYSTEMD: "            ${WITH_SYSTEMD})

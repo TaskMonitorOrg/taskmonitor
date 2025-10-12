@@ -11,13 +11,15 @@
 
 #include "SysProcBuddyInfo.h"
 #include "Application.h"
+#include "Helpers.h"
+#include "IDataSource.h"
 
 namespace tkm::monitor
 {
 
 static auto doUpdateStats(const std::shared_ptr<SysProcBuddyInfo> &mgr) -> bool;
 static auto doCollectAndSend(const std::shared_ptr<SysProcBuddyInfo> &mgr,
-                             const SysProcBuddyInfo::Request &request) -> bool;
+                             const IDataSource::Request &request) -> bool;
 
 SysProcBuddyInfo::SysProcBuddyInfo(const std::shared_ptr<Options> &options)
 : m_options(options)
@@ -46,8 +48,7 @@ auto SysProcBuddyInfo::update() -> bool
     return true;
   }
 
-  SysProcBuddyInfo::Request request = {.action = SysProcBuddyInfo::Action::UpdateStats,
-                                       .collector = nullptr};
+  IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
   bool status = pushRequest(request);
 
   if (status) {
@@ -59,22 +60,16 @@ auto SysProcBuddyInfo::update() -> bool
 
 auto SysProcBuddyInfo::requestHandler(const Request &request) -> bool
 {
-  bool status = false;
-
-  switch (request.action) {
-  case SysProcBuddyInfo::Action::UpdateStats:
-    status = doUpdateStats(getShared());
-    setUpdatePending(false);
-    break;
-  case SysProcBuddyInfo::Action::CollectAndSend:
-    status = doCollectAndSend(getShared(), request);
-    break;
-  default:
-    logError() << "Unknown action request";
-    break;
+  if (request.action == tkm::strings::UpdateStats) {
+    return doUpdateStats(getShared());
+  }
+  if (request.action == tkm::strings::CollectAndSend) {
+    return doCollectAndSend(getShared(), request);
   }
 
-  return status;
+  logError() << "SysProcBuddyInfo Unknown action request " << request.action;
+
+  return false;
 }
 
 static auto doUpdateStats(const std::shared_ptr<SysProcBuddyInfo> &mgr) -> bool
@@ -151,7 +146,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcBuddyInfo> &mgr) -> bool
 }
 
 static auto doCollectAndSend(const std::shared_ptr<SysProcBuddyInfo> &mgr,
-                             const SysProcBuddyInfo::Request &request) -> bool
+                             const IDataSource::Request &request) -> bool
 {
   tkm::msg::monitor::SysProcBuddyInfo info;
   tkm::msg::monitor::Data data;

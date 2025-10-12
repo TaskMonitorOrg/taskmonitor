@@ -162,13 +162,6 @@ private:
 class SysProcStat : public IDataSource, public std::enable_shared_from_this<SysProcStat>
 {
 public:
-  enum class Action { UpdateStats, CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
-public:
   explicit SysProcStat(const std::shared_ptr<Options> &options);
   SysProcStat(SysProcStat const &) = delete;
   auto operator=(SysProcStat const &) -> SysProcStat & = delete;
@@ -180,7 +173,7 @@ public:
   auto getShared() -> std::shared_ptr<SysProcStat> { return shared_from_this(); }
   auto getCPUStat(const std::string &name) -> const std::shared_ptr<CPUStat>;
   auto getCPUStatList() -> bswi::util::SafeList<std::shared_ptr<CPUStat>> & { return m_cpus; }
-  auto pushRequest(SysProcStat::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void setEventSource(bool enabled = true);
   auto update() -> bool final;
 

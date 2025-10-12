@@ -50,13 +50,6 @@ private:
 class SysProcBuddyInfo : public IDataSource, public std::enable_shared_from_this<SysProcBuddyInfo>
 {
 public:
-  enum class Action { UpdateStats, CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
-public:
   explicit SysProcBuddyInfo(const std::shared_ptr<Options> &options);
   SysProcBuddyInfo(SysProcBuddyInfo const &) = delete;
   auto operator=(SysProcBuddyInfo const &) -> SysProcBuddyInfo & = delete;
@@ -67,7 +60,7 @@ public:
 public:
   auto getShared() -> std::shared_ptr<SysProcBuddyInfo> { return shared_from_this(); }
   auto getBuddyInfoList() -> bswi::util::SafeList<std::shared_ptr<BuddyInfo>> & { return m_nodes; }
-  auto pushRequest(SysProcBuddyInfo::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void setEventSource(bool enabled = true);
   auto update() -> bool final;
 

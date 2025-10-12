@@ -17,6 +17,9 @@ namespace fs = std::filesystem;
 #include <experimental/filesystem>
 namespace fs = std::experimental::filesystem;
 #endif
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 #include <taskmonitor/taskmonitor.h>
 
 #include "Application.h"
@@ -113,7 +116,7 @@ void UDSServer::start()
     }
   }
 
-  if (bind(m_sockFd, (struct sockaddr *) &m_addr, sizeof(struct sockaddr_un)) != -1) {
+  if (::bind(m_sockFd, (struct sockaddr *) &m_addr, sizeof(struct sockaddr_un)) != -1) {
 
     // Allow non root processes to connect
     ::chmod(sockPath.c_str(), 0666);

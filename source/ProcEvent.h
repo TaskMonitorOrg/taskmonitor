@@ -15,7 +15,7 @@
 #include <sys/socket.h>
 #include <taskmonitor/taskmonitor.h>
 
-#include "ICollector.h"
+#include "IDataSource.h"
 #include "Options.h"
 
 #include "../bswinfra/source/AsyncQueue.h"
@@ -26,15 +26,8 @@ using namespace bswi::event;
 namespace tkm::monitor
 {
 
-class ProcEvent : public Pollable, public std::enable_shared_from_this<ProcEvent>
+class ProcEvent : public Pollable, public IDataSource, public std::enable_shared_from_this<ProcEvent>
 {
-public:
-  enum class Action { CollectAndSend };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
 public:
   explicit ProcEvent(const std::shared_ptr<Options> &options);
   ProcEvent(ProcEvent const &) = delete;
@@ -46,8 +39,10 @@ public:
 public:
   auto getShared() -> std::shared_ptr<ProcEvent> { return shared_from_this(); }
   auto getProcEventData() -> tkm::msg::monitor::ProcEvent & { return m_eventData; }
-  auto pushRequest(ProcEvent::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void setEventSource(bool enabled = true);
+
+  auto update() -> bool final { return true; };
 
 private:
   void startMonitoring();

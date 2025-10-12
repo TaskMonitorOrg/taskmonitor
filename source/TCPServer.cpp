@@ -144,6 +144,7 @@ void TCPServer::invalidate()
   if (m_sockFd > 0) {
     ::close(m_sockFd);
     m_sockFd = -1;
+    m_bound = false;
   }
 }
 

@@ -30,19 +30,6 @@ namespace tkm::monitor
 class ProcRegistry : public IDataSource, public std::enable_shared_from_this<ProcRegistry>
 {
 public:
-  enum class Action {
-    CommitProcList,
-    CommitContextList,
-    CollectAndSendProcAcct,
-    CollectAndSendProcInfo,
-    CollectAndSendContextInfo
-  };
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-  };
-
-public:
   explicit ProcRegistry(const std::shared_ptr<Options> &options);
   ProcRegistry(ProcRegistry const &) = delete;
   auto operator=(ProcRegistry const &) -> ProcRegistry & = delete;
@@ -68,7 +55,7 @@ public:
   }
   void updContextEntryName(uint64_t ctxId, const std::string &name);
 
-  auto pushRequest(ProcRegistry::Request &request) -> int;
+  auto pushRequest(IDataSource::Request &request) -> int final;
   void updateProcessList();
   auto update(UpdateLane lane) -> bool final;
   auto update() -> bool final;

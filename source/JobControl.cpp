@@ -92,8 +92,10 @@ auto JobControl::resetConnection() -> bool
   };
 
   const std::string interfaceName{"org.tkm.taskmonitor.jobcontrol"};
-  m_sdbusObject->addVTable(sdbus::registerMethod("trigger").implementedAs(std::move(triggerGroup)),
-                           sdbus::registerSignal("triggered").withParameters<std::string>()).forInterface(interfaceName);
+  m_sdbusObject
+      ->addVTable(sdbus::registerMethod("trigger").implementedAs(std::move(triggerGroup)),
+                  sdbus::registerSignal("triggered").withParameters<std::string>())
+      .forInterface(interfaceName);
 
   m_sdbusConnection->enterEventLoopAsync();
   m_registered = true;
@@ -250,9 +252,11 @@ auto JobControl::triggerCleanup() -> bool
 
 auto JobControl::registerForGroupSignal() -> bool
 {
-  const auto signalDestination = sdbus::ServiceName{m_options->getFor(Options::Key::JCSignalDestination)};
+  const auto signalDestination =
+      sdbus::ServiceName{m_options->getFor(Options::Key::JCSignalDestination)};
   const auto signalPath = sdbus::ObjectPath{m_options->getFor(Options::Key::JCSignalPath)};
-  const auto signalInterface = sdbus::InterfaceName{m_options->getFor(Options::Key::JCSignalInterface)};
+  const auto signalInterface =
+      sdbus::InterfaceName{m_options->getFor(Options::Key::JCSignalInterface)};
   const auto signalName = sdbus::SignalName{m_options->getFor(Options::Key::JCSignalEventName)};
   const auto groupName = m_options->getFor(Options::Key::JCTriggerGroupOnSignal);
 

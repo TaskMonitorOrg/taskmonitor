@@ -5,7 +5,7 @@
  * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     UDSServer Class
- * @details   Unix domain server server
+ * @details   Unix domain server
  *-
  */
 
