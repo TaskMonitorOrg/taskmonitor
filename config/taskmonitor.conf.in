@@ -114,9 +114,8 @@ MonitorCollectorInactivity=false
 ; UDPSender options
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 [UDPSender]
-; Set network address UDPSender module should bind the server port.
-; If set to 'any' will bind to all addresses
-ServerAddress=any
+; Set network address UDPSender should send data to
+ServerAddress=localhost
 ; Set TCPServer port to listen for connections. Default 4457
 ServerPort=4457
 
@@ -130,7 +129,7 @@ ServerPort=4457
 ; The minimum enforced value is 1000000us
 JCDefaultSuspendTimeout=1000000
 ; Trigger group based on a signal received on DBus. Should be set to the group
-; name the signal should trigger. If set to 'none' the JobControl will not 
+; name the signal should trigger. If set to 'none' the JobControl will not
 ; listen to signal
 JCTriggerGroupOnSignal=none
 ; Signal destination string to be used for registration
@@ -141,7 +140,7 @@ JCSignalPath=none
 JCSignalInterface=none
 ; Signal name string to be used for registration
 JCSignalEventName=none
-; JobControl groups definition. It must contain the .Entries subkey and optional 
+; JobControl groups definition. It must contain the .Entries subkey and optional
 ; .Timeout subkey. If .Timeout not specified the DefaultSuspendTimeout will be
 ; used
 Group1.Entries=stress-ng
