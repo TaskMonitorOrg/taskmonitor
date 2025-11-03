@@ -19,6 +19,7 @@
 #include <thread>
 #include <utility>
 
+#include "Helpers.h"
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
 #include "../tests/dummy/Collector.h"
@@ -91,7 +92,7 @@ TEST_F(GTestSysProcDiskStats, RequestData)
   App()->getSysProcDiskStats()->update();
   sleep(1);
 
-  SysProcDiskStats::Request rq = {.action = SysProcDiskStats::Action::CollectAndSend,
+  SysProcDiskStats::Request rq = {.action = tkm::strings::CollectAndSend,
                                   .collector = m_collector};
   App()->getSysProcDiskStats()->pushRequest(rq);
   sleep(1);

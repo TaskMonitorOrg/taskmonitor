@@ -19,6 +19,7 @@
 #include <thread>
 #include <utility>
 
+#include "Helpers.h"
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
 #include "../tests/dummy/Collector.h"
@@ -91,7 +92,7 @@ TEST_F(GTestSysProcMemInfo, RequestData)
   App()->getSysProcMemInfo()->update();
   sleep(1);
 
-  SysProcMemInfo::Request rq = {.action = SysProcMemInfo::Action::CollectAndSend,
+  SysProcMemInfo::Request rq = {.action = tkm::strings::CollectAndSend,
                                 .collector = m_collector};
   App()->getSysProcMemInfo()->pushRequest(rq);
   sleep(1);

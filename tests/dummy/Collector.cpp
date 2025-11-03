@@ -17,7 +17,7 @@ namespace tkm::monitor
 {
 
 Collector::Collector(int fd)
-: ICollector("Collector", fd)
+: ICollector("Collector", ICollector::Type::TCP, fd)
 {
   bswi::event::Pollable::lateSetup(
       [this]() {

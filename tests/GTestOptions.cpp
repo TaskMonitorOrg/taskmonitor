@@ -45,8 +45,10 @@ TEST_F(GTestOptions, Options_Defaults)
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::RuntimeDirectory).c_str(),
                    tkmDefaults.getFor(Defaults::Default::RuntimeDirectory).c_str());
+#ifdef WITH_LXC
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ContainersPath).c_str(),
                    tkmDefaults.getFor(Defaults::Default::ContainersPath).c_str());
+#endif
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::RxBufferSize).c_str(),
                    tkmDefaults.getFor(Defaults::Default::RxBufferSize).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::TxBufferSize).c_str(),
@@ -109,7 +111,9 @@ TEST_F(GTestOptions, Options_NotDefaults)
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::RuntimeDirectory).c_str(), "/tmp/taskmonitor");
+#ifdef WITH_LXC
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ContainersPath).c_str(), "/tmp/lib/lxc");
+#endif
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::RxBufferSize).c_str(), "262144");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::TxBufferSize).c_str(), "262144");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::MsgBufferSize).c_str(), "524288");

@@ -19,6 +19,7 @@
 #include <thread>
 #include <utility>
 
+#include "Helpers.h"
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
 #include "../tests/dummy/Collector.h"
@@ -105,7 +106,7 @@ TEST_F(GTestSysProcStat, RequestData)
   const std::shared_ptr<CPUStat> cpu = App()->getSysProcStat()->getCPUStat("cpu");
   EXPECT_NE(cpu, nullptr);
 
-  SysProcStat::Request rq = {.action = SysProcStat::Action::CollectAndSend,
+  SysProcStat::Request rq = {.action = tkm::strings::CollectAndSend,
                              .collector = m_collector};
   App()->getSysProcStat()->pushRequest(rq);
   sleep(1);

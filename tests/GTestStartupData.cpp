@@ -19,6 +19,7 @@
 #include <thread>
 #include <utility>
 
+#include "Helpers.h"
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
 #include "../tests/dummy/Collector.h"
@@ -117,7 +118,7 @@ TEST_F(GTestStartupData, RequestData)
   App()->getStartupData()->addMemData(memData);
   App()->getStartupData()->addPsiData(psiData);
 
-  StartupData::Request rq = {.action = StartupData::Action::CollectAndSend,
+  StartupData::Request rq = {.action = tkm::strings::CollectAndSend,
                              .collector = m_collector};
   App()->getStartupData()->pushRequest(rq);
   sleep(1);
@@ -140,7 +141,7 @@ TEST_F(GTestStartupData, RequestData_OneMessage)
   tkm::msg::monitor::SysProcStat statData{};
   App()->getStartupData()->addCpuData(statData);
 
-  StartupData::Request rq = {.action = StartupData::Action::CollectAndSend,
+  StartupData::Request rq = {.action = tkm::strings::CollectAndSend,
                              .collector = m_collector};
   App()->getStartupData()->pushRequest(rq);
   sleep(1);

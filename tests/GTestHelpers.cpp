@@ -32,7 +32,7 @@ TEST_F(GTestHelpers, GetContextName_Unknown)
 {
   // Need to be root to access PID 1 cgroup NS
   if (getuid() == 0) {
-    std::string ctxName = tkm::getContextName(std::string(), 0x01);
+    std::string ctxName = tkm::getLXCContextName(std::string(), 0x01);
     EXPECT_STRCASEEQ(ctxName.c_str(), "unknown");
   }
 }
@@ -42,7 +42,7 @@ TEST_F(GTestHelpers, GetContextName_Root)
   // Need to be root to access PID 1 cgroup NS
   if (getuid() == 0) {
     uint64_t rooId = tkm::getContextId(1);
-    std::string ctxName = tkm::getContextName(std::string(), rooId);
+    std::string ctxName = tkm::getLXCContextName(std::string(), rooId);
     EXPECT_STRCASEEQ(ctxName.c_str(), "root");
   }
 }

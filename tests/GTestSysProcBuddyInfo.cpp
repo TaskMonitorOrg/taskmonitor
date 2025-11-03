@@ -19,6 +19,7 @@
 #include <thread>
 #include <utility>
 
+#include "Helpers.h"
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
 #include "../tests/dummy/Collector.h"
@@ -91,7 +92,7 @@ TEST_F(GTestSysProcBuddyInfo, RequestData)
   App()->getSysProcBuddyInfo()->update();
   sleep(1);
 
-  SysProcBuddyInfo::Request rq = {.action = SysProcBuddyInfo::Action::CollectAndSend,
+  SysProcBuddyInfo::Request rq = {.action = tkm::strings::CollectAndSend,
                                   .collector = m_collector};
   App()->getSysProcBuddyInfo()->pushRequest(rq);
   sleep(1);

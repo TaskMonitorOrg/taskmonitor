@@ -35,12 +35,15 @@ set(APPLICATION_TEST_SRCS
     ${CMAKE_SOURCE_DIR}/source/TCPServer.cpp
     ${CMAKE_SOURCE_DIR}/source/UDSCollector.cpp
     ${CMAKE_SOURCE_DIR}/source/UDSServer.cpp
+    ${CMAKE_SOURCE_DIR}/source/UDPSender.cpp
+    ${CMAKE_SOURCE_DIR}/source/StateManager.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcStat.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcMemInfo.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcPressure.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcDiskStats.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcBuddyInfo.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcWireless.cpp
+    ${CMAKE_SOURCE_DIR}/source/SysProcVMStat.cpp
     )
 if(WITH_STARTUP_DATA)
     LIST(APPEND APPLICATION_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/StartupData.cpp)
@@ -182,6 +185,7 @@ if(WITH_PROC_EVENT)
         ${CMAKE_SOURCE_DIR}/source/ProcEvent.cpp
         ${CMAKE_SOURCE_DIR}/source/ContextEntry.cpp
         ${CMAKE_SOURCE_DIR}/source/ProcRegistry.cpp
+        ${CMAKE_SOURCE_DIR}/source/StateManager.cpp
         ${CMAKE_SOURCE_DIR}/tests/dummy/Application.cpp
         )
     if(WITH_PROC_ACCT)
@@ -212,6 +216,7 @@ set(PROCREGISTRY_TEST_SRCS
     ${CMAKE_SOURCE_DIR}/source/ProcEntry.cpp
     ${CMAKE_SOURCE_DIR}/source/ContextEntry.cpp
     ${CMAKE_SOURCE_DIR}/source/ProcRegistry.cpp
+    ${CMAKE_SOURCE_DIR}/source/StateManager.cpp
     ${CMAKE_SOURCE_DIR}/tests/dummy/Application.cpp
     )
 if(WITH_PROC_EVENT)
@@ -467,6 +472,9 @@ endif()
 if(WITH_STARTUP_DATA)
     LIST(APPEND TCPINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/StartupData.cpp)
 endif()
+if(WITH_VM_STAT)
+    LIST(APPEND TCPINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/SysProcVMStat.cpp)
+endif()
 add_executable(GTestTCPInterface ${TCPINTERFACE_TEST_SRCS} GTestTCPInterface.cpp)
 target_link_libraries(GTestTCPInterface
 	BSWInfra
@@ -511,6 +519,9 @@ if(WITH_PROC_ACCT)
 endif()
 if(WITH_STARTUP_DATA)
     LIST(APPEND UDSINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/StartupData.cpp)
+endif()
+if(WITH_VM_STAT)
+    LIST(APPEND UDSINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/SysProcVMStat.cpp)
 endif()
 add_executable(GTestUDSInterface ${UDSINTERFACE_TEST_SRCS} GTestUDSInterface.cpp)
 target_link_libraries(GTestUDSInterface
