@@ -99,13 +99,13 @@ auto Options::getFor(Key key) -> string const
         "production-mode", "SlowLaneInterval", Defaults::Default::ProdModeSlowLaneInt, 1000000, -1);
   case Key::ProfModeFastLaneInt:
     return getStringOrDefaultValidateInterval(
-        "profiling-mode", "FastLaneInterval", Defaults::Default::ProdModeFastLaneInt, 1000000, -1);
+        "profiling-mode", "FastLaneInterval", Defaults::Default::ProfModeFastLaneInt, 1000000, -1);
   case Key::ProfModePaceLaneInt:
     return getStringOrDefaultValidateInterval(
-        "profiling-mode", "PaceLaneInterval", Defaults::Default::ProdModePaceLaneInt, 1000000, -1);
+        "profiling-mode", "PaceLaneInterval", Defaults::Default::ProfModePaceLaneInt, 1000000, -1);
   case Key::ProfModeSlowLaneInt:
     return getStringOrDefaultValidateInterval(
-        "profiling-mode", "SlowLaneInterval", Defaults::Default::ProdModeSlowLaneInt, 1000000, -1);
+        "profiling-mode", "SlowLaneInterval", Defaults::Default::ProfModeSlowLaneInt, 1000000, -1);
   case Key::ProfModeIfPath:
     return getStringOrDefault("monitor", "ProfModeIfPath", Defaults::Default::ProfModeIfPath);
   case Key::SelfLowerPriority:

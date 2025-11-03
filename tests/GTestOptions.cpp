@@ -73,33 +73,47 @@ TEST_F(GTestOptions, Options_Defaults)
                    tkmDefaults.getFor(Defaults::Default::SelfLowerPriority).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ReadProcAtInit).c_str(),
                    tkmDefaults.getFor(Defaults::Default::ReadProcAtInit).c_str());
+#ifdef WITH_PROC_EVENT
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableProcEvent).c_str(),
                    tkmDefaults.getFor(Defaults::Default::EnableProcEvent).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::UpdateOnProcEvent).c_str(),
                    tkmDefaults.getFor(Defaults::Default::UpdateOnProcEvent).c_str());
+#endif
+#ifdef WITH_PROC_ACCT
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableProcAcct).c_str(),
                    tkmDefaults.getFor(Defaults::Default::EnableProcAcct).c_str());
+#endif
+#ifdef WITH_TCP_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableTCPServer).c_str(),
                    tkmDefaults.getFor(Defaults::Default::EnableTCPServer).c_str());
+#endif
+#ifdef WITH_UDS_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableUDSServer).c_str(),
                    tkmDefaults.getFor(Defaults::Default::EnableUDSServer).c_str());
+#endif
+#ifdef WITH_STARTUP_DATA
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableStartupData).c_str(),
                    tkmDefaults.getFor(Defaults::Default::EnableStartupData).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::StartupDataCleanupTime).c_str(),
                    tkmDefaults.getFor(Defaults::Default::StartupDataCleanupTime).c_str());
+#endif
+#ifdef WITH_TCP_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::TCPServerAddress).c_str(),
                    tkmDefaults.getFor(Defaults::Default::TCPServerAddress).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::TCPServerPort).c_str(),
                    tkmDefaults.getFor(Defaults::Default::TCPServerPort).c_str());
+#endif
+#ifdef WITH_UDS_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::UDSServerSocketPath).c_str(),
                    tkmDefaults.getFor(Defaults::Default::UDSServerSocketPath).c_str());
+#endif
 }
 
 TEST_F(GTestOptions, Options_HasConfig)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("assets/taskmonitor.conf");
+  opts = std::make_unique<Options>("tests/assets/taskmonitor.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 }
 
@@ -107,7 +121,7 @@ TEST_F(GTestOptions, Options_NotDefaults)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("assets/taskmonitor_var0.conf");
+  opts = std::make_unique<Options>("tests/assets/taskmonitor_var0.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::RuntimeDirectory).c_str(), "/tmp/taskmonitor");
@@ -126,24 +140,38 @@ TEST_F(GTestOptions, Options_NotDefaults)
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProfModeIfPath).c_str(), "/tmp/taskmonitor");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::SelfLowerPriority).c_str(), "false");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ReadProcAtInit).c_str(), "false");
+#ifdef WITH_PROC_EVENT
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableProcEvent).c_str(), "false");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::UpdateOnProcEvent).c_str(), "false");
+#endif
+#ifdef WITH_PROC_ACCT
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableProcAcct).c_str(), "false");
+#endif
+#ifdef WITH_TCP_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableTCPServer).c_str(), "false");
+#endif
+#ifdef WITH_UDS_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableUDSServer).c_str(), "true");
+#endif
+#ifdef WITH_STARTUP_DATA
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableStartupData).c_str(), "true");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::StartupDataCleanupTime).c_str(), "70000000");
+#endif
+#ifdef WITH_TCP_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::TCPServerAddress).c_str(), "localhost");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::TCPServerPort).c_str(), "3358");
+#endif
+#ifdef WITH_UDS_SERVER
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::UDSServerSocketPath).c_str(),
                    "/tmp/taskmonitor.sock");
+#endif
 }
 
 TEST_F(GTestOptions, Options_SmallIntervals_UseDefaults)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("assets/taskmonitor_var1.conf");
+  opts = std::make_unique<Options>("tests/assets/taskmonitor_var1.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProdModeFastLaneInt).c_str(),
@@ -158,15 +186,17 @@ TEST_F(GTestOptions, Options_SmallIntervals_UseDefaults)
                    tkmDefaults.getFor(Defaults::Default::ProfModePaceLaneInt).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProfModeSlowLaneInt).c_str(),
                    tkmDefaults.getFor(Defaults::Default::ProfModeSlowLaneInt).c_str());
+#ifdef WITH_STARTUP_DATA
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::StartupDataCleanupTime).c_str(),
                    tkmDefaults.getFor(Defaults::Default::StartupDataCleanupTime).c_str());
+#endif
 }
 
 TEST_F(GTestOptions, Options_InvalidIntervals_UseDefaults)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("assets/taskmonitor_var2.conf");
+  opts = std::make_unique<Options>("tests/assets/taskmonitor_var2.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProdModeFastLaneInt).c_str(),
@@ -181,15 +211,17 @@ TEST_F(GTestOptions, Options_InvalidIntervals_UseDefaults)
                    tkmDefaults.getFor(Defaults::Default::ProfModePaceLaneInt).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProfModeSlowLaneInt).c_str(),
                    tkmDefaults.getFor(Defaults::Default::ProfModeSlowLaneInt).c_str());
+#ifdef WITH_STARTUP_DATA
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::StartupDataCleanupTime).c_str(),
                    tkmDefaults.getFor(Defaults::Default::StartupDataCleanupTime).c_str());
+#endif
 }
 
 TEST_F(GTestOptions, InvalidKey)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("assets/taskmonitor.conf");
+  opts = std::make_unique<Options>("tests/assets/taskmonitor.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_THROW(opts->getFor(static_cast<Options::Key>(-1)), std::runtime_error);
@@ -199,7 +231,7 @@ TEST_F(GTestOptions, Options_Blacklist)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("assets/taskmonitor.conf");
+  opts = std::make_unique<Options>("tests/assets/taskmonitor.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   const std::vector<bswi::kf::Property> props =
@@ -226,6 +258,28 @@ TEST_F(GTestOptions, Options_Blacklist)
     }
   }
   EXPECT_TRUE(found);
+}
+
+TEST_F(GTestOptions, Options_OtherSection)
+{
+  std::unique_ptr<Options> opts = nullptr;
+
+  opts = std::make_unique<Options>("tests/assets/taskmonitor_var3.conf");
+  EXPECT_EQ(opts->hasConfigFile(), true);
+
+  EXPECT_STRCASEEQ(opts->getFor(Options::Key::LogLevel).c_str(),
+                   tkmDefaults.getFor(Defaults::Default::LogLevel).c_str());
+}
+
+TEST_F(GTestOptions, Options_EmptyConfig)
+{
+  std::unique_ptr<Options> opts = nullptr;
+
+  opts = std::make_unique<Options>("tests/assets/empty.conf");
+  EXPECT_EQ(opts->hasConfigFile(), true);
+
+  EXPECT_STRCASEEQ(opts->getFor(Options::Key::LogLevel).c_str(),
+                   tkmDefaults.getFor(Defaults::Default::LogLevel).c_str());
 }
 
 int main(int argc, char **argv)
