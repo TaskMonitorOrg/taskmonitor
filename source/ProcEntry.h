@@ -65,7 +65,7 @@ public:
   void setUpdateProcAcctPending(bool state) { m_updateProcAcctPending = state; }
 #endif
 
-  auto getState() -> ProcEntry::State;
+  virtual auto getState() -> ProcEntry::State;
 
   auto getData() -> tkm::msg::monitor::ProcInfoEntry & { return m_info; }
   void setData(tkm::msg::monitor::ProcInfoEntry &proc) { m_info.CopyFrom(proc); }
@@ -76,12 +76,12 @@ public:
   auto getContextId() -> uint64_t { return m_info.ctx_id(); }
   auto getContextName() -> std::string { return m_info.ctx_name(); }
 
-private:
-  void initInfoData();
-  auto updateInfoData() -> bool;
-  auto readProcStat() -> bool;
-  auto readProcSmapsRollup() -> bool;
-  auto countFileDescriptors() -> bool;
+protected:
+  virtual void initInfoData();
+  virtual auto updateInfoData() -> bool;
+  virtual auto readProcStat() -> bool;
+  virtual auto readProcSmapsRollup() -> bool;
+  virtual auto countFileDescriptors() -> bool;
 #ifdef WITH_PROC_ACCT
   auto updateProcAcct() -> bool;
 #endif
