@@ -201,9 +201,12 @@ auto Options::getFor(Key key) -> string const
 #endif
 #ifdef WITH_UDP_SENDER
   case Key::UDPSenderAddress:
-    return getStringOrDefault("UDPSender", "ServerAddress", Defaults::Default::UDPSenderAddress);
+    return getStringOrDefault("udpsender", "ServerAddress", Defaults::Default::UDPSenderAddress);
   case Key::UDPSenderPort:
-    return getStringOrDefault("UDPSender", "ServerPort", Defaults::Default::UDPSenderPort);
+    return getStringOrDefault("udpsender", "ServerPort", Defaults::Default::UDPSenderPort);
+  case Key::UDPSenderEnableMulticast:
+    return getStringOrDefault(
+        "udpsender", "EnableMulticast", Defaults::Default::UDPSenderEnableMulticast);
 #endif
   default:
     logError() << "Unknown option key";

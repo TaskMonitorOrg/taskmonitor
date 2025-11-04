@@ -80,7 +80,8 @@ public:
     UDSMonitorCollectorInactivity,
     EnableUDPSender,
     UDPSenderAddress,
-    UDPSenderPort
+    UDPSenderPort,
+    UDPSenderEnableMulticast
   };
 
 public:

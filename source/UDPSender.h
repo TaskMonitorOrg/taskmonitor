@@ -36,6 +36,7 @@ public:
   auto writeEnvelope(const tkm::msg::Envelope &envelope) -> bool final;
 
 private:
+  bool m_multicast = false;
   std::shared_ptr<Options> m_options = nullptr;
   struct sockaddr_in m_addr{};
 };

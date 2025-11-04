@@ -113,11 +113,13 @@ MonitorCollectorInactivity=false
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; UDPSender options
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-[UDPSender]
+[udpsender]
 ; Set network address UDPSender should send data to
 ServerAddress=localhost
-; Set TCPServer port to listen for connections. Default 4457
+; Set UDPSender port to listen for connections. Default 4457
 ServerPort=4457
+; Enable multicast data sending
+EnableMulticast=true
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; JobControl groups

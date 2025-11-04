@@ -29,6 +29,24 @@ UDPSender::UDPSender(const std::shared_ptr<Options> &options)
     throw std::runtime_error("Fail to create UDPSender socket");
   }
 
+  try {
+    m_multicast = (m_options->getFor(Options::Key::UDPSenderEnableMulticast) ==
+                 tkmDefaults.valFor(Defaults::Val::True));
+  } catch (const std::exception &e) {
+    logWarn() << "Cannot read multicast option: " << e.what();
+  }
+
+  if (m_multicast) {
+    int loop = 1;
+    if (setsockopt(m_fd, IPPROTO_IP, IP_MULTICAST_LOOP, &loop, sizeof(loop)) < 0) {
+      throw std::runtime_error("Fail to set multicast loop");
+    }
+    int ttl = 1;
+    if (setsockopt(m_fd, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof(ttl)) < 0) {
+      throw std::runtime_error("Fail to set multicast ttl");
+    }
+  }
+
   ICollector::m_writer = std::make_unique<EnvelopeWriter>(m_fd);
 
   m_addr.sin_family = AF_INET;
