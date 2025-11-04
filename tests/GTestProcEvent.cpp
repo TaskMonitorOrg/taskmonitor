@@ -10,11 +10,11 @@
  */
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
 #include <utility>
@@ -34,10 +34,10 @@ class GTestProcEvent : public ::testing::Test
 {
 protected:
   GTestProcEvent();
-  virtual ~GTestProcEvent();
+  ~GTestProcEvent() override;
 
-  virtual void SetUp();
-  virtual void TearDown();
+  void SetUp() override;
+  void TearDown() override;
 
 protected:
   std::unique_ptr<std::thread> m_ownThread = nullptr;
@@ -102,7 +102,7 @@ TEST_F(GTestProcEvent, Update)
   }
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

@@ -9,11 +9,11 @@
  *-
  */
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <utility>
 
 #include "../source/Options.h"
@@ -24,10 +24,10 @@ class GTestOptions : public ::testing::Test
 {
 protected:
   GTestOptions() = default;
-  virtual ~GTestOptions();
+  ~GTestOptions() override;
 };
 
-GTestOptions::~GTestOptions() {}
+GTestOptions::~GTestOptions() = default;
 
 TEST_F(GTestOptions, Options_NoConfig)
 {
@@ -282,7 +282,7 @@ TEST_F(GTestOptions, Options_EmptyConfig)
                    tkmDefaults.getFor(Defaults::Default::LogLevel).c_str());
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

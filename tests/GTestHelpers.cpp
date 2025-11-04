@@ -9,11 +9,11 @@
  *-
  */
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <unistd.h>
 #include <utility>
@@ -24,7 +24,7 @@ class GTestHelpers : public ::testing::Test
 {
 protected:
   GTestHelpers() = default;
-  virtual ~GTestHelpers() = default;
+  ~GTestHelpers() override = default;
 };
 
 TEST_F(GTestHelpers, GetLXCContextName_Unknown)
@@ -98,7 +98,7 @@ TEST_F(GTestHelpers, GetGRPContextName_FromSelf)
   }
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

@@ -9,11 +9,11 @@
  *-
  */
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <utility>
 
 #include "../source/ContextEntry.h"
@@ -24,10 +24,10 @@ class GTestContextEntry : public ::testing::Test
 {
 protected:
   GTestContextEntry() = default;
-  virtual ~GTestContextEntry();
+  ~GTestContextEntry() override;
 };
 
-GTestContextEntry::~GTestContextEntry() {}
+GTestContextEntry::~GTestContextEntry() = default;
 
 TEST_F(GTestContextEntry, CreateEntry)
 {
@@ -83,7 +83,7 @@ TEST_F(GTestContextEntry, GetSetContextName)
   EXPECT_STRCASEEQ(entry->getContextName().c_str(), "NewTestEntry");
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

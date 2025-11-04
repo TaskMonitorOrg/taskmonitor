@@ -10,11 +10,11 @@
  */
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
 #include <utility>
@@ -37,16 +37,16 @@ class GTestStartupData : public ::testing::Test
 {
 protected:
   GTestStartupData();
-  virtual ~GTestStartupData();
+  ~GTestStartupData() override;
 
-  virtual void SetUp();
-  virtual void TearDown();
+  void SetUp() override;
+  void TearDown() override;
 
 protected:
   std::unique_ptr<std::thread> m_ownThread = nullptr;
   std::shared_ptr<Collector> m_collector = nullptr;
   std::shared_ptr<Client> m_client = nullptr;
-  int m_sockets[2];
+  int m_sockets[2]{};
 };
 
 GTestStartupData::GTestStartupData()
@@ -156,7 +156,7 @@ TEST_F(GTestStartupData, RequestData_OneMessage)
   EXPECT_EQ(data.what(), tkm::msg::monitor::Data_What_SysProcStat);
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

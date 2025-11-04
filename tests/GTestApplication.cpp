@@ -27,14 +27,14 @@ class GTestApplication : public ::testing::Test
 {
 protected:
   GTestApplication() = default;
-  virtual ~GTestApplication();
+  ~GTestApplication() override;
 
 protected:
   std::unique_ptr<Application> m_app = nullptr;
   std::unique_ptr<std::thread> m_stopThread = nullptr;
 };
 
-GTestApplication::~GTestApplication() {}
+GTestApplication::~GTestApplication() = default;
 
 TEST_F(GTestApplication, CreateAndStopApplication_NoConfig)
 {
@@ -64,8 +64,8 @@ TEST_F(GTestApplication, CheckLogLevel)
 {
   std::ofstream configFile;
   configFile.open("/tmp/test_log_level.conf");
-  configFile << "[monitor]" << std::endl;
-  configFile << "LogLevel=debug" << std::endl;
+  configFile << "[monitor]" << '\n';
+  configFile << "LogLevel=debug" << '\n';
   configFile.close();
 
   EXPECT_NO_THROW(m_app = std::make_unique<Application>(
@@ -81,7 +81,7 @@ TEST_F(GTestApplication, CheckLogLevel)
   remove("/tmp/test_log_level.conf");
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

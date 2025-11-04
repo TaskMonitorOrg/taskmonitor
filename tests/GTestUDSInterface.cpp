@@ -10,11 +10,11 @@
  */
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
 #include <utility>
@@ -35,10 +35,10 @@ class GTestUDSInterface : public ::testing::Test
 {
 protected:
   GTestUDSInterface();
-  virtual ~GTestUDSInterface();
+  ~GTestUDSInterface() override;
 
-  virtual void SetUp();
-  virtual void TearDown();
+  void SetUp() override;
+  void TearDown() override;
 
 protected:
   std::unique_ptr<std::thread> m_ownThread = nullptr;
@@ -64,7 +64,7 @@ void GTestUDSInterface::SetUp()
   App()->m_stateManager = std::make_shared<StateManager>(App()->getOptions());
   App()->getStateManager()->setEventSource(true);
 
-  App()->m_udsServer = std::make_shared<UDSServer>(App()->getOptions());
+  App()->m_udsServer = std::make_shared<UDPSender>(App()->getOptions());
   App()->getUDSServer()->setEventSource(true);
 
   m_reader = std::make_shared<Reader>(App()->getOptions(), Reader::Type::UNIX);
@@ -313,7 +313,7 @@ TEST_F(GTestUDSInterface, RequestData)
   App()->getSysProcWireless()->setEventSource(false);
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();

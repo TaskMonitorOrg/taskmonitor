@@ -38,16 +38,16 @@ class GTestSysProcWireless : public ::testing::Test
 {
 protected:
   GTestSysProcWireless();
-  virtual ~GTestSysProcWireless();
+  ~GTestSysProcWireless() override;
 
-  virtual void SetUp();
-  virtual void TearDown();
+  void SetUp() override;
+  void TearDown() override;
 
 protected:
   std::unique_ptr<std::thread> m_ownThread = nullptr;
   std::shared_ptr<Collector> m_collector = nullptr;
   std::shared_ptr<Client> m_client = nullptr;
-  int m_sockets[2];
+  int m_sockets[2]{};
 };
 
 GTestSysProcWireless::GTestSysProcWireless()
@@ -109,7 +109,7 @@ TEST_F(GTestSysProcWireless, RequestData)
   EXPECT_EQ(data.what(), tkm::msg::monitor::Data_What_SysProcWireless);
 }
 
-int main(int argc, char **argv)
+auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);
   if (fs::exists("/proc/net/wireless")) {
