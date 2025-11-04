@@ -9,14 +9,9 @@
  *-
  */
 
-#include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
-#include <utility>
 
 #include "../tests/dummy/Application.h"
 
@@ -45,7 +40,7 @@ protected:
 GTestProcAcct::GTestProcAcct()
 {
   app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "assets/taskmonitor_var0.conf");
+      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor_var0.conf");
   if (getuid() == 0) {
     m_ownThread = std::make_unique<std::thread>(appRun);
   }

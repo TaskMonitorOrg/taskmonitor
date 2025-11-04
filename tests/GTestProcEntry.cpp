@@ -9,15 +9,9 @@
  *-
  */
 
-#include <cmath>
-#include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
-#include <utility>
 
 #include "../source/ProcEntry.h"
 #include "../tests/dummy/Application.h"
@@ -29,7 +23,10 @@ static std::unique_ptr<Application> app = nullptr;
 class MockProcEntry : public ProcEntry
 {
 public:
-  MockProcEntry(int pid, const std::string &name) : ProcEntry(pid, name) {}
+  MockProcEntry(int pid, const std::string &name)
+  : ProcEntry(pid, name)
+  {
+  }
 
   void initInfoData() override { initInfoData_called = true; }
   auto updateInfoData() -> bool override
@@ -93,7 +90,7 @@ protected:
 GTestProcEntry::GTestProcEntry()
 {
   app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "assets/taskmonitor_var0.conf");
+      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor_var0.conf");
   if (getuid() == 0) {
     m_ownThread = std::make_unique<std::thread>(appRun);
   }
@@ -180,14 +177,14 @@ TEST_F(GTestProcEntry, UpdateWithSourceName)
   EXPECT_TRUE(entry->update("any"));
   EXPECT_TRUE(entry->updateInfoData_called);
 
-  /*
 #ifdef WITH_PROC_ACCT
-  App()->m_procAcctCollectorCounter = 1;
-  entry->updateInfoData_called = false;
-  EXPECT_TRUE(entry->update(tkmDefaults.valFor(Defaults::Val::ProcAcct)));
-  EXPECT_FALSE(entry->updateInfoData_called);
+  if (getuid() == 0) {
+    App()->m_procAcctCollectorCounter = 1;
+    entry->updateInfoData_called = false;
+    EXPECT_TRUE(entry->update(tkmDefaults.valFor(Defaults::Val::ProcAcct)));
+    EXPECT_FALSE(entry->updateInfoData_called);
+  }
 #endif
-  */
 }
 
 TEST_F(GTestProcEntry, PushRequest)
@@ -207,9 +204,9 @@ TEST_F(GTestProcEntry, GetState)
 
 TEST_F(GTestProcEntry, GetShared)
 {
-    auto entry = std::make_shared<MockProcEntry>(1, "test");
-    auto shared = entry->getShared();
-    EXPECT_EQ(entry.get(), shared.get());
+  auto entry = std::make_shared<MockProcEntry>(1, "test");
+  auto shared = entry->getShared();
+  EXPECT_EQ(entry.get(), shared.get());
 }
 
 TEST_F(GTestProcEntry, UpdateReal)
@@ -235,9 +232,8 @@ TEST_F(GTestProcEntry, UpdateReal)
     const auto accCpuTime = testEntry->getAcct().cpu().cpu_count();
     EXPECT_EQ(testEntry->getAcct().ac_pid(), getpid());
     EXPECT_STRCASEEQ(testEntry->getAcct().ac_comm().c_str(), "GTestProcEntry");
-#endif
+
     testEntry->update(tkmDefaults.valFor(Defaults::Val::ProcAcct));
-#ifdef WITH_PROC_ACCT
     EXPECT_GT(testEntry->getAcct().cpu().cpu_count(), accCpuTime);
 #endif
     EXPECT_EQ(testEntry->getData().cpu_time(), infCpuTime);

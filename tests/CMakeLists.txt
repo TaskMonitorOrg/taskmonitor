@@ -21,6 +21,13 @@ configure_file(
 configure_file(
     ${CMAKE_SOURCE_DIR}/tests/assets/taskmonitor_var2.conf
     ${CMAKE_BINARY_DIR}/tests/assets/taskmonitor_var2.conf)
+configure_file(
+    ${CMAKE_SOURCE_DIR}/tests/assets/taskmonitor_var3.conf
+    ${CMAKE_BINARY_DIR}/tests/assets/taskmonitor_var3.conf)
+configure_file(
+    ${CMAKE_SOURCE_DIR}/tests/assets/empty.conf
+    ${CMAKE_BINARY_DIR}/tests/assets/empty.conf)
+
 
 # Application module tests
 set(APPLICATION_TEST_SRCS
@@ -65,6 +72,7 @@ target_link_libraries(GTestApplication
     ${LIBNLGENL_LIBRARIES_ABS}
     ${LIBLXC_LIBRARIES_ABS}
 	${GMOCK_LIBRARIES}
+    ${LIBSYSTEMD_LIBRARIES}
 	${GTEST_LIBRARIES})
 add_test(NAME GTestApplication WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/tests COMMAND GTestApplication)
 if(WITH_DEBUG_DEPLOY)
@@ -445,7 +453,8 @@ if(WITH_STARTUP_DATA)
 endif(WITH_STARTUP_DATA)
 
 # TCPInterface module tests
-set(TCPINTERFACE_TEST_SRCS
+if(WITH_TCP_SERVER)
+  set(TCPINTERFACE_TEST_SRCS
     ${CMAKE_SOURCE_DIR}/source/Helpers.cpp
     ${CMAKE_SOURCE_DIR}/source/Options.cpp
     ${CMAKE_SOURCE_DIR}/source/TCPServer.cpp
@@ -462,22 +471,22 @@ set(TCPINTERFACE_TEST_SRCS
     ${CMAKE_SOURCE_DIR}/source/SysProcWireless.cpp
     ${CMAKE_SOURCE_DIR}/tests/dummy/Application.cpp
     ${CMAKE_SOURCE_DIR}/tests/dummy/Reader.cpp
-    )
-if(WITH_PROC_EVENT)
+  )
+  if(WITH_PROC_EVENT)
     LIST(APPEND TCPINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/ProcEvent.cpp)
-endif()
-if(WITH_PROC_ACCT)
+  endif()
+  if(WITH_PROC_ACCT)
     LIST(APPEND TCPINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/ProcAcct.cpp)
-endif()
-if(WITH_STARTUP_DATA)
+  endif()
+  if(WITH_STARTUP_DATA)
     LIST(APPEND TCPINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/StartupData.cpp)
-endif()
-if(WITH_VM_STAT)
+  endif()
+  if(WITH_VM_STAT)
     LIST(APPEND TCPINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/SysProcVMStat.cpp)
-endif()
-add_executable(GTestTCPInterface ${TCPINTERFACE_TEST_SRCS} GTestTCPInterface.cpp)
-target_link_libraries(GTestTCPInterface
-	BSWInfra
+  endif()
+  add_executable(GTestTCPInterface ${TCPINTERFACE_TEST_SRCS} GTestTCPInterface.cpp)
+  target_link_libraries(GTestTCPInterface
+    BSWInfra
     pthread
     stdc++fs
     tkm::tkm
@@ -485,15 +494,17 @@ target_link_libraries(GTestTCPInterface
     ${LIBLXC_LIBRARIES_ABS}
     ${LIBNL_LIBRARIES_ABS}
     ${LIBNLGENL_LIBRARIES_ABS}
-	${GMOCK_LIBRARIES}
-	${GTEST_LIBRARIES})
-add_test(NAME GTestTCPInterface WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/tests COMMAND GTestTCPInterface)
-if(WITH_DEBUG_DEPLOY)
+    ${GMOCK_LIBRARIES}
+    ${GTEST_LIBRARIES})
+  add_test(NAME GTestTCPInterface WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/tests COMMAND GTestTCPInterface)
+  if(WITH_DEBUG_DEPLOY)
     install(TARGETS GTestTCPInterface RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-endif()
+  endif()
+endif(WITH_TCP_SERVER)
 
 # UDSInterface module tests
-set(UDSINTERFACE_TEST_SRCS
+if(WITH_UDS_SERVER)
+  set(UDSINTERFACE_TEST_SRCS
     ${CMAKE_SOURCE_DIR}/source/Helpers.cpp
     ${CMAKE_SOURCE_DIR}/source/Options.cpp
     ${CMAKE_SOURCE_DIR}/source/UDSServer.cpp
@@ -510,22 +521,22 @@ set(UDSINTERFACE_TEST_SRCS
     ${CMAKE_SOURCE_DIR}/source/SysProcWireless.cpp
     ${CMAKE_SOURCE_DIR}/tests/dummy/Application.cpp
     ${CMAKE_SOURCE_DIR}/tests/dummy/Reader.cpp
-    )
-if(WITH_PROC_EVENT)
+  )
+  if(WITH_PROC_EVENT)
     LIST(APPEND UDSINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/ProcEvent.cpp)
-endif()
-if(WITH_PROC_ACCT)
+  endif()
+  if(WITH_PROC_ACCT)
     LIST(APPEND UDSINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/ProcAcct.cpp)
-endif()
-if(WITH_STARTUP_DATA)
+  endif()
+  if(WITH_STARTUP_DATA)
     LIST(APPEND UDSINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/StartupData.cpp)
-endif()
-if(WITH_VM_STAT)
+  endif()
+  if(WITH_VM_STAT)
     LIST(APPEND UDSINTERFACE_TEST_SRCS ${CMAKE_SOURCE_DIR}/source/SysProcVMStat.cpp)
-endif()
-add_executable(GTestUDSInterface ${UDSINTERFACE_TEST_SRCS} GTestUDSInterface.cpp)
-target_link_libraries(GTestUDSInterface
-	BSWInfra
+  endif()
+  add_executable(GTestUDSInterface ${UDSINTERFACE_TEST_SRCS} GTestUDSInterface.cpp)
+  target_link_libraries(GTestUDSInterface
+    BSWInfra
     pthread
     stdc++fs
     tkm::tkm
@@ -533,9 +544,10 @@ target_link_libraries(GTestUDSInterface
     ${LIBLXC_LIBRARIES_ABS}
     ${LIBNL_LIBRARIES_ABS}
     ${LIBNLGENL_LIBRARIES_ABS}
-	${GMOCK_LIBRARIES}
-	${GTEST_LIBRARIES})
-add_test(NAME GTestUDSInterface WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/tests COMMAND GTestUDSInterface)
-if(WITH_DEBUG_DEPLOY)
+    ${GMOCK_LIBRARIES}
+    ${GTEST_LIBRARIES})
+  add_test(NAME GTestUDSInterface WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/tests COMMAND GTestUDSInterface)
+  if(WITH_DEBUG_DEPLOY)
     install(TARGETS GTestUDSInterface RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-endif()
+  endif()
+endif(WITH_UDS_SERVER)

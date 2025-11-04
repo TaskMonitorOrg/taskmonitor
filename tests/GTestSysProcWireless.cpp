@@ -9,20 +9,21 @@
  *-
  */
 
-#include <cmath>
-#include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
-#include <utility>
+#if __has_include(<filesystem>)
+#include <filesystem>
+namespace fs = std::filesystem;
+#else
+#include <experimental/filesystem>
+namespace fs = std::experimental::filesystem;
+#endif
 
-#include "Helpers.h"
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
 #include "../tests/dummy/Collector.h"
+#include "Helpers.h"
 
 using namespace tkm::monitor;
 
@@ -51,7 +52,8 @@ protected:
 
 GTestSysProcWireless::GTestSysProcWireless()
 {
-  app = std::make_unique<Application>("TKM", "TaskMonitor Application", "assets/taskmonitor.conf");
+  app = std::make_unique<Application>(
+      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor.conf");
   m_ownThread = std::make_unique<std::thread>(appRun);
 }
 
@@ -92,8 +94,7 @@ TEST_F(GTestSysProcWireless, RequestData)
   App()->getSysProcWireless()->update();
   sleep(1);
 
-  SysProcWireless::Request rq = {.action = tkm::strings::CollectAndSend,
-                                 .collector = m_collector};
+  SysProcWireless::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getSysProcWireless()->pushRequest(rq);
   sleep(1);
 
@@ -111,5 +112,10 @@ TEST_F(GTestSysProcWireless, RequestData)
 int main(int argc, char **argv)
 {
   ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+  if (fs::exists("/proc/net/wireless")) {
+    return RUN_ALL_TESTS();
+  }
+
+  printf("Skipping SysProcWireless tests, /proc/net/wireless not found.\n");
+  return 0;
 }

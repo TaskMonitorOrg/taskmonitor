@@ -14,7 +14,6 @@
 #include "IDataSource.h"
 #include "Options.h"
 
-#include "ProcEntry.h"
 #include "ProcRegistry.h"
 #include "StateManager.h"
 #include "SysProcBuddyInfo.h"

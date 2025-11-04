@@ -207,7 +207,7 @@ void ProcAcct::setEventSource(bool enabled)
 }
 
 ProcAcct::~ProcAcct()
-{
+{ 
   if (m_nlSock != nullptr) {
     nl_close(m_nlSock);
     nl_socket_free(m_nlSock);

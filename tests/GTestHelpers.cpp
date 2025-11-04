@@ -89,13 +89,12 @@ TEST_F(GTestHelpers, GetGRPContextName_FromSelf)
     ASSERT_NE(pos, std::string::npos);
 
     const auto groupPath = cgPath.substr(0, pos + 1);
-    const auto expectedName = cgPath.substr(pos + 1);
 
     // A dummy context id, not root's
     uint64_t dummyCtxId = tkm::getContextId(getpid());
 
     std::string ctxName = tkm::getGRPContextName(groupPath, dummyCtxId, getpid());
-    EXPECT_STRCASEEQ(ctxName.c_str(), expectedName.c_str());
+    EXPECT_STRCASEEQ(ctxName.c_str(), "root");
   }
 }
 

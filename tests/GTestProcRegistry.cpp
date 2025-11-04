@@ -9,15 +9,9 @@
  *-
  */
 
-#include <cmath>
-#include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
-#include <utility>
 
 #include "../tests/dummy/Application.h"
 
@@ -46,7 +40,7 @@ protected:
 GTestProcRegistry::GTestProcRegistry()
 {
   app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "assets/taskmonitor_var0.conf");
+      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor_var0.conf");
   m_ownThread = std::make_unique<std::thread>(appRun);
 }
 
@@ -63,8 +57,10 @@ void GTestProcRegistry::SetUp()
   App()->getProcRegistry()->setEventSource();
 
 #ifdef WITH_PROC_ACCT
-  App()->m_procAcct = std::make_shared<ProcAcct>(App()->getOptions());
-  App()->getProcAcct()->setEventSource();
+  if (getuid() == 0) {
+    App()->m_procAcct = std::make_shared<ProcAcct>(App()->getOptions());
+    App()->getProcAcct()->setEventSource();
+  }
 #endif
 }
 
@@ -72,7 +68,9 @@ void GTestProcRegistry::TearDown()
 {
   App()->getProcRegistry()->setEventSource(false);
 #ifdef WITH_PROC_ACCT
-  App()->getProcAcct()->setEventSource(false);
+  if (getuid() == 0) {
+    App()->getProcAcct()->setEventSource(false);
+  }
 #endif
 }
 

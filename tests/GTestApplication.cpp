@@ -11,11 +11,7 @@
 
 #include <fstream>
 #include <gtest/gtest.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <thread>
-#include <utility>
 
 #include "../source/Application.h"
 
@@ -42,8 +38,8 @@ GTestApplication::~GTestApplication() {}
 
 TEST_F(GTestApplication, CreateAndStopApplication_NoConfig)
 {
-  EXPECT_NO_THROW(m_app = 
-      std::make_unique<Application>("TaskMonitor", "TaskMonitor", std::string()));
+  EXPECT_NO_THROW(m_app =
+                      std::make_unique<Application>("TaskMonitor", "TaskMonitor", std::string()));
   EXPECT_EQ(m_app->getOptions()->hasConfigFile(), false);
 
   m_stopThread = std::make_unique<std::thread>(appStop);
@@ -55,7 +51,7 @@ TEST_F(GTestApplication, CreateAndStopApplication_NoConfig)
 TEST_F(GTestApplication, CreateAndStopApplication)
 {
   EXPECT_NO_THROW(m_app = std::make_unique<Application>(
-                      "TaskMonitor", "TaskMonitor", "tests/assets/taskmonitor.conf"));
+                      "TaskMonitor", "TaskMonitor", "../tests/assets/taskmonitor.conf"));
   EXPECT_EQ(m_app->getOptions()->hasConfigFile(), true);
 
   m_stopThread = std::make_unique<std::thread>(appStop);
@@ -67,13 +63,13 @@ TEST_F(GTestApplication, CreateAndStopApplication)
 TEST_F(GTestApplication, CheckLogLevel)
 {
   std::ofstream configFile;
-  configFile.open("tests/test_log_level.conf");
+  configFile.open("/tmp/test_log_level.conf");
   configFile << "[monitor]" << std::endl;
   configFile << "LogLevel=debug" << std::endl;
   configFile.close();
 
   EXPECT_NO_THROW(m_app = std::make_unique<Application>(
-                      "TaskMonitor", "TaskMonitor", "tests/test_log_level.conf"));
+                      "TaskMonitor", "TaskMonitor", "/tmp/test_log_level.conf"));
   EXPECT_EQ(m_app->getOptions()->hasConfigFile(), true);
   EXPECT_EQ(m_app->getOptions()->getFor(Options::Key::LogLevel), "debug");
 
@@ -82,7 +78,7 @@ TEST_F(GTestApplication, CheckLogLevel)
   m_stopThread->join();
   m_app.reset();
 
-  remove("tests/test_log_level.conf");
+  remove("/tmp/test_log_level.conf");
 }
 
 int main(int argc, char **argv)
@@ -90,4 +86,3 @@ int main(int argc, char **argv)
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
 }
-

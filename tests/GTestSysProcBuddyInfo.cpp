@@ -19,10 +19,10 @@
 #include <thread>
 #include <utility>
 
-#include "Helpers.h"
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
 #include "../tests/dummy/Collector.h"
+#include "Helpers.h"
 
 using namespace tkm::monitor;
 
@@ -51,7 +51,8 @@ protected:
 
 GTestSysProcBuddyInfo::GTestSysProcBuddyInfo()
 {
-  app = std::make_unique<Application>("TKM", "TaskMonitor Application", "assets/taskmonitor.conf");
+  app = std::make_unique<Application>(
+      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor.conf");
   m_ownThread = std::make_unique<std::thread>(appRun);
 }
 
@@ -92,8 +93,7 @@ TEST_F(GTestSysProcBuddyInfo, RequestData)
   App()->getSysProcBuddyInfo()->update();
   sleep(1);
 
-  SysProcBuddyInfo::Request rq = {.action = tkm::strings::CollectAndSend,
-                                  .collector = m_collector};
+  SysProcBuddyInfo::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getSysProcBuddyInfo()->pushRequest(rq);
   sleep(1);
 

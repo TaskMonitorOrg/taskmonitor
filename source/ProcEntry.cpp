@@ -9,9 +9,9 @@
  *-
  */
 
-#include "ProcEntry.h"
 #include "Application.h"
 #include "Helpers.h"
+#include "ProcEntry.h"
 
 #if __has_include(<filesystem>)
 #include <filesystem>
