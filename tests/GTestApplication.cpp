@@ -51,7 +51,7 @@ TEST_F(GTestApplication, CreateAndStopApplication_NoConfig)
 TEST_F(GTestApplication, CreateAndStopApplication)
 {
   EXPECT_NO_THROW(m_app = std::make_unique<Application>(
-                      "TaskMonitor", "TaskMonitor", "../tests/assets/taskmonitor.conf"));
+                      "TaskMonitor", "TaskMonitor", "assets/taskmonitor.conf"));
   EXPECT_EQ(m_app->getOptions()->hasConfigFile(), true);
 
   m_stopThread = std::make_unique<std::thread>(appStop);
@@ -63,13 +63,13 @@ TEST_F(GTestApplication, CreateAndStopApplication)
 TEST_F(GTestApplication, CheckLogLevel)
 {
   std::ofstream configFile;
-  configFile.open("/tmp/test_log_level.conf");
+  configFile.open("assets/test_log_level.conf");
   configFile << "[monitor]" << '\n';
   configFile << "LogLevel=debug" << '\n';
   configFile.close();
 
   EXPECT_NO_THROW(m_app = std::make_unique<Application>(
-                      "TaskMonitor", "TaskMonitor", "/tmp/test_log_level.conf"));
+                      "TaskMonitor", "TaskMonitor", "assets/test_log_level.conf"));
   EXPECT_EQ(m_app->getOptions()->hasConfigFile(), true);
   EXPECT_EQ(m_app->getOptions()->getFor(Options::Key::LogLevel), "debug");
 
@@ -78,7 +78,7 @@ TEST_F(GTestApplication, CheckLogLevel)
   m_stopThread->join();
   m_app.reset();
 
-  remove("/tmp/test_log_level.conf");
+  remove("assets/test_log_level.conf");
 }
 
 auto main(int argc, char **argv) -> int

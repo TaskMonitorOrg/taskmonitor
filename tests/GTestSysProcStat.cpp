@@ -9,15 +9,9 @@
  *-
  */
 
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <fstream>
 #include <gtest/gtest.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
-#include <utility>
 
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Client.h"
@@ -52,7 +46,7 @@ protected:
 GTestSysProcStat::GTestSysProcStat()
 {
   app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor.conf");
+      "TKM", "TaskMonitor Application", "assets/taskmonitor.conf");
   m_ownThread = std::make_unique<std::thread>(appRun);
 }
 

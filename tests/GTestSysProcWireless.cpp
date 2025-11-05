@@ -53,7 +53,7 @@ protected:
 GTestSysProcWireless::GTestSysProcWireless()
 {
   app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor.conf");
+      "TKM", "TaskMonitor Application", "assets/taskmonitor.conf");
   m_ownThread = std::make_unique<std::thread>(appRun);
 }
 

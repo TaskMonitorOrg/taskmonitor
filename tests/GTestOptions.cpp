@@ -9,12 +9,7 @@
  *-
  */
 
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <fstream>
 #include <gtest/gtest.h>
-#include <utility>
 
 #include "../source/Options.h"
 
@@ -113,7 +108,7 @@ TEST_F(GTestOptions, Options_HasConfig)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/taskmonitor.conf");
+  opts = std::make_unique<Options>("assets/taskmonitor.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 }
 
@@ -121,7 +116,7 @@ TEST_F(GTestOptions, Options_NotDefaults)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/taskmonitor_var0.conf");
+  opts = std::make_unique<Options>("assets/taskmonitor_var0.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::RuntimeDirectory).c_str(), "/tmp/taskmonitor");
@@ -171,7 +166,7 @@ TEST_F(GTestOptions, Options_SmallIntervals_UseDefaults)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/taskmonitor_var1.conf");
+  opts = std::make_unique<Options>("assets/taskmonitor_var1.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProdModeFastLaneInt).c_str(),
@@ -196,7 +191,7 @@ TEST_F(GTestOptions, Options_InvalidIntervals_UseDefaults)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/taskmonitor_var2.conf");
+  opts = std::make_unique<Options>("assets/taskmonitor_var2.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProdModeFastLaneInt).c_str(),
@@ -221,7 +216,7 @@ TEST_F(GTestOptions, InvalidKey)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/taskmonitor.conf");
+  opts = std::make_unique<Options>("assets/taskmonitor.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_THROW(opts->getFor(static_cast<Options::Key>(-1)), std::runtime_error);
@@ -231,7 +226,7 @@ TEST_F(GTestOptions, Options_Blacklist)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/taskmonitor.conf");
+  opts = std::make_unique<Options>("assets/taskmonitor.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   const std::vector<bswi::kf::Property> props =
@@ -264,7 +259,7 @@ TEST_F(GTestOptions, Options_OtherSection)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/taskmonitor_var3.conf");
+  opts = std::make_unique<Options>("assets/taskmonitor_var3.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::LogLevel).c_str(),
@@ -275,7 +270,7 @@ TEST_F(GTestOptions, Options_EmptyConfig)
 {
   std::unique_ptr<Options> opts = nullptr;
 
-  opts = std::make_unique<Options>("../tests/assets/empty.conf");
+  opts = std::make_unique<Options>("assets/empty.conf");
   EXPECT_EQ(opts->hasConfigFile(), true);
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::LogLevel).c_str(),

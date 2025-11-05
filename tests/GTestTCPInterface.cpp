@@ -9,15 +9,9 @@
  *-
  */
 
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <fstream>
 #include <gtest/gtest.h>
 #include <taskmonitor/taskmonitor.h>
 #include <thread>
-#include <utility>
 
 #include "../tests/dummy/Application.h"
 #include "../tests/dummy/Reader.h"
@@ -48,7 +42,7 @@ protected:
 GTestTCPInterface::GTestTCPInterface()
 {
   app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "../tests/assets/taskmonitor_var0.conf");
+      "TKM", "TaskMonitor Application", "assets/taskmonitor_var0.conf");
   m_ownThread = std::make_unique<std::thread>(appRun);
 }
 
