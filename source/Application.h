@@ -47,11 +47,9 @@
 #include "UDPSender.h"
 #endif
 
-#include "../bswinfra/source/IApplication.h"
-#include "../bswinfra/source/SafeList.h"
-#include "../bswinfra/source/Timer.h"
-
-using namespace bswi::event;
+#include "IApplication.h"
+#include "SafeList.h"
+#include "Timer.h"
 
 namespace tkm::monitor
 {

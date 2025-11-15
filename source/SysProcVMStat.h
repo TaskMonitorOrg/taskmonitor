@@ -13,13 +13,9 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "ICollector.h"
+#include "AsyncQueue.h"
 #include "IDataSource.h"
 #include "Options.h"
-
-#include "../bswinfra/source/AsyncQueue.h"
-
-using namespace bswi::event;
 
 namespace tkm::monitor
 {
@@ -44,7 +40,7 @@ private:
   auto requestHandler(const Request &request) -> bool;
 
 private:
-  std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;
+  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
   tkm::msg::monitor::SysProcVMStat m_data;
 };

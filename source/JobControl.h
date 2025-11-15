@@ -15,11 +15,8 @@
 #include <sdbus-c++/sdbus-c++.h>   // NOLINT
 #include <string>
 
+#include "AsyncQueue.h"
 #include "Options.h"
-
-#include "../bswinfra/source/AsyncQueue.h"
-
-using namespace bswi::event;
 
 namespace tkm::monitor
 {
@@ -63,7 +60,7 @@ private:
   auto requestHandler(const Request &request) -> bool;
 
 private:
-  std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;
+  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
   std::unique_ptr<sdbus::IConnection> m_sdbusConnection = nullptr;
   std::unique_ptr<sdbus::IObject> m_sdbusObject = nullptr;

@@ -17,8 +17,6 @@
 #include "Logger.h"
 #include "ProcEntry.h"
 
-#include <csignal>
-
 namespace tkm::monitor
 {
 

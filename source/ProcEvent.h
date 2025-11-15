@@ -18,15 +18,15 @@
 #include "IDataSource.h"
 #include "Options.h"
 
-#include "../bswinfra/source/AsyncQueue.h"
-#include "../bswinfra/source/Pollable.h"
-
-using namespace bswi::event;
+#include "AsyncQueue.h"
+#include "Pollable.h"
 
 namespace tkm::monitor
 {
 
-class ProcEvent : public Pollable, public IDataSource, public std::enable_shared_from_this<ProcEvent>
+class ProcEvent : public bswi::event::Pollable,
+                  public IDataSource,
+                  public std::enable_shared_from_this<ProcEvent>
 {
 public:
   explicit ProcEvent(const std::shared_ptr<Options> &options);
@@ -49,7 +49,7 @@ private:
   auto requestHandler(const Request &request) -> bool;
 
 private:
-  std::shared_ptr<AsyncQueue<ProcEvent::Request>> m_queue = nullptr;
+  std::shared_ptr<bswi::event::AsyncQueue<ProcEvent::Request>> m_queue = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
   tkm::msg::monitor::ProcEvent m_eventData{};
   struct sockaddr_nl m_addr = {};

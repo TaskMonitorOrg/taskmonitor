@@ -10,14 +10,12 @@
  */
 
 #include "Options.h"
-#include "../bswinfra/source/Logger.h"
-
-using namespace std;
+#include "Logger.h"
 
 namespace tkm::monitor
 {
 
-Options::Options(const string &configFile)
+Options::Options(const std::string &configFile)
 : m_configFile(std::make_shared<bswi::kf::KeyFile>(configFile))
 {
   if (m_configFile->parseFile() != 0) {
@@ -31,7 +29,7 @@ auto Options::getStringOrDefault(const std::string &section,
                                  Defaults::Default defval) -> const std::string
 {
   if (hasConfigFile()) {
-    const optional<string> optProp = m_configFile->getPropertyValue(section, -1, prop);
+    const std::optional<std::string> optProp = m_configFile->getPropertyValue(section, -1, prop);
     return optProp.value_or(tkmDefaults.getFor(defval));
   }
   return tkmDefaults.getFor(defval);
@@ -44,7 +42,7 @@ auto Options::getStringOrDefaultValidateInterval(const std::string &section,
                                                  long max) -> const std::string
 {
   if (hasConfigFile()) {
-    const optional<string> optProp = m_configFile->getPropertyValue(section, -1, prop);
+    const std::optional<std::string> optProp = m_configFile->getPropertyValue(section, -1, prop);
 
     try {
       auto interval = std::stoul(optProp.value_or(tkmDefaults.getFor(defval)));
@@ -67,7 +65,7 @@ auto Options::getStringOrDefaultValidateInterval(const std::string &section,
   return tkmDefaults.getFor(defval);
 }
 
-auto Options::getFor(Key key) -> string const
+auto Options::getFor(Key key) -> std::string const
 {
   switch (key) {
   case Key::RuntimeDirectory:

@@ -9,7 +9,9 @@
  *-
  */
 
+#include "Application.h"
 #include "Logger.h"
+
 #include <csignal>
 #include <cstdlib>
 #include <getopt.h>
@@ -22,8 +24,6 @@ namespace fs = std::filesystem;
 namespace fs = std::experimental::filesystem;
 #endif
 #include <taskmonitor/taskmonitor.h>
-
-#include "Application.h"
 
 using namespace tkm::monitor;
 

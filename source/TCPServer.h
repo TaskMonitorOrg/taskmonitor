@@ -14,17 +14,13 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 
-#include "ICollector.h"
 #include "Options.h"
-
-#include "../bswinfra/source/Pollable.h"
-
-using namespace bswi::event;
+#include "Pollable.h"
 
 namespace tkm::monitor
 {
 
-class TCPServer : public Pollable, public std::enable_shared_from_this<TCPServer>
+class TCPServer : public bswi::event::Pollable, public std::enable_shared_from_this<TCPServer>
 {
 public:
   explicit TCPServer(const std::shared_ptr<Options> &options);

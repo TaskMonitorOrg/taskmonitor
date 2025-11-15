@@ -10,8 +10,8 @@
  */
 
 #include "Helpers.h"
-#include "../bswinfra/source/Logger.h"
-#include <cstddef>
+#include "Logger.h"
+
 #include <taskmonitor/Helpers.h>
 #include <taskmonitor/taskmonitor.h>
 #ifdef WITH_LXC

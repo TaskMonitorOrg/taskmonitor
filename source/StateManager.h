@@ -13,14 +13,12 @@
 
 #include <string>
 
+#include "AsyncQueue.h"
 #include "ICollector.h"
 #include "Options.h"
 
-#include "../bswinfra/source/AsyncQueue.h"
-#include "../bswinfra/source/SafeList.h"
-#include "../bswinfra/source/Timer.h"
-
-using namespace bswi::event;
+#include "SafeList.h"
+#include "Timer.h"
 
 namespace tkm::monitor
 {
@@ -68,8 +66,8 @@ private:
 
 private:
   bswi::util::SafeList<std::shared_ptr<ICollector>> m_activeCollectorList{"ActiveCollectorList"};
-  std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;
-  std::shared_ptr<Timer> m_collectorsTimer = nullptr;
+  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
+  std::shared_ptr<bswi::event::Timer> m_collectorsTimer = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
   bool m_laneUpdateSuspended = false;
 };

@@ -13,14 +13,10 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "ICollector.h"
+#include "AsyncQueue.h"
 #include "IDataSource.h"
 #include "Options.h"
-
-#include "../bswinfra/source/AsyncQueue.h"
-#include "../bswinfra/source/SafeList.h"
-
-using namespace bswi::event;
+#include "SafeList.h"
 
 namespace tkm::monitor
 {
@@ -67,7 +63,7 @@ private:
 
 private:
   bswi::util::SafeList<std::shared_ptr<DiskStat>> m_disks{"DiskStatList"};
-  std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;
+  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
   tkm::msg::monitor::SysProcDiskStats m_diskStats;
 };

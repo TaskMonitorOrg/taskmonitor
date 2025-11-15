@@ -13,15 +13,12 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "../bswinfra/source/Pollable.h"
-#include "../bswinfra/source/Timer.h"
-
-using namespace bswi::event;
+#include "Pollable.h"
 
 namespace tkm::monitor
 {
 
-class ICollector : public Pollable
+class ICollector : public bswi::event::Pollable
 {
 public:
   enum class Type { TCP, UDS, UDP };

@@ -11,12 +11,11 @@
 
 #pragma once
 
-#include <any>
+#include <memory>
 #include <string>
 
 #include "Defaults.h"
-
-#include "../bswinfra/source/KeyFile.h"
+#include "KeyFile.h"
 
 namespace tkm::monitor
 {

@@ -11,12 +11,10 @@
 
 #pragma once
 
-#include <netinet/in.h>
-#include <sys/socket.h>
 #include "ICollector.h"
 #include "Options.h"
-
-using namespace bswi::event;
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 namespace tkm::monitor
 {

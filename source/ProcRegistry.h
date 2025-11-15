@@ -15,14 +15,11 @@
 #include <string>
 
 #include "ContextEntry.h"
-#include "ICollector.h"
 #include "Options.h"
 #include "ProcEntry.h"
 
-#include "../bswinfra/source/AsyncQueue.h"
-#include "../bswinfra/source/SafeList.h"
-
-using namespace bswi::event;
+#include "AsyncQueue.h"
+#include "SafeList.h"
 
 namespace tkm::monitor
 {
@@ -69,7 +66,7 @@ private:
 private:
   bswi::util::SafeList<std::shared_ptr<ContextEntry>> m_contextList{"ProcRegistryContextList"};
   bswi::util::SafeList<std::shared_ptr<ProcEntry>> m_procList{"ProcRegistryProcList"};
-  std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;
+  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
 };
 

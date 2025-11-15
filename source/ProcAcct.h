@@ -16,16 +16,12 @@
 #include <sys/socket.h>
 
 #include "Options.h"
-#include "ProcEntry.h"
-
-#include "../bswinfra/source/Pollable.h"
-
-using namespace bswi::event;
+#include "Pollable.h"
 
 namespace tkm::monitor
 {
 
-class ProcAcct : public Pollable, public std::enable_shared_from_this<ProcAcct>
+class ProcAcct : public bswi::event::Pollable, public std::enable_shared_from_this<ProcAcct>
 {
 public:
   explicit ProcAcct(const std::shared_ptr<Options> &options);

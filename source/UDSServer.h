@@ -16,15 +16,14 @@
 #include <sys/un.h>
 
 #include "Options.h"
-
-#include "../bswinfra/source/Pollable.h"
+#include "Pollable.h"
 
 using namespace bswi::event;
 
 namespace tkm::monitor
 {
 
-class UDSServer : public Pollable, public std::enable_shared_from_this<UDSServer>
+class UDSServer : public bswi::event::Pollable, public std::enable_shared_from_this<UDSServer>
 {
 public:
   explicit UDSServer(const std::shared_ptr<Options> &options);

@@ -52,10 +52,10 @@ public:
   auto update(const std::string &sourceName) -> bool override;
   auto update() -> bool final;
 
-  auto pushRequest(IDataSource::Request &request) -> int final 
-  { 
+  auto pushRequest(IDataSource::Request &request) -> int final
+  {
     logError() << "Push request not supported in ProcEntry. Request data from ProcRegistry";
-    return -1; 
+    return -1;
   };
 
 #ifdef WITH_PROC_ACCT

@@ -52,7 +52,7 @@ public:
   virtual auto update(const std::string & /*unused*/) -> bool { return update(); };
   virtual auto update(UpdateLane /*unused*/) -> bool { return update(); };
   virtual auto update() -> bool = 0;
-  
+
 protected:
   auto getUpdatePending() -> bool { return m_updatePending; }
   void setUpdatePending(bool state) { m_updatePending = state; }

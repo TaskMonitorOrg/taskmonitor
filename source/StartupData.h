@@ -11,15 +11,11 @@
 
 #pragma once
 
-#include <string>
 #include <taskmonitor/taskmonitor.h>
 
+#include "AsyncQueue.h"
 #include "ICollector.h"
 #include "Options.h"
-
-#include "../bswinfra/source/AsyncQueue.h"
-
-using namespace bswi::event;
 
 namespace tkm::monitor
 {
@@ -148,7 +144,7 @@ private:
   auto requestHandler(const Request &request) -> bool;
 
 private:
-  std::shared_ptr<AsyncQueue<Request>> m_queue = nullptr;
+  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
   std::vector<std::shared_ptr<CPUStartupData>> m_cpuList;
   std::vector<std::shared_ptr<MEMStartupData>> m_memList;
   std::vector<std::shared_ptr<PSIStartupData>> m_psiList;

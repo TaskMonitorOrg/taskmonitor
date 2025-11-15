@@ -92,11 +92,11 @@ auto UDPSender::writeEnvelope(const tkm::msg::Envelope &envelope) -> bool
 {
   if (m_writer->send(envelope, (struct sockaddr *) &m_addr, sizeof(m_addr)) ==
       IAsyncEnvelope::Status::Ok) {
-      const auto status = m_writer->flush((struct sockaddr *) &m_addr, sizeof(m_addr));
-      if (!status) {
-        logDebug() << "Send envelope to " << inet_ntoa(m_addr.sin_addr) << ":" << ntohs(m_addr.sin_port)
-                   << " status: " << (status ? "ok" : "error");
-      }
+    const auto status = m_writer->flush((struct sockaddr *) &m_addr, sizeof(m_addr));
+    if (!status) {
+      logDebug() << "Send envelope to " << inet_ntoa(m_addr.sin_addr) << ":"
+                 << ntohs(m_addr.sin_port) << " status: " << (status ? "ok" : "error");
+    }
   }
   return true;
 }
