@@ -46,11 +46,32 @@ TaskMonitor depends on the following libraries
 | WITH_PROC_ACCT | ON | Enable ProcAcct module to provide TASKSTATS data |
 | WITH_LXC | OFF | Use liblxc to set the context name for containers |
 | WITH_TESTS | OFF | Build gtests for testing and coverage |
+| WITH_GCOV | OFF | Build with gcov coverage support (requires lcov) |
 | WITH_INSTALL_CONFIG | ON | Install default taskmonitor.conf on target |
 | WITH_INSTALL_LICENSE | ON | Install license file on target for QA checks |
 
 ### Local Build
 > mkdir build && cd build && cmake .. && make
+
+### Code Coverage
+To generate code coverage reports, build with `WITH_GCOV` enabled:
+
+```bash
+# Configure and build with coverage
+mkdir build && cd build
+cmake -DWITH_TESTS=ON -DWITH_GCOV=ON -DCMAKE_BUILD_TYPE=Debug ..
+make
+
+# Run the tests
+ctest --output-on-failure
+
+# Generate coverage report
+lcov --capture --directory . --output-file coverage.info --include "*/source/*"
+genhtml coverage.info --output-directory coverage_report
+
+# View the report
+# Open coverage_report/index.html in a browser
+```
 
 ## Execute
 The service needs elevated capabilities.    
