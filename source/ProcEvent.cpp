@@ -66,7 +66,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> &options)
   }
 
   lateSetup(
-      [this]() {
+      [this]() -> bool {
         __attribute__((aligned(NLMSG_ALIGNTO))) char
             msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) + sizeof(struct proc_event)]{};
         auto *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
@@ -165,7 +165,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> &options)
       bswi::event::IEventSource::Priority::Normal);
 
   // If the event is removed we stop the main application
-  setFinalize([this]() {
+  setFinalize([this]() -> void {
     logWarn() << "ProcEvent kernel closed connection";
     if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
         tkmDefaults.valFor(Defaults::Val::True)) {
@@ -175,7 +175,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> &options)
   });
 
   m_queue = std::make_shared<AsyncQueue<ProcEvent::Request>>(
-      "ProcEventQueue", [this](const Request &request) { return requestHandler(request); });
+      "ProcEventQueue", [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 ProcEvent::~ProcEvent()

@@ -19,7 +19,7 @@ using namespace tkm::monitor;
 
 static void appStop()
 {
-  sleep(3);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
   App()->stop();
 }
 
@@ -32,6 +32,12 @@ protected:
 protected:
   std::unique_ptr<Application> m_app = nullptr;
   std::unique_ptr<std::thread> m_stopThread = nullptr;
+
+public:
+  GTestApplication(const GTestApplication &) = delete;
+  GTestApplication(GTestApplication &&) = delete;
+  auto operator=(const GTestApplication &) -> GTestApplication & = delete;
+  auto operator=(GTestApplication &&) -> GTestApplication & = delete;
 };
 
 GTestApplication::~GTestApplication() = default;

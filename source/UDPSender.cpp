@@ -71,12 +71,12 @@ UDPSender::UDPSender(const std::shared_ptr<Options> &options)
   setsockopt(
       m_fd, SOL_SOCKET, (SO_REUSEPORT | SO_REUSEADDR | SO_DEBUG), (char *) &enable, sizeof(enable));
 
-  lateSetup([]() { return true; },
+  lateSetup([]() -> bool { return true; },
             m_fd,
             bswi::event::IPollable::Events::Level,
             bswi::event::IEventSource::Priority::Normal);
 
-  setPrepare([]() { return true; });
+  setPrepare([]() -> bool { return true; });
 }
 
 void UDPSender::setEventSource(bool enabled)

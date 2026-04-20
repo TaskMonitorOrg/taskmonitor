@@ -177,7 +177,7 @@ ProcAcct::ProcAcct(const std::shared_ptr<Options> &options)
   }
 
   lateSetup(
-      [this]() {
+      [this]() -> bool {
         int nl_err = NLE_SUCCESS;
 
         if ((nl_err = nl_recvmsgs_default(m_nlSock)) < 0) {
@@ -194,7 +194,7 @@ ProcAcct::ProcAcct(const std::shared_ptr<Options> &options)
       bswi::event::IEventSource::Priority::Normal);
 
   // If the event is removed we stop the main application
-  setFinalize([]() { logInfo() << "Server closed connection. Terminate"; });
+  setFinalize([]() -> void { logInfo() << "Server closed connection. Terminate"; });
 }
 
 void ProcAcct::setEventSource(bool enabled)

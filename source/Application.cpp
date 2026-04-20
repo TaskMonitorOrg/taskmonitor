@@ -238,9 +238,9 @@ Application::Application(const std::string &name,
 
 void Application::enableUpdateLanes()
 {
-  m_fastLaneTimer = std::make_shared<Timer>("FastLaneTimer", [this]() {
+  m_fastLaneTimer = std::make_shared<Timer>("FastLaneTimer", [this]() -> bool {
     if (!m_stateManager->getLaneUpdateSuspended()) {
-      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) {
+      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) -> void {
         if (entry->getUpdateLane() == IDataSource::UpdateLane::Fast) {
           entry->update();
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
@@ -255,9 +255,9 @@ void Application::enableUpdateLanes()
     return true;
   });
 
-  m_paceLaneTimer = std::make_shared<Timer>("PaceLaneTimer", [this]() {
+  m_paceLaneTimer = std::make_shared<Timer>("PaceLaneTimer", [this]() -> bool {
     if (!m_stateManager->getLaneUpdateSuspended()) {
-      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) {
+      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) -> void {
         if (entry->getUpdateLane() == IDataSource::UpdateLane::Pace) {
           entry->update();
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
@@ -272,9 +272,9 @@ void Application::enableUpdateLanes()
     return true;
   });
 
-  m_slowLaneTimer = std::make_shared<Timer>("SlowLaneTimer", [this]() {
+  m_slowLaneTimer = std::make_shared<Timer>("SlowLaneTimer", [this]() -> bool {
     if (!m_stateManager->getLaneUpdateSuspended()) {
-      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) {
+      m_dataSources.foreach ([this](const std::shared_ptr<IDataSource> &entry) -> void {
         if (entry->getUpdateLane() == IDataSource::UpdateLane::Slow) {
           entry->update();
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
@@ -307,7 +307,7 @@ void Application::startWatchdog()
   if (status > 0) {
     logDebug() << "Systemd watchdog enabled with timeout seconds: " << USEC2SEC(usec);
 
-    auto timer = std::make_shared<Timer>("Watchdog", []() {
+    auto timer = std::make_shared<Timer>("Watchdog", []() -> bool {
       if (sd_notify(0, "WATCHDOG=1") < 0) {
         logWarn() << "Fail to send the heartbeet to systemd";
       } else {

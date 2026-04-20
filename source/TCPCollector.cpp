@@ -9,7 +9,6 @@
  *-
  */
 
-#include <cstdlib>
 #include <taskmonitor/taskmonitor.h>
 
 #include "Application.h"
@@ -40,7 +39,7 @@ TCPCollector::TCPCollector(int fd)
 : ICollector("TCPCollector", ICollector::Type::TCP, fd)
 {
   bswi::event::Pollable::lateSetup(
-      [this]() {
+      [this]() -> bool {
         auto status = true;
 
         do {
@@ -131,7 +130,7 @@ TCPCollector::TCPCollector(int fd)
       bswi::event::IPollable::Events::Level,
       bswi::event::IEventSource::Priority::Normal);
 
-  setFinalize([this]() {
+  setFinalize([this]() -> void {
     logInfo() << "Ended connection with collector: " << getFD();
 
     // The collector event source is about to be removed.

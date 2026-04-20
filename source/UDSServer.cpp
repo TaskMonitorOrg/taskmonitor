@@ -38,7 +38,7 @@ UDSServer::UDSServer(const std::shared_ptr<Options> &options)
   }
 
   lateSetup(
-      [this, options]() {
+      [this, options]() -> bool {
         int clientFd = accept(m_sockFd, (struct sockaddr *) nullptr, nullptr);
 
         if (clientFd < 0) {
@@ -85,7 +85,7 @@ UDSServer::UDSServer(const std::shared_ptr<Options> &options)
       bswi::event::IEventSource::Priority::Normal);
 
   // We are ready for events only after start
-  setPrepare([]() { return false; });
+  setPrepare([]() -> bool { return false; });
 }
 
 void UDSServer::setEventSource(bool enabled)

@@ -79,17 +79,17 @@ void GTestSysProcMemInfo::TearDown()
 TEST_F(GTestSysProcMemInfo, UpdateMemInfo)
 {
   App()->getSysProcMemInfo()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 }
 
 TEST_F(GTestSysProcMemInfo, RequestData)
 {
   App()->getSysProcMemInfo()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   SysProcMemInfo::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getSysProcMemInfo()->pushRequest(rq);
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   // Unpack message from envelope
   tkm::msg::monitor::Message msg;

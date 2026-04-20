@@ -326,7 +326,7 @@ auto ProcEntry::countFileDescriptors() -> bool
 
   try {
     const auto fdCount =
-        static_cast<unsigned int>(std::count_if(begin(dirIter), end(dirIter), [](auto &entry) {
+        static_cast<unsigned int>(std::count_if(begin(dirIter), end(dirIter), [](auto &entry) -> auto {
 #if __has_include(<filesystem>)
           return entry.is_symlink();
 #else

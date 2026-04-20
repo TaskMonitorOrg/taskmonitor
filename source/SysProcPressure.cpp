@@ -113,7 +113,7 @@ SysProcPressure::SysProcPressure(const std::shared_ptr<Options> &options)
   m_entries.commit();
 
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcPressureQueue", [this](const Request &request) { return requestHandler(request); });
+      "SysProcPressureQueue", [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 auto SysProcPressure::pushRequest(Request &request) -> int
@@ -162,7 +162,7 @@ auto SysProcPressure::requestHandler(const Request &request) -> bool
 
 static auto doUpdateStats(const std::shared_ptr<SysProcPressure> &mgr) -> bool
 {
-  mgr->getProcEntries().foreach ([&mgr](const std::shared_ptr<PressureStat> &entry) {
+  mgr->getProcEntries().foreach ([&mgr](const std::shared_ptr<PressureStat> &entry) -> void {
     entry->updateStats();
     if (entry->getName() == "cpu") {
       mgr->getProcPressure().mutable_cpu_some()->CopyFrom(entry->getDataSome());

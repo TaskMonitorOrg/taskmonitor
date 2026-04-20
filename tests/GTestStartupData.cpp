@@ -115,7 +115,7 @@ TEST_F(GTestStartupData, RequestData)
 
   StartupData::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getStartupData()->pushRequest(rq);
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   // The PSI data is sent last so last message should be psiData
 
@@ -137,7 +137,7 @@ TEST_F(GTestStartupData, RequestData_OneMessage)
 
   StartupData::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getStartupData()->pushRequest(rq);
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   // Unpack message from envelope
   tkm::msg::monitor::Message msg;

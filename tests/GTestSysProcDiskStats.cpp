@@ -79,17 +79,17 @@ void GTestSysProcDiskStats::TearDown()
 TEST_F(GTestSysProcDiskStats, UpdateDiskStats)
 {
   App()->getSysProcDiskStats()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 }
 
 TEST_F(GTestSysProcDiskStats, RequestData)
 {
   App()->getSysProcDiskStats()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   SysProcDiskStats::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getSysProcDiskStats()->pushRequest(rq);
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   // Unpack message from envelope
   tkm::msg::monitor::Message msg;

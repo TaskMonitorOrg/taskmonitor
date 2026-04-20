@@ -48,14 +48,14 @@ StateManager::StateManager(const std::shared_ptr<Options> &options)
       std::stoul(m_options->getFor(Options::Key::CollectorInactiveTimeout));
 
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "StateManagerEventQueue", [this](const Request &request) { return requestHandler(request); });
+      "StateManagerEventQueue", [this](const Request &request) -> bool { return requestHandler(request); });
 
-  m_collectorsTimer = std::make_shared<Timer>("CollectorsStateTimer", [this, collectorTimeout]() {
+  m_collectorsTimer = std::make_shared<Timer>("CollectorsStateTimer", [this, collectorTimeout]() -> bool {
     const auto timeNow = std::chrono::steady_clock::now();
     using USec = std::chrono::microseconds;
 
     m_activeCollectorList.foreach ([&timeNow,
-                                    collectorTimeout](const std::shared_ptr<ICollector> &entry) {
+                                    collectorTimeout](const std::shared_ptr<ICollector> &entry) -> void {
       auto durationUs =
           std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
 

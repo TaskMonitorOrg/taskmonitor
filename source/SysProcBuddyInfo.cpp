@@ -25,7 +25,7 @@ SysProcBuddyInfo::SysProcBuddyInfo(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcBuddyInfo", [this](const Request &request) { return requestHandler(request); });
+      "SysProcBuddyInfo", [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 auto SysProcBuddyInfo::pushRequest(Request &request) -> int
@@ -105,7 +105,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcBuddyInfo> &mgr) -> bool
       return false;
     }
 
-    auto updateBuddyInfoEntry = [zoneMarker, &tokens](const std::shared_ptr<BuddyInfo> &entry) {
+    auto updateBuddyInfoEntry = [zoneMarker, &tokens](const std::shared_ptr<BuddyInfo> &entry) -> void {
       std::string data{};
       for (size_t i = zoneMarker + 2; i < tokens.size(); i++) {
         data += tokens[i] + " ";
@@ -126,7 +126,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcBuddyInfo> &mgr) -> bool
 
     auto found = false;
     mgr->getBuddyInfoList().foreach ([&nameToken, &zoneToken, &found, updateBuddyInfoEntry](
-                                         const std::shared_ptr<BuddyInfo> &entry) {
+                                         const std::shared_ptr<BuddyInfo> &entry) -> void {
       if (entry->getHash() == tkm::jnkHsh(std::string(nameToken + zoneToken).c_str())) {
         updateBuddyInfoEntry(entry);
         found = true;
@@ -159,7 +159,7 @@ static auto doCollectAndSend(const std::shared_ptr<SysProcBuddyInfo> &mgr,
   clock_gettime(CLOCK_MONOTONIC, &currentTime);
   data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
 
-  mgr->getBuddyInfoList().foreach ([&info](const std::shared_ptr<BuddyInfo> &entry) {
+  mgr->getBuddyInfoList().foreach ([&info](const std::shared_ptr<BuddyInfo> &entry) -> void {
     info.add_node()->CopyFrom(entry->getData());
   });
 

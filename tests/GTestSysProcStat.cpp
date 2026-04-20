@@ -81,7 +81,7 @@ TEST_F(GTestSysProcStat, UpdateCPUStat)
   EXPECT_EQ(App()->getSysProcStat()->getCPUStat("cpu"), nullptr);
 
   App()->getSysProcStat()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   const std::shared_ptr<CPUStat> cpu = App()->getSysProcStat()->getCPUStat("cpu");
   EXPECT_NE(cpu, nullptr);
@@ -92,18 +92,18 @@ TEST_F(GTestSysProcStat, RequestData)
   EXPECT_EQ(App()->getSysProcStat()->getCPUStat("cpu"), nullptr);
 
   App()->getSysProcStat()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   // Do a second update to get the diffs
   App()->getSysProcStat()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   const std::shared_ptr<CPUStat> cpu = App()->getSysProcStat()->getCPUStat("cpu");
   EXPECT_NE(cpu, nullptr);
 
   SysProcStat::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getSysProcStat()->pushRequest(rq);
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   // Unpack message from envelope
   tkm::msg::monitor::Message msg;

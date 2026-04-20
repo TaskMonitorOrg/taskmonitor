@@ -25,7 +25,7 @@ SysProcVMStat::SysProcVMStat(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcVMStatQueue", [this](const Request &request) { return requestHandler(request); });
+      "SysProcVMStatQueue", [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 auto SysProcVMStat::pushRequest(Request &request) -> int

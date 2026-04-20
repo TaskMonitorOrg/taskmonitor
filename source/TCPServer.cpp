@@ -38,7 +38,7 @@ TCPServer::TCPServer(const std::shared_ptr<Options> &options)
              sizeof(enable));
 
   lateSetup(
-      [this]() {
+      [this]() -> bool {
         int collectorFd = accept(m_sockFd, (struct sockaddr *) nullptr, nullptr);
 
         if (collectorFd < 0) {
@@ -80,7 +80,7 @@ TCPServer::TCPServer(const std::shared_ptr<Options> &options)
       bswi::event::IEventSource::Priority::Normal);
 
   // We are ready for events only after start
-  setPrepare([]() { return false; });
+  setPrepare([]() -> bool { return false; });
 }
 
 void TCPServer::setEventSource(bool enabled)
@@ -124,7 +124,7 @@ void TCPServer::bindAndListen()
   m_addr.sin_port = htons(static_cast<uint16_t>(port));
 
   if (bind(m_sockFd, (struct sockaddr *) &m_addr, sizeof(struct sockaddr_in)) != -1) {
-    setPrepare([]() { return true; });
+    setPrepare([]() -> bool { return true; });
     if (listen(m_sockFd, 10) == -1) {
       logError() << "TCPServer listening failed on port: " << port
                  << ". Error: " << strerror(errno);

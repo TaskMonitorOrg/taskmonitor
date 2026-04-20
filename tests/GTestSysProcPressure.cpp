@@ -79,17 +79,17 @@ void GTestSysProcPressure::TearDown()
 TEST_F(GTestSysProcPressure, UpdatePressure)
 {
   App()->getSysProcPressure()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 }
 
 TEST_F(GTestSysProcPressure, RequestData)
 {
   App()->getSysProcPressure()->update();
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   SysProcPressure::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
   App()->getSysProcPressure()->pushRequest(rq);
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
   // Unpack message from envelope
   tkm::msg::monitor::Message msg;

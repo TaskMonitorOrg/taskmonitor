@@ -35,6 +35,12 @@ protected:
 
 protected:
   std::unique_ptr<std::thread> m_ownThread = nullptr;
+
+public:
+  GTestProcRegistry(const GTestProcRegistry &) = delete;
+  GTestProcRegistry(GTestProcRegistry &&) = delete;
+  auto operator=(const GTestProcRegistry &) -> GTestProcRegistry & = delete;
+  auto operator=(GTestProcRegistry &&) -> GTestProcRegistry & = delete;
 };
 
 GTestProcRegistry::GTestProcRegistry()
@@ -91,7 +97,7 @@ TEST_F(GTestProcRegistry, UpdateProcessList)
   EXPECT_NE(App()->getProcRegistry()->getProcEntry(getpid()), nullptr);
 
   App()->getProcRegistry()->remProcEntry(getpid());
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
   EXPECT_EQ(App()->getProcRegistry()->getProcEntry(getpid()), nullptr);
 
   App()->getProcRegistry()->addProcEntry(getpid());
@@ -119,7 +125,7 @@ TEST_F(GTestProcRegistry, Request_CommitProcList)
 #ifdef WITH_PROC_EVENT
   // This will not work if we scan the procfs since entry will be readded
   App()->getProcRegistry()->remProcEntry(getpid());
-  sleep(1);
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
   EXPECT_EQ(App()->getProcRegistry()->getProcEntry(getpid()), nullptr);
 #endif
 }

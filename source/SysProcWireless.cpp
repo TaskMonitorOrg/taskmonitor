@@ -26,7 +26,7 @@ SysProcWireless::SysProcWireless(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcWireless", [this](const Request &request) { return requestHandler(request); });
+      "SysProcWireless", [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 auto SysProcWireless::pushRequest(Request &request) -> int
@@ -107,7 +107,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcWireless> &mgr) -> bool
       name.pop_back();
     }
 
-    auto updateWlanInterfaceEntry = [&tokens](const std::shared_ptr<WlanInterface> &entry) {
+    auto updateWlanInterfaceEntry = [&tokens](const std::shared_ptr<WlanInterface> &entry) -> void {
       entry->getData().set_status(tokens[1]);
 
       if (tokens[2].back() == '.') {
@@ -135,7 +135,7 @@ static auto doUpdateStats(const std::shared_ptr<SysProcWireless> &mgr) -> bool
 
     auto found = false;
     mgr->getWlanInterfaceList().foreach (
-        [&name, &found, updateWlanInterfaceEntry](const std::shared_ptr<WlanInterface> &entry) {
+        [&name, &found, updateWlanInterfaceEntry](const std::shared_ptr<WlanInterface> &entry) -> void {
           if (entry->getData().name() == name) {
             updateWlanInterfaceEntry(entry);
             found = true;
@@ -169,7 +169,7 @@ static auto doCollectAndSend(const std::shared_ptr<SysProcWireless> &mgr,
   data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
 
   mgr->getWlanInterfaceList().foreach (
-      [&sysProcWireless](const std::shared_ptr<WlanInterface> &entry) {
+      [&sysProcWireless](const std::shared_ptr<WlanInterface> &entry) -> void {
         sysProcWireless.add_ifw()->CopyFrom(entry->getData());
       });
 

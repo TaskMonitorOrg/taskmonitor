@@ -163,7 +163,7 @@ auto JobControl::triggerGroup(const std::string &groupName) -> bool
 
   // Send SIGSTOP signal to all control group processes
   App()->getProcRegistry()->getProcList().foreach (
-      [this, &groupEntriesVec](const std::shared_ptr<ProcEntry> &entry) {
+      [this, &groupEntriesVec](const std::shared_ptr<ProcEntry> &entry) -> void {
         for (const auto &groupEntryName : groupEntriesVec) {
           if (entry->getName() == groupEntryName) {
             // We signal based on process name only since entry->getState() is expensive
@@ -177,7 +177,7 @@ auto JobControl::triggerGroup(const std::string &groupName) -> bool
   // Create and start the resume timer
   const auto resumeTimer = std::make_shared<Timer>("JobControl", [this, groupEntriesVec]() {
     App()->getProcRegistry()->getProcList().foreach (
-        [this, &groupEntriesVec](const std::shared_ptr<ProcEntry> &entry) {
+        [this, &groupEntriesVec](const std::shared_ptr<ProcEntry> &entry) -> void {
           for (const auto &groupEntryName : groupEntriesVec) {
             if (entry->getName() == groupEntryName) {
               // We signal based on process name only since entry->getState() is expensive
@@ -232,7 +232,7 @@ auto JobControl::triggerCleanup() -> bool
 
   if (!entriesVec.empty()) {
     App()->getProcRegistry()->getProcList().foreach (
-        [this, &entriesVec](const std::shared_ptr<ProcEntry> &entry) {
+        [this, &entriesVec](const std::shared_ptr<ProcEntry> &entry) -> void {
           for (const auto &entryName : entriesVec) {
             if (entry->getName() == entryName) {
               if (entry->getState() == ProcEntry::State::Stopped) {

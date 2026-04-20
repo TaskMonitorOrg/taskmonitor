@@ -25,7 +25,7 @@ SysProcMemInfo::SysProcMemInfo(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcMemInfoQueue", [this](const Request &request) { return requestHandler(request); });
+      "SysProcMemInfoQueue", [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 auto SysProcMemInfo::pushRequest(Request &request) -> int

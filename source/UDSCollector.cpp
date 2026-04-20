@@ -36,7 +36,7 @@ UDSCollector::UDSCollector(int fd)
 : ICollector("UDSCollector", ICollector::Type::UDS, fd)
 {
   bswi::event::Pollable::lateSetup(
-      [this]() {
+      [this]() -> bool {
         auto status = true;
 
         do {
@@ -125,7 +125,7 @@ UDSCollector::UDSCollector(int fd)
       bswi::event::IEventSource::Priority::Normal);
 
   // For UDSCollector we don't sent ProcAcct so we skip incProcAcctCollectorCounter()
-  setFinalize([this]() {
+  setFinalize([this]() -> void {
     logInfo() << "Ended connection with collector: " << getFD();
 
     // The collector event source is about to be removed.
