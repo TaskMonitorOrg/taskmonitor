@@ -145,6 +145,10 @@ Application::Application(const std::string &name,
   }
 #endif
 
+#ifdef WITH_POWER_MANAGER
+  m_powerManager = std::make_shared<PowerManager>(m_options);
+#endif
+
   // Create state manager
   m_stateManager = std::make_shared<StateManager>(m_options);
   m_stateManager->setEventSource();

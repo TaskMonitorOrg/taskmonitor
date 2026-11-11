@@ -67,8 +67,11 @@ public:
     JCSignalInterface,
     JCSignalEventName,
 #endif
-#ifdef WITH_WAKE_LOCK
+#ifdef WITH_POWER_MANAGER
     TCPActiveWakeLock,
+    WakeLockType,
+    WakeLockEnableCommand,
+    WakeLockDisableCommand,
 #endif
     EnableTCPServer,
     TCPServerAddress,

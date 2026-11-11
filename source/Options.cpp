@@ -184,10 +184,6 @@ auto Options::getFor(Key key) -> std::string const
     return getStringOrDefault("tcpserver", "ServerAddress", Defaults::Default::TCPServerAddress);
   case Key::TCPServerPort:
     return getStringOrDefault("tcpserver", "ServerPort", Defaults::Default::TCPServerPort);
-#ifdef WITH_WAKE_LOCK
-  case Key::TCPActiveWakeLock:
-    return getStringOrDefault("tcpserver", "ActiveWakeLock", Defaults::Default::TCPActiveWakeLock);
-#endif
 #endif
 #ifdef WITH_UDS_SERVER
   case Key::UDSServerSocketPath:
@@ -205,6 +201,16 @@ auto Options::getFor(Key key) -> std::string const
   case Key::UDPSenderEnableMulticast:
     return getStringOrDefault(
         "udpsender", "EnableMulticast", Defaults::Default::UDPSenderEnableMulticast);
+#endif
+#ifdef WITH_POWER_MANAGER
+  case Key::TCPActiveWakeLock:
+    return getStringOrDefault("powermanager", "TCPActiveWakeLock", Defaults::Default::TCPActiveWakeLock);
+  case Key::WakeLockType:
+    return getStringOrDefault("powermanager", "WakeLockType", Defaults::Default::WakeLockType);
+  case Key::WakeLockEnableCommand:
+    return getStringOrDefault("powermanager", "WakeLockEnableCommand", Defaults::Default::WakeLockEnableCommand);
+  case Key::WakeLockDisableCommand:
+    return getStringOrDefault("powermanager", "WakeLockDisableCommand", Defaults::Default::WakeLockDisableCommand);
 #endif
   default:
     logError() << "Unknown option key";

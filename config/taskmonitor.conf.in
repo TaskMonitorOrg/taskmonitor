@@ -98,8 +98,20 @@ StartupDataCleanupTime=60000000
 ServerAddress=any
 ; Set TCPServer port to listen for connections. Default 3357
 ServerPort=3357
-; Hold a wakelock if server has an active client (build option WITH_WAKE_LOCK)
-ActiveWakeLock=true
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; PowerManager options
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+[powermanager]
+; Hold a wakelock if TCP server has an active client (build option WITH_POWER_MANAGER)
+TCPActiveWakeLock=true
+; Valid options are:
+;  wakelock - sysfs wakelock 
+;  cmdhook - external command hook (see command hooks bellow)
+WakeLockType=wakelock
+; WakeLock external command hooks
+WakeLockEnableCommand="echo enable > /sys/power/wake_lock"
+WakeLockDisableCommand="echo disable > /sys/power/wake_unlock"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; UDSServer options

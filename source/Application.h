@@ -22,6 +22,9 @@
 #include "SysProcPressure.h"
 #include "SysProcStat.h"
 #include "SysProcWireless.h"
+#ifdef WITH_POWER_MANAGER
+#include "PowerManager.h"
+#endif
 #ifdef WITH_PROC_ACCT
 #include "ProcAcct.h"
 #endif
@@ -97,6 +100,9 @@ public:
 #endif
   auto getProcRegistry() -> const std::shared_ptr<ProcRegistry> { return m_procRegistry; }
   auto getStateManager() -> const std::shared_ptr<StateManager> { return m_stateManager; }
+#ifdef WITH_POWER_MANAGER
+  auto getPowerManager() -> const std::shared_ptr<PowerManager> { return m_powerManager; }
+#endif
 #ifdef WITH_PROC_ACCT
   auto getProcAcct() -> const std::shared_ptr<ProcAcct> { return m_procAcct; }
 #endif
@@ -155,6 +161,9 @@ private:
   std::shared_ptr<UDPSender> m_udpSender = nullptr;
 #endif
   std::shared_ptr<StateManager> m_stateManager = nullptr;
+#ifdef WITH_POWER_MANAGER
+  std::shared_ptr<PowerManager> m_powerManager = nullptr;
+#endif
 #ifdef WITH_PROC_ACCT
   std::shared_ptr<ProcAcct> m_procAcct = nullptr;
 #endif

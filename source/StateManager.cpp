@@ -9,17 +9,6 @@
  *-
  */
 
-#ifdef WITH_WAKE_LOCK
-#if __has_include(<filesystem>)
-#include <filesystem>
-namespace fs = std::filesystem;
-#else
-#include <experimental/filesystem>
-namespace fs = std::experimental::filesystem;
-#endif
-#include <fstream>
-#endif
-
 #include "Application.h"
 #include "ICollector.h"
 #include "StateManager.h"
@@ -36,10 +25,7 @@ static auto doSuspendLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> boo
 static auto doResumeLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool;
 static auto doUpdateProcessList() -> bool;
 
-#ifdef WITH_WAKE_LOCK
-static const std::string gWakeLockName{"taskmonitor"};
-static bool gActiveWakeLock = false;
-#endif
+
 
 StateManager::StateManager(const std::shared_ptr<Options> &options)
 : m_options(options)
@@ -54,7 +40,7 @@ StateManager::StateManager(const std::shared_ptr<Options> &options)
     const auto timeNow = std::chrono::steady_clock::now();
     using USec = std::chrono::microseconds;
 
-    m_activeCollectorList.foreach ([&timeNow,
+    m_activeCollectorList.foreach ([this, &timeNow,
                                     collectorTimeout](const std::shared_ptr<ICollector> &entry) -> void {
       auto durationUs =
           std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
@@ -69,7 +55,7 @@ StateManager::StateManager(const std::shared_ptr<Options> &options)
                   << " is inactive. Remove collector connection";
         StateManager::Request rq = {
             .action = StateManager::Action::RemoveCollector, .collector = entry, .args = reqArgs};
-        App()->getStateManager()->pushRequest(rq);
+        pushRequest(rq);
       }
     });
 
@@ -78,13 +64,12 @@ StateManager::StateManager(const std::shared_ptr<Options> &options)
 
   m_collectorsTimer->start(collectorTimeout, true);
 
-#ifdef WITH_WAKE_LOCK
-  if (fs::exists("/sys/power/wake_unlock")) {
-    std::ofstream fLock("/sys/power/wake_unlock");
-    fLock << gWakeLockName;
-    logDebug() << "Remove any existing taskmonitor wake locks";
-  }
-#endif
+  // Request to update the wake lock state on startup
+  StateManager::Request rq = {
+            .action = StateManager::Action::UpdateWakeLock, 
+            .collector = nullptr, 
+            .args = std::map<Defaults::Arg, std::string>()};
+  pushRequest(rq);
 }
 
 auto StateManager::pushRequest(Request &request) -> int
@@ -165,7 +150,7 @@ static auto doRemoveCollector(const std::shared_ptr<StateManager> &mgr,
 
 static auto doUpdateWakeLock(const std::shared_ptr<StateManager> &mgr) -> bool
 {
-#ifdef WITH_WAKE_LOCK
+#ifdef WITH_POWER_MANAGER
   if (App()->getOptions()->getFor(Options::Key::TCPActiveWakeLock) ==
       tkmDefaults.valFor(Defaults::Val::True)) {
     bool haveTcpCollector = false;
@@ -177,27 +162,7 @@ static auto doUpdateWakeLock(const std::shared_ptr<StateManager> &mgr) -> bool
           }
         });
 
-    if (haveTcpCollector && !gActiveWakeLock) {
-      if (fs::exists("/sys/power/wake_lock")) {
-        std::ofstream fLock("/sys/power/wake_lock");
-        fLock << gWakeLockName;
-        gActiveWakeLock = true;
-        logDebug() << "TCP collectors wake lock enabled";
-      } else {
-        logWarn() << "Wake lock sysfs interface not available";
-      }
-    }
-
-    if (!haveTcpCollector && gActiveWakeLock) {
-      if (fs::exists("/sys/power/wake_unlock")) {
-        std::ofstream fLock("/sys/power/wake_unlock");
-        fLock << gWakeLockName;
-        gActiveWakeLock = false;
-        logDebug() << "TCP collectors wake lock disabled";
-      } else {
-        logWarn() << "Wake unlock sysfs interface not available";
-      }
-    }
+    return App()->getPowerManager()->setWakeLock(haveTcpCollector ? PowerManager::State::WakeLockEnable : PowerManager::State::WakeLockDisable);
   }
 #else
   static_cast<void>(mgr);

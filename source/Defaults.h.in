@@ -66,8 +66,11 @@ public:
     JCSignalInterface,
     JCSignalEventName,
 #endif
-#ifdef WITH_WAKE_LOCK
+#ifdef WITH_POWER_MANAGER
     TCPActiveWakeLock,
+    WakeLockType,
+    WakeLockEnableCommand,
+    WakeLockDisableCommand,
 #endif
     EnableTCPServer,
     TCPServerAddress,
@@ -82,7 +85,7 @@ public:
     UDPSenderEnableMulticast,
   };
 
-  enum class Val { True, False, None, ProcAcct, ProcInfo };
+  enum class Val { True, False, None, ProcAcct, ProcInfo, Wakelock, CmdHook };
   enum class Arg { WithEventSource };
 
   Defaults()
@@ -146,8 +149,11 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::JCSignalInterface, "none"));
     m_table.insert(std::pair<Default, std::string>(Default::JCSignalEventName, "none"));
 #endif
-#ifdef WITH_WAKE_LOCK
+#ifdef WITH_POWER_MANAGER
     m_table.insert(std::pair<Default, std::string>(Default::TCPActiveWakeLock, "false"));
+    m_table.insert(std::pair<Default, std::string>(Default::WakeLockType, "wakelock"));  
+    m_table.insert(std::pair<Default, std::string>(Default::WakeLockEnableCommand, "echo enable > /sys/power/wake_lock"));
+    m_table.insert(std::pair<Default, std::string>(Default::WakeLockDisableCommand, "echo disable > /sys/power/wake_unlock"));
 #endif
 
     m_vals.insert(std::pair<Val, std::string>(Val::True, "true"));
@@ -155,7 +161,8 @@ public:
     m_vals.insert(std::pair<Val, std::string>(Val::None, "none"));
     m_vals.insert(std::pair<Val, std::string>(Val::ProcAcct, "ProcAcct"));
     m_vals.insert(std::pair<Val, std::string>(Val::ProcInfo, "ProcInfo"));
-
+    m_vals.insert(std::pair<Val, std::string>(Val::Wakelock, "wakelock"));
+    m_vals.insert(std::pair<Val, std::string>(Val::CmdHook, "cmdhook"));
     m_args.insert(std::pair<Arg, std::string>(Arg::WithEventSource, "WithEventSource"));
   }
 
