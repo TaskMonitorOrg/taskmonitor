@@ -37,7 +37,8 @@ public:
 
 private:
   std::shared_ptr<Options> m_options = nullptr;
-  struct sockaddr_in m_addr{};
+  struct sockaddr_in m_addr {
+  };
   int m_sockFd = -1;
   bool m_bound = false;
 };

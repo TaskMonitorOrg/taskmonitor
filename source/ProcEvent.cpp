@@ -29,8 +29,8 @@
 namespace tkm::monitor
 {
 
-static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const IDataSource::Request &rq)
-    -> bool;
+static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr,
+                             const IDataSource::Request &rq) -> bool;
 
 ProcEvent::ProcEvent(const std::shared_ptr<Options> &options)
 : Pollable("ProcEvent")
@@ -244,14 +244,15 @@ void ProcEvent::startMonitoring()
   }
 }
 
-static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const IDataSource::Request &rq)
-    -> bool
+static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr,
+                             const IDataSource::Request &rq) -> bool
 {
   tkm::msg::monitor::Data data;
 
   data.set_what(tkm::msg::monitor::Data_What_ProcEvent);
 
-  struct timespec currentTime{};
+  struct timespec currentTime {
+  };
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

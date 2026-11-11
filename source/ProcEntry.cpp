@@ -9,9 +9,9 @@
  *-
  */
 
+#include "ProcEntry.h"
 #include "Application.h"
 #include "Helpers.h"
-#include "ProcEntry.h"
 
 #if __has_include(<filesystem>)
 #include <filesystem>
@@ -325,8 +325,8 @@ auto ProcEntry::countFileDescriptors() -> bool
   auto dirIter = fs::directory_iterator("/proc/" + std::to_string(m_pid) + "/fd");
 
   try {
-    const auto fdCount =
-        static_cast<unsigned int>(std::count_if(begin(dirIter), end(dirIter), [](auto &entry) -> auto {
+    const auto fdCount = static_cast<unsigned int>(
+        std::count_if(begin(dirIter), end(dirIter), [](auto &entry) -> auto {
 #if __has_include(<filesystem>)
           return entry.is_symlink();
 #else

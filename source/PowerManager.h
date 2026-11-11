@@ -19,10 +19,7 @@ namespace tkm::monitor
 class PowerManager : public std::enable_shared_from_this<PowerManager>
 {
 public:
-  enum class State {
-    WakeLockEnable,
-    WakeLockDisable
-  };
+  enum class State { WakeLockEnable, WakeLockDisable };
 
 public:
   explicit PowerManager(const std::shared_ptr<Options> &options);

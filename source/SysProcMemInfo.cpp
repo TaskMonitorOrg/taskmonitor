@@ -25,7 +25,8 @@ SysProcMemInfo::SysProcMemInfo(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcMemInfoQueue", [this](const Request &request) -> bool { return requestHandler(request); });
+      "SysProcMemInfoQueue",
+      [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 auto SysProcMemInfo::pushRequest(Request &request) -> int
@@ -237,7 +238,8 @@ static auto doCollectAndSend(const std::shared_ptr<SysProcMemInfo> &mgr,
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcMemInfo);
 
-  struct timespec currentTime{};
+  struct timespec currentTime {
+  };
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

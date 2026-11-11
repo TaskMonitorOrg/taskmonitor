@@ -9,9 +9,9 @@
  *-
  */
 
+#include "StateManager.h"
 #include "Application.h"
 #include "ICollector.h"
-#include "StateManager.h"
 
 namespace tkm::monitor
 {
@@ -25,8 +25,6 @@ static auto doSuspendLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> boo
 static auto doResumeLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool;
 static auto doUpdateProcessList() -> bool;
 
-
-
 StateManager::StateManager(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
@@ -34,41 +32,43 @@ StateManager::StateManager(const std::shared_ptr<Options> &options)
       std::stoul(m_options->getFor(Options::Key::CollectorInactiveTimeout));
 
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "StateManagerEventQueue", [this](const Request &request) -> bool { return requestHandler(request); });
+      "StateManagerEventQueue",
+      [this](const Request &request) -> bool { return requestHandler(request); });
 
-  m_collectorsTimer = std::make_shared<Timer>("CollectorsStateTimer", [this, collectorTimeout]() -> bool {
-    const auto timeNow = std::chrono::steady_clock::now();
-    using USec = std::chrono::microseconds;
+  m_collectorsTimer =
+      std::make_shared<Timer>("CollectorsStateTimer", [this, collectorTimeout]() -> bool {
+        const auto timeNow = std::chrono::steady_clock::now();
+        using USec = std::chrono::microseconds;
 
-    m_activeCollectorList.foreach ([this, &timeNow,
-                                    collectorTimeout](const std::shared_ptr<ICollector> &entry) -> void {
-      auto durationUs =
-          std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
+        m_activeCollectorList.foreach (
+            [this, &timeNow, collectorTimeout](const std::shared_ptr<ICollector> &entry) -> void {
+              auto durationUs =
+                  std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
 
-      if (static_cast<unsigned long>(durationUs) > collectorTimeout) {
-        const std::map<Defaults::Arg, std::string> reqArgs{
-            std::make_pair<Defaults::Arg, std::string>(
-                Defaults::Arg::WithEventSource,
-                std::string(tkmDefaults.argFor(Defaults::Arg::WithEventSource)))};
+              if (static_cast<unsigned long>(durationUs) > collectorTimeout) {
+                const std::map<Defaults::Arg, std::string> reqArgs{
+                    std::make_pair<Defaults::Arg, std::string>(
+                        Defaults::Arg::WithEventSource,
+                        std::string(tkmDefaults.argFor(Defaults::Arg::WithEventSource)))};
 
-        logWarn() << "Collector " << entry->getName()
-                  << " is inactive. Remove collector connection";
-        StateManager::Request rq = {
-            .action = StateManager::Action::RemoveCollector, .collector = entry, .args = reqArgs};
-        pushRequest(rq);
-      }
-    });
+                logWarn() << "Collector " << entry->getName()
+                          << " is inactive. Remove collector connection";
+                StateManager::Request rq = {.action = StateManager::Action::RemoveCollector,
+                                            .collector = entry,
+                                            .args = reqArgs};
+                pushRequest(rq);
+              }
+            });
 
-    return true;
-  });
+        return true;
+      });
 
   m_collectorsTimer->start(collectorTimeout, true);
 
   // Request to update the wake lock state on startup
-  StateManager::Request rq = {
-            .action = StateManager::Action::UpdateWakeLock, 
-            .collector = nullptr, 
-            .args = std::map<Defaults::Arg, std::string>()};
+  StateManager::Request rq = {.action = StateManager::Action::UpdateWakeLock,
+                              .collector = nullptr,
+                              .args = std::map<Defaults::Arg, std::string>()};
   pushRequest(rq);
 }
 
@@ -162,7 +162,9 @@ static auto doUpdateWakeLock(const std::shared_ptr<StateManager> &mgr) -> bool
           }
         });
 
-    return App()->getPowerManager()->setWakeLock(haveTcpCollector ? PowerManager::State::WakeLockEnable : PowerManager::State::WakeLockDisable);
+    return App()->getPowerManager()->setWakeLock(haveTcpCollector
+                                                     ? PowerManager::State::WakeLockEnable
+                                                     : PowerManager::State::WakeLockDisable);
   }
 #else
   static_cast<void>(mgr);

@@ -204,13 +204,16 @@ auto Options::getFor(Key key) -> std::string const
 #endif
 #ifdef WITH_POWER_MANAGER
   case Key::TCPActiveWakeLock:
-    return getStringOrDefault("powermanager", "TCPActiveWakeLock", Defaults::Default::TCPActiveWakeLock);
+    return getStringOrDefault(
+        "powermanager", "TCPActiveWakeLock", Defaults::Default::TCPActiveWakeLock);
   case Key::WakeLockType:
     return getStringOrDefault("powermanager", "WakeLockType", Defaults::Default::WakeLockType);
   case Key::WakeLockEnableCommand:
-    return getStringOrDefault("powermanager", "WakeLockEnableCommand", Defaults::Default::WakeLockEnableCommand);
+    return getStringOrDefault(
+        "powermanager", "WakeLockEnableCommand", Defaults::Default::WakeLockEnableCommand);
   case Key::WakeLockDisableCommand:
-    return getStringOrDefault("powermanager", "WakeLockDisableCommand", Defaults::Default::WakeLockDisableCommand);
+    return getStringOrDefault(
+        "powermanager", "WakeLockDisableCommand", Defaults::Default::WakeLockDisableCommand);
 #endif
   default:
     logError() << "Unknown option key";

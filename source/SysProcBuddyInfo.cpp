@@ -25,7 +25,8 @@ SysProcBuddyInfo::SysProcBuddyInfo(const std::shared_ptr<Options> &options)
 : m_options(options)
 {
   m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcBuddyInfo", [this](const Request &request) -> bool { return requestHandler(request); });
+      "SysProcBuddyInfo",
+      [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 auto SysProcBuddyInfo::pushRequest(Request &request) -> int
@@ -105,7 +106,8 @@ static auto doUpdateStats(const std::shared_ptr<SysProcBuddyInfo> &mgr) -> bool
       return false;
     }
 
-    auto updateBuddyInfoEntry = [zoneMarker, &tokens](const std::shared_ptr<BuddyInfo> &entry) -> void {
+    auto updateBuddyInfoEntry = [zoneMarker,
+                                 &tokens](const std::shared_ptr<BuddyInfo> &entry) -> void {
       std::string data{};
       for (size_t i = zoneMarker + 2; i < tokens.size(); i++) {
         data += tokens[i] + " ";
@@ -153,7 +155,8 @@ static auto doCollectAndSend(const std::shared_ptr<SysProcBuddyInfo> &mgr,
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcBuddyInfo);
 
-  struct timespec currentTime{};
+  struct timespec currentTime {
+  };
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

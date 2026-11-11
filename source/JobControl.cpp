@@ -20,8 +20,8 @@
 namespace tkm::monitor
 {
 
-static auto doTrigger(const std::shared_ptr<JobControl> &mgr, const JobControl::Request &rq)
-    -> bool;
+static auto doTrigger(const std::shared_ptr<JobControl> &mgr,
+                      const JobControl::Request &rq) -> bool;
 
 JobControl::JobControl(const std::shared_ptr<Options> &options)
 : m_options(options)

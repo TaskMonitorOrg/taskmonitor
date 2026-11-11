@@ -31,7 +31,7 @@ UDPSender::UDPSender(const std::shared_ptr<Options> &options)
 
   try {
     m_multicast = (m_options->getFor(Options::Key::UDPSenderEnableMulticast) ==
-                 tkmDefaults.valFor(Defaults::Val::True));
+                   tkmDefaults.valFor(Defaults::Val::True));
   } catch (const std::exception &e) {
     logWarn() << "Cannot read multicast option: " << e.what();
   }

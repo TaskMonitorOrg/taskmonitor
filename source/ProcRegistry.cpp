@@ -453,7 +453,8 @@ static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
 
     data.set_what(tkm::msg::monitor::Data_What_ProcAcct);
 
-    struct timespec currentTime{};
+    struct timespec currentTime {
+    };
     clock_gettime(CLOCK_REALTIME, &currentTime);
     data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
     clock_gettime(CLOCK_MONOTONIC, &currentTime);
@@ -476,7 +477,8 @@ static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
 
   data.set_what(tkm::msg::monitor::Data_What_ProcInfo);
 
-  struct timespec currentTime{};
+  struct timespec currentTime {
+  };
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);
@@ -500,7 +502,8 @@ static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr
 
   data.set_what(tkm::msg::monitor::Data_What_ContextInfo);
 
-  struct timespec currentTime{};
+  struct timespec currentTime {
+  };
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);
