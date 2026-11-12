@@ -40,8 +40,7 @@ public:
 
 private:
   std::shared_ptr<Options> m_options = nullptr;
-  struct sockaddr_un m_addr {
-  };
+  struct sockaddr_un m_addr{};
   int m_sockFd = -1;
 };
 

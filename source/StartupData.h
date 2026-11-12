@@ -27,8 +27,7 @@ class StartupData : public std::enable_shared_from_this<StartupData>
   public:
     explicit CPUStartupData(const tkm::msg::monitor::SysProcStat &data)
     {
-      struct timespec currentTime {
-      };
+      struct timespec currentTime{};
 
       clock_gettime(CLOCK_REALTIME, &currentTime);
       m_systemTime = currentTime.tv_sec;
@@ -57,8 +56,7 @@ class StartupData : public std::enable_shared_from_this<StartupData>
   public:
     explicit MEMStartupData(const tkm::msg::monitor::SysProcMemInfo &data)
     {
-      struct timespec currentTime {
-      };
+      struct timespec currentTime{};
 
       clock_gettime(CLOCK_REALTIME, &currentTime);
       m_systemTime = currentTime.tv_sec;
@@ -87,8 +85,7 @@ class StartupData : public std::enable_shared_from_this<StartupData>
   public:
     explicit PSIStartupData(const tkm::msg::monitor::SysProcPressure &data)
     {
-      struct timespec currentTime {
-      };
+      struct timespec currentTime{};
 
       clock_gettime(CLOCK_REALTIME, &currentTime);
       m_systemTime = currentTime.tv_sec;

@@ -1,3 +1,14 @@
+/*-
+ * SPDX-License-Identifier: MIT
+ *-
+ * @date      2026
+ * @author    Alin Popa <alin.popa@triboo-tech.ro>
+ * @copyright MIT
+ * @brief     PowerManager Class
+ * @details   Manage and update power management states of the service
+ *-
+ */
+
 #include "PowerManager.h"
 #include "Logger.h"
 

@@ -163,8 +163,7 @@ static auto doCollectAndSend(const std::shared_ptr<SysProcWireless> &mgr,
 
   data.set_what(tkm::msg::monitor::Data_What_SysProcWireless);
 
-  struct timespec currentTime {
-  };
+  struct timespec currentTime{};
   clock_gettime(CLOCK_REALTIME, &currentTime);
   data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
   clock_gettime(CLOCK_MONOTONIC, &currentTime);

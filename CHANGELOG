@@ -1,3 +1,6 @@
+* Thu Nov 12 2026 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.7
+- Add power manager hooks
+
 * Thu Dec 18 2023 Alin Popa <alin.popa@triboo-tech.ro> - 1.6.5
 - Add support for context name resolution using cgroups
 

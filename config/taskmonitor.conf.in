@@ -108,10 +108,10 @@ TCPActiveWakeLock=true
 ; Valid options are:
 ;  wakelock - sysfs wakelock 
 ;  cmdhook - external command hook (see command hooks bellow)
-WakeLockType=wakelock
+WakeLockType=cmdhook
 ; WakeLock external command hooks
-WakeLockEnableCommand="echo enable > /sys/power/wake_lock"
-WakeLockDisableCommand="echo disable > /sys/power/wake_unlock"
+WakeLockEnableCommand="echo enable > /tmp/taskmonitor/wakeLock"
+WakeLockDisableCommand="echo disable > /tmp/taskmonitor/wakeLock"
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; UDSServer options
