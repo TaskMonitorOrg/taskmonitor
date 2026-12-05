@@ -99,10 +99,11 @@ auto ProcEntry::updateProcInfo() -> bool
     status = false;
   }
 
-  setUpdatePending(false);
   if (!status) {
     App()->getProcRegistry()->remProcEntry(m_pid);
   }
+  
+  setUpdatePending(false);
 
   return status;
 }

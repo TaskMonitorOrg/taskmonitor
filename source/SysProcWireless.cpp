@@ -63,7 +63,9 @@ auto SysProcWireless::update() -> bool
 auto SysProcWireless::requestHandler(const Request &request) -> bool
 {
   if (request.action == tkm::strings::UpdateStats) {
-    return doUpdateStats(getShared());
+    const auto &result = doUpdateStats(getShared());
+    setUpdatePending(false);
+    return result;
   }
   if (request.action == tkm::strings::CollectAndSend) {
     return doCollectAndSend(getShared(), request);
