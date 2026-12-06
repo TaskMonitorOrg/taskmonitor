@@ -69,11 +69,6 @@ auto ProcEntry::updateProcInfo() -> bool
 {
   bool status = true;
 
-  if (getUpdatePending()) {
-    return true;
-  }
-  setUpdatePending(true);
-
 #if defined(WITH_LXC) || defined(WITH_CGROUPS_CONTEXT)
   if (m_contextNameResolveCount++ < ContextNameMaxRetry) {
     if (m_info.ctx_name() == "unknown") {
@@ -102,8 +97,6 @@ auto ProcEntry::updateProcInfo() -> bool
   if (!status) {
     App()->getProcRegistry()->remProcEntry(m_pid);
   }
-  
-  setUpdatePending(false);
 
   return status;
 }

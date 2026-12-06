@@ -132,26 +132,14 @@ void SysProcPressure::setEventSource(bool enabled)
 
 auto SysProcPressure::update() -> bool
 {
-  if (getUpdatePending()) {
-    return true;
-  }
-
   IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
-  bool status = pushRequest(request);
-
-  if (status) {
-    setUpdatePending(true);
-  }
-
-  return status;
+  return pushRequest(request);
 }
 
 auto SysProcPressure::requestHandler(const Request &request) -> bool
 {
   if (request.action == tkm::strings::UpdateStats) {
-    const auto &result = doUpdateStats(getShared());
-    setUpdatePending(false);
-    return result;
+    return doUpdateStats(getShared());
   }
   if (request.action == tkm::strings::CollectAndSend) {
     return doCollectAndSend(getShared(), request);

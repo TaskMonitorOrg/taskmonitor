@@ -54,13 +54,8 @@ public:
   virtual auto update() -> bool = 0;
 
 protected:
-  auto getUpdatePending() -> bool { return m_updatePending; }
-  void setUpdatePending(bool state) { m_updatePending = state; }
-
-protected:
-  uint64_t m_updateInterval = 1000000;
-  bool m_updatePending = false;
   UpdateLane m_updateLane = UpdateLane::Fast;
+  uint64_t m_updateInterval = 1000000;
   int m_fd = -1;
 };
 
