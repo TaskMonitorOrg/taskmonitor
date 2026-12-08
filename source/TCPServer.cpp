@@ -5,7 +5,7 @@
  * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     TCPServer Class
- * @details   Server listening to UDP TCPCollector connections
+ * @details   Server listening to TCPCollector connections
  *-
  */
 

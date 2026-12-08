@@ -102,12 +102,6 @@ Application::Application(const std::string &name,
     }
   }
 #endif
-#ifdef WITH_UDP_SENDER
-  if (m_options->getFor(Options::Key::EnableUDPSender) == tkmDefaults.valFor(Defaults::Val::True)) {
-    m_udpSender = std::make_shared<UDPSender>(m_options);
-    m_udpSender->setEventSource();
-  }
-#endif
 #ifdef WITH_PROC_EVENT
   if (m_options->getFor(Options::Key::EnableProcEvent) == tkmDefaults.valFor(Defaults::Val::True)) {
     m_procEvent = std::make_shared<ProcEvent>(m_options);
@@ -250,10 +244,6 @@ void Application::enableUpdateLanes()
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
           entry->update(IDataSource::UpdateLane::Fast);
         }
-        if (entry->getUpdateLane() == IDataSource::UpdateLane::Fast ||
-            entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
-          collectAndSendRequest(*entry, IDataSource::UpdateLane::Fast);
-        }
       });
     }
     return true;
@@ -267,10 +257,6 @@ void Application::enableUpdateLanes()
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
           entry->update(IDataSource::UpdateLane::Pace);
         }
-        if (entry->getUpdateLane() == IDataSource::UpdateLane::Pace ||
-            entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
-          collectAndSendRequest(*entry, IDataSource::UpdateLane::Pace);
-        }
       });
     }
     return true;
@@ -283,10 +269,6 @@ void Application::enableUpdateLanes()
           entry->update();
         } else if (entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
           entry->update(IDataSource::UpdateLane::Slow);
-        }
-        if (entry->getUpdateLane() == IDataSource::UpdateLane::Slow ||
-            entry->getUpdateLane() == IDataSource::UpdateLane::Any) {
-          collectAndSendRequest(*entry, IDataSource::UpdateLane::Slow);
         }
       });
     }
@@ -332,35 +314,6 @@ void Application::startWatchdog()
   }
 #else
   logDebug() << "Watchdog build time disabled";
-#endif
-}
-
-void Application::collectAndSendRequest(IDataSource &dataSource, IDataSource::UpdateLane lane)
-{
-#ifdef WITH_UDP_SENDER
-  IDataSource::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_udpSender};
-
-  switch (lane) {
-  case IDataSource::UpdateLane::Fast:
-    rq.argument = tkm::strings::FastLane;
-    break;
-  case IDataSource::UpdateLane::Pace:
-    rq.argument = tkm::strings::PaceLane;
-    break;
-  case IDataSource::UpdateLane::Slow:
-    rq.argument = tkm::strings::SlowLane;
-    break;
-  case IDataSource::UpdateLane::Any:
-    rq.argument = tkm::strings::AnyLane;
-    break;
-  default:
-    rq.argument = tkm::strings::AnyLane;
-    break;
-  }
-
-  dataSource.pushRequest(rq);
-#else
-  void();
 #endif
 }
 

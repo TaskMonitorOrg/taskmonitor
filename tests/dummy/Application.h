@@ -43,9 +43,6 @@
 #ifdef WITH_UDS_SERVER
 #include "UDSServer.h"
 #endif
-#ifdef WITH_UDP_SENDER
-#include "UDPSender.h"
-#endif
 
 #include "../bswinfra/source/IApplication.h"
 #include "../bswinfra/source/SafeList.h"
@@ -93,9 +90,6 @@ public:
 #endif
 #ifdef WITH_UDS_SERVER
   auto getUDSServer() -> const std::shared_ptr<UDSServer> { return m_udsServer; }
-#endif
-#ifdef WITH_UDP_SENDER
-  auto getUDPSender() -> const std::shared_ptr<UDPSender> { return m_udpSender; }
 #endif
   auto getProcRegistry() -> const std::shared_ptr<ProcRegistry> { return m_procRegistry; }
   auto getStateManager() -> const std::shared_ptr<StateManager> { return m_stateManager; }
@@ -152,9 +146,6 @@ public:
 #endif
 #ifdef WITH_UDS_SERVER
   std::shared_ptr<UDSServer> m_udsServer = nullptr;
-#endif
-#ifdef WITH_UDP_SENDER
-  std::shared_ptr<UDPSender> m_udpSender = nullptr;
 #endif
   std::shared_ptr<StateManager> m_stateManager = nullptr;
 #ifdef WITH_PROC_ACCT

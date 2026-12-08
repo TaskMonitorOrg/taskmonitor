@@ -21,7 +21,7 @@ namespace tkm::monitor
 class ICollector : public bswi::event::Pollable
 {
 public:
-  enum class Type { TCP, UDS, UDP };
+  enum class Type { TCP, UDS };
 
   explicit ICollector(const std::string &name, ICollector::Type type)
   : Pollable(name)

@@ -35,10 +35,8 @@ UpdateOnProcEvent=true
 EnableProcAcct=true
 ; Enable TCP server module
 EnableTCPServer=true
-; Enable UDP server module
+; Enable UDS server module
 EnableUDSServer=false
-; Enable UDP server module
-EnableUDPSender=true
 ; Cache startup data in profiling mode if built with WITH_STARTUP_DATA
 ; If WITH_STARTUP_DATA is disabled at build time this option has no effect
 EnableStartupData=false
@@ -121,17 +119,6 @@ WakeLockDisableCommand="echo disable > /tmp/taskmonitor/wakeLock"
 SocketPath=/run/taskmonitor/taskmonitor.sock
 ; Disconnect client collector if inactive (see CollectorInactiveTimeout)
 MonitorCollectorInactivity=false
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; UDPSender options
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-[udpsender]
-; Set network address UDPSender should send data to
-ServerAddress=localhost
-; Set UDPSender port to listen for connections. Default 4457
-ServerPort=4457
-; Enable multicast data sending
-EnableMulticast=true
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; JobControl groups
