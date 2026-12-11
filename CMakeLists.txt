@@ -32,7 +32,6 @@ option(WITH_GCC_HARDEN_FLAGS "Build with GCC harden compile flags" N)
 option(WITH_JOB_CONTROL "Build with processes job suspend/resume control" N)
 option(WITH_TCP_SERVER "Build with TCP server for session connection" Y)
 option(WITH_UDS_SERVER "Build with UDS server for local session connection" Y)
-option(WITH_UDP_SENDER "Build with UDP server for datagram data sending" N)
 
 # static library paths
 set(LIBTKM_STATIC_PATH "/usr/lib/libtkm.a" CACHE STRING "The libtaskmonitor static library path")
@@ -88,10 +87,6 @@ endif()
 
 if(WITH_UDS_SERVER)
     add_compile_options("-DWITH_UDS_SERVER")
-endif()
-
-if(WITH_UDP_SENDER)
-    add_compile_options("-DWITH_UDP_SENDER")
 endif()
 
 # Build time configuration setup
@@ -257,10 +252,6 @@ if(WITH_UDS_SERVER)
     LIST(APPEND BINARY_SRC source/UDSCollector.cpp)
 endif()
 
-if(WITH_UDP_SENDER)
-    LIST(APPEND BINARY_SRC source/UDPSender.cpp)
-endif()
-
 if(WITH_POWER_MANAGER)
     LIST(APPEND BINARY_SRC source/PowerManager.cpp)
 endif()
@@ -385,7 +376,6 @@ if(WITH_STATIC_LIBS)
 endif()
 message (STATUS "WITH_TCP_SERVER: "         ${WITH_TCP_SERVER})
 message (STATUS "WITH_UDS_SERVER: "         ${WITH_UDS_SERVER})
-message (STATUS "WITH_UDP_SENDER: "         ${WITH_UDP_SENDER})
 message (STATUS "WITH_LXC: "                ${WITH_LXC})
 message (STATUS "WITH_CGROUPS_CONTEXT: "    ${WITH_CGROUPS_CONTEXT})
 message (STATUS "WITH_SYSTEMD: "            ${WITH_SYSTEMD})

@@ -128,10 +128,6 @@ auto Options::getFor(Key key) -> std::string const
   case Key::EnableUDSServer:
     return getStringOrDefault("monitor", "EnableUDSServer", Defaults::Default::EnableUDSServer);
 #endif
-#ifdef WITH_UDP_SENDER
-  case Key::EnableUDPSender:
-    return getStringOrDefault("monitor", "EnableUDPSender", Defaults::Default::EnableUDPSender);
-#endif
 #ifdef WITH_STARTUP_DATA
   case Key::EnableStartupData:
     return getStringOrDefault("monitor", "EnableStartupData", Defaults::Default::EnableStartupData);
@@ -192,15 +188,6 @@ auto Options::getFor(Key key) -> std::string const
     return getStringOrDefault("udsserver",
                               "MonitorCollectorInactivity",
                               Defaults::Default::UDSMonitorCollectorInactivity);
-#endif
-#ifdef WITH_UDP_SENDER
-  case Key::UDPSenderAddress:
-    return getStringOrDefault("udpsender", "ServerAddress", Defaults::Default::UDPSenderAddress);
-  case Key::UDPSenderPort:
-    return getStringOrDefault("udpsender", "ServerPort", Defaults::Default::UDPSenderPort);
-  case Key::UDPSenderEnableMulticast:
-    return getStringOrDefault(
-        "udpsender", "EnableMulticast", Defaults::Default::UDPSenderEnableMulticast);
 #endif
 #ifdef WITH_POWER_MANAGER
   case Key::TCPActiveWakeLock:
