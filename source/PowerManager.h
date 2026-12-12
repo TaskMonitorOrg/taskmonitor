@@ -11,12 +11,14 @@
 
 #pragma once
 
+#include <memory>
+
 #include "Options.h"
 
 namespace tkm::monitor
 {
 
-class PowerManager : public std::enable_shared_from_this<PowerManager>
+class PowerManager
 {
 public:
   enum class State { WakeLockEnable, WakeLockDisable };
@@ -27,14 +29,12 @@ public:
   auto operator=(PowerManager const &) -> PowerManager & = delete;
   PowerManager(PowerManager &&) = delete;
   auto operator=(PowerManager &&) -> PowerManager & = delete;
-  virtual ~PowerManager() = default;
+  ~PowerManager() = default;
 
 public:
-  auto getShared() -> std::shared_ptr<PowerManager> { return shared_from_this(); }
   auto setWakeLock(State state) -> bool;
 
 private:
-  const std::string m_wakeLockName{"taskmonitor"};
   std::shared_ptr<Options> m_options = nullptr;
 };
 

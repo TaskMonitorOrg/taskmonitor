@@ -12,6 +12,8 @@
 #pragma once
 
 #include "Options.h"
+#include <atomic>
+#include <mutex>
 #include <string>
 #include <taskmonitor/taskmonitor.h>
 
@@ -42,7 +44,13 @@ public:
   }
 
   auto getShared() -> std::shared_ptr<Client> { return shared_from_this(); }
-  auto getLastEnvelope() -> const tkm::msg::Envelope & { return m_envelope; }
+  // The envelopes are received on the event loop thread
+  auto getLastEnvelope() -> tkm::msg::Envelope
+  {
+    std::scoped_lock lk(m_mutex);
+    return m_envelope;
+  }
+  auto getEnvelopeCount() -> size_t { return m_envelopeCount; }
   void setEventSource(bool enabled = true);
   auto getFD(void) -> int { return m_fd; }
 
@@ -53,7 +61,9 @@ public:
 private:
   std::unique_ptr<tkm::EnvelopeReader> m_reader = nullptr;
   std::unique_ptr<tkm::EnvelopeWriter> m_writer = nullptr;
+  std::mutex m_mutex;
   tkm::msg::Envelope m_envelope{};
+  std::atomic<size_t> m_envelopeCount = 0;
 };
 
 } // namespace tkm::monitor

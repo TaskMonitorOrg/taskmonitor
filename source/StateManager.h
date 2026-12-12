@@ -11,64 +11,59 @@
 
 #pragma once
 
-#include <string>
+#include <memory>
+#include <optional>
+#include <vector>
 
-#include "AsyncQueue.h"
 #include "ICollector.h"
 #include "Options.h"
-
-#include "SafeList.h"
+#include "QueueModule.h"
 #include "Timer.h"
 
 namespace tkm::monitor
 {
 
-class StateManager : public std::enable_shared_from_this<StateManager>
+enum class StateAction {
+  MonitorCollector,
+  RemoveCollector,
+  UpdateWakeLock,
+  SuspendLaneUpdate,
+  ResumeLaneUpdate
+};
+
+struct StateRequest {
+  StateAction action;
+  std::shared_ptr<ICollector> collector;
+};
+
+class PowerManager;
+
+class StateManager final : public QueueModule<StateRequest>
 {
 public:
-  enum class Action {
-    MonitorCollector,
-    RemoveCollector,
-    UpdateWakeLock,
-    UpdateProcessList,
-    SuspendLaneUpdate,
-    ResumeLaneUpdate
-  };
+  using Action = StateAction;
+  using Request = StateRequest;
 
-  using Request = struct Request {
-    Action action;
-    std::shared_ptr<ICollector> collector;
-    std::map<Defaults::Arg, std::string> args;
-  };
+  explicit StateManager(const std::shared_ptr<Options> &options,
+                        const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                        const std::shared_ptr<PowerManager> &powerManager = nullptr);
+  ~StateManager() final;
 
 public:
-  explicit StateManager(const std::shared_ptr<Options> &options);
-  StateManager(StateManager const &) = delete;
-  auto operator=(StateManager const &) -> StateManager & = delete;
-  StateManager(StateManager &&) = delete;
-  auto operator=(StateManager &&) -> StateManager & = delete;
-  virtual ~StateManager() = default;
-
-public:
-  auto getShared() -> std::shared_ptr<StateManager> { return shared_from_this(); }
-  void setEventSource(bool enabled = true);
-
-  auto getActiveCollectorList() -> bswi::util::SafeList<std::shared_ptr<ICollector>> &
-  {
-    return m_activeCollectorList;
-  }
+  void setEventSource(bool enabled = true) final;
   auto getLaneUpdateSuspended() -> bool { return m_laneUpdateSuspended; }
-  void setLaneUpdateSuspended(const bool state) { m_laneUpdateSuspended = state; }
-  auto pushRequest(StateManager::Request &request) -> int;
 
 private:
-  auto requestHandler(const Request &request) -> bool;
+  auto requestHandler(const Request &request) -> bool final;
+  void removeInactiveCollectors();
+  auto updateWakeLock() -> bool;
 
 private:
-  bswi::util::SafeList<std::shared_ptr<ICollector>> m_activeCollectorList{"ActiveCollectorList"};
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
+  std::shared_ptr<PowerManager> m_powerManager = nullptr;
   std::shared_ptr<bswi::event::Timer> m_collectorsTimer = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
+  std::vector<std::shared_ptr<ICollector>> m_activeCollectors;
+  std::optional<bool> m_wakeLockState;
+  uint64_t m_collectorTimeout;
   bool m_laneUpdateSuspended = false;
 };
 

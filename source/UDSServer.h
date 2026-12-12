@@ -11,37 +11,22 @@
 
 #pragma once
 
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <sys/un.h>
-
-#include "Options.h"
-#include "Pollable.h"
-
-using namespace bswi::event;
+#include "SocketServer.h"
 
 namespace tkm::monitor
 {
 
-class UDSServer : public bswi::event::Pollable, public std::enable_shared_from_this<UDSServer>
+class UDSServer final : public SocketServer
 {
 public:
-  explicit UDSServer(const std::shared_ptr<Options> &options);
-  UDSServer(UDSServer const &) = delete;
-  auto operator=(UDSServer const &) -> UDSServer & = delete;
-  UDSServer(UDSServer &&) = delete;
-  auto operator=(UDSServer &&) -> UDSServer & = delete;
-  ~UDSServer() override;
-
-  auto getShared() -> std::shared_ptr<UDSServer> { return shared_from_this(); }
-  void setEventSource(bool enabled = true);
-  void start();
-  void stop();
+  explicit UDSServer(const std::shared_ptr<Options> &options,
+                     const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                     const std::shared_ptr<StateManager> &stateManager,
+                     const std::shared_ptr<DataSourceRegistry> &dataSources);
 
 private:
-  std::shared_ptr<Options> m_options = nullptr;
-  struct sockaddr_un m_addr{};
-  int m_sockFd = -1;
+  auto createSocket() -> int final;
+  auto monitorCollectors() -> bool final;
 };
 
 } // namespace tkm::monitor

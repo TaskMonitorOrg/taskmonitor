@@ -10,196 +10,92 @@
  */
 
 #include "SysProcStat.h"
-#include "Application.h"
-
-#include "Helpers.h"
-
-#include <cstring>
-#include <string>
+#ifdef WITH_STARTUP_DATA
+#include "StartupData.h"
+#endif
 
 namespace tkm::monitor
 {
 
-static auto doUpdateStats(const std::shared_ptr<SysProcStat> &mgr) -> bool;
-static auto doCollectAndSend(const std::shared_ptr<SysProcStat> &mgr,
-                             const IDataSource::Request &request) -> bool;
-
-void CPUStat::updateStats(const CPUStatData &data)
+void CPUStat::updateStats(const CPUTimes &times)
 {
-  if (m_last.getTotalTime() == 0) {
-    m_last.copyFrom(data);
-  } else {
-    auto diffData = data.getDiff(m_last);
-    auto usr = static_cast<uint32_t>(diffData.getPercent(CPUStatData::DataField::UserTime));
-    auto sys = static_cast<uint32_t>(diffData.getPercent(CPUStatData::DataField::SystemTime));
-    auto iow = static_cast<uint32_t>(diffData.getPercent(CPUStatData::DataField::IOWaitTime));
-    // During resume the computed time can be invalid depending when we sleep, if not valid
-    // we clear m_last and copy only on the first valid data in the next updates
-    if ((usr + sys + iow) <= 100) {
-      m_last.copyFrom(data);
-      m_data.set_usr(usr);
-      m_data.set_sys(sys);
-      m_data.set_iow(iow);
-      m_data.set_all(usr + sys + iow);
-    } else {
-      m_last.clear();
-    }
-  }
-}
+  std::array<uint64_t, CPUTimes::Field::Count> diff{};
+  uint64_t total = 0;
 
-SysProcStat::SysProcStat(const std::shared_ptr<Options> &options)
-: m_options(options)
-{
-  m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcStat", [this](const Request &request) { return requestHandler(request); });
-}
-
-auto SysProcStat::pushRequest(Request &request) -> int
-{
-  return m_queue->push(request);
-}
-
-void SysProcStat::setEventSource(bool enabled)
-{
-  if (enabled) {
-    App()->addEventSource(m_queue);
-  } else {
-    App()->remEventSource(m_queue);
-  }
-}
-
-auto SysProcStat::update() -> bool
-{
-  IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
-  return pushRequest(request);
-}
-
-auto SysProcStat::getCPUStat(const std::string &name) -> const std::shared_ptr<CPUStat>
-{
-  std::shared_ptr<CPUStat> cpuStat = nullptr;
-
-  m_cpus.foreach ([&name, &cpuStat](const std::shared_ptr<CPUStat> &entry) {
-    if (entry->getName() == name) {
-      cpuStat = entry;
-    }
-  });
-
-  return cpuStat;
-}
-
-auto SysProcStat::requestHandler(const Request &request) -> bool
-{
-  if (request.action == tkm::strings::UpdateStats) {
-    return doUpdateStats(getShared());
-  }
-  if (request.action == tkm::strings::CollectAndSend) {
-    return doCollectAndSend(getShared(), request);
-  }
-
-  logError() << "SysProcStat: Unknown action request " << request.action;
-
-  return false;
-}
-
-static auto doUpdateStats(const std::shared_ptr<SysProcStat> &mgr) -> bool
-{
-  std::ifstream statStream{"/proc/stat"};
-
-  if (!statStream.is_open()) {
-    throw std::runtime_error("Fail to open /proc/stat file");
-  }
-
-  std::string line;
-  while (std::getline(statStream, line)) {
-    // cpu lines are at the start
-    if (line.find("cpu") == std::string::npos) {
-      break;
-    }
-
-    char name[64] = {0};
-    CPUStatData data{};
-    auto cnt = ::sscanf(line.c_str(),
-                        "%s   %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu",
-                        name,
-                        &data.userTime,
-                        &data.niceTime,
-                        &data.systemTime,
-                        &data.idleTime,
-                        &data.ioWaitTime,
-                        &data.irqTime,
-                        &data.softIRQTime,
-                        &data.stealTime,
-                        &data.guestTime,
-                        &data.guestNiceTime);
-
-    if (cnt < 11) {
-      logError() << "Proc stat file parse error";
-      return false;
-    }
-
-    auto found = false;
-    mgr->getCPUStatList().foreach ([&data, &name, &found](const std::shared_ptr<CPUStat> &entry) {
-      if (entry->getName() == name) {
-        entry->updateStats(data);
-        found = true;
+  if (m_initialized) {
+    for (size_t i = 0; i < diff.size(); i++) {
+      // The counters can go backwards (iowait, CPU hotplug or resume from suspend)
+      if (times.ticks[i] > m_last.ticks[i]) {
+        diff[i] = times.ticks[i] - m_last.ticks[i];
+        total += diff[i];
       }
-    });
-
-    if (!found) {
-      std::shared_ptr<CPUStat> entry = std::make_shared<CPUStat>(name);
-      entry->updateStats(data);
-
-      logDebug() << "Adding new cpu core '" << entry->getName() << "' for statistics";
-      mgr->getCPUStatList().append(entry);
-      mgr->getCPUStatList().commit();
     }
   }
+
+  m_last = times;
+  m_initialized = true;
+
+  if (total == 0) {
+    return;
+  }
+
+  const auto percent = [&diff, total](CPUTimes::Field field) {
+    return static_cast<uint32_t>(diff[field] * 100 / total);
+  };
+  m_data.set_usr(percent(CPUTimes::Field::User));
+  m_data.set_sys(percent(CPUTimes::Field::System));
+  m_data.set_iow(percent(CPUTimes::Field::IOWait));
+  m_data.set_all(m_data.usr() + m_data.sys() + m_data.iow());
+}
+
+SysProcStat::SysProcStat(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                         const std::shared_ptr<StartupData> &startupData)
+: MessageSource("SysProcStat",
+                eventLoop,
+                UpdateLane::Fast,
+                tkm::msg::collector::Request_Type_GetSysProcStat,
+                tkm::msg::monitor::SessionInfo_DataSource_SysProcStat,
+                tkm::msg::monitor::Data_What_SysProcStat)
+, m_startupData(startupData)
+{
+}
+
+auto SysProcStat::updateStats() -> bool
+{
+  auto content = m_file.read();
+  tkm::msg::monitor::SysProcStat stat;
+
+  // The cpu lines are at the start of the file
+  while (content.rfind("cpu", 0) == 0) {
+    auto line = nextLine(content);
+    const auto name = nextToken(line);
+
+    // The guest time is already included by kernel in user and nice time
+    CPUTimes times;
+    for (auto &ticks : times.ticks) {
+      ticks = nextNumber<uint64_t>(line);
+    }
+
+    auto it = m_cpus.find(name);
+    if (it == m_cpus.end()) {
+      it = m_cpus.emplace(name, CPUStat()).first;
+      it->second.getData().set_name(it->first);
+    }
+    it->second.updateStats(times);
+
+    if (name == "cpu") {
+      stat.mutable_cpu()->CopyFrom(it->second.getData());
+    } else {
+      stat.add_core()->CopyFrom(it->second.getData());
+    }
+  }
+  m_data.Swap(&stat); // the offline cores are not reported
 
 #ifdef WITH_STARTUP_DATA
-  if (App()->getStartupData() != nullptr) {
-    if (!App()->getStartupData()->expired()) {
-      tkm::msg::monitor::SysProcStat statData;
-
-      mgr->getCPUStatList().foreach ([&statData](const std::shared_ptr<CPUStat> &entry) {
-        if (entry->getType() == CPUStat::StatType::Cpu) {
-          statData.mutable_cpu()->CopyFrom(entry->getData());
-        } else {
-          statData.add_core()->CopyFrom(entry->getData());
-        }
-      });
-
-      App()->getStartupData()->addCpuData(statData);
-    }
+  if (m_startupData != nullptr) {
+    m_startupData->addCpuData(m_data);
   }
 #endif
-
-  return true;
-}
-
-static auto doCollectAndSend(const std::shared_ptr<SysProcStat> &mgr,
-                             const IDataSource::Request &request) -> bool
-{
-  tkm::msg::monitor::SysProcStat statEvent;
-  tkm::msg::monitor::Data data;
-
-  data.set_what(tkm::msg::monitor::Data_What_SysProcStat);
-
-  struct timespec currentTime{};
-  clock_gettime(CLOCK_REALTIME, &currentTime);
-  data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-  clock_gettime(CLOCK_MONOTONIC, &currentTime);
-  data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-
-  mgr->getCPUStatList().foreach ([&statEvent](const std::shared_ptr<CPUStat> &entry) {
-    if (entry->getType() == CPUStat::StatType::Cpu) {
-      statEvent.mutable_cpu()->CopyFrom(entry->getData());
-    } else {
-      statEvent.add_core()->CopyFrom(entry->getData());
-    }
-  });
-
-  data.mutable_payload()->PackFrom(statEvent);
-  request.collector->sendData(data);
 
   return true;
 }

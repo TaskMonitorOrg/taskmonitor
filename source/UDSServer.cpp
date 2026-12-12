@@ -9,7 +9,8 @@
  *-
  */
 
-#include <sys/stat.h>
+#include <cerrno>
+#include <cstring>
 #if __has_include(<filesystem>)
 #include <filesystem>
 namespace fs = std::filesystem;
@@ -17,97 +18,42 @@ namespace fs = std::filesystem;
 #include <experimental/filesystem>
 namespace fs = std::experimental::filesystem;
 #endif
-#include <arpa/inet.h>
-#include <netinet/in.h>
+#include <stdexcept>
 #include <sys/socket.h>
-#include <taskmonitor/taskmonitor.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <unistd.h>
 
-#include "Application.h"
-#include "UDSCollector.h"
+#include "Logger.h"
 #include "UDSServer.h"
 
 namespace tkm::monitor
 {
 
-UDSServer::UDSServer(const std::shared_ptr<Options> &options)
-: Pollable("UDSServer")
-, m_options(options)
+UDSServer::UDSServer(const std::shared_ptr<Options> &options,
+                     const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                     const std::shared_ptr<StateManager> &stateManager,
+                     const std::shared_ptr<DataSourceRegistry> &dataSources)
+: SocketServer("UDSServer", ICollector::Type::UDS, options, eventLoop, stateManager, dataSources)
 {
-  if ((m_sockFd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0)) < 0) {
-    throw std::runtime_error("Fail to create UDSServer socket");
+}
+
+auto UDSServer::monitorCollectors() -> bool
+{
+  return m_options->getFor(Options::Key::UDSMonitorCollectorInactivity) ==
+         tkmDefaults.valFor(Defaults::Val::True);
+}
+
+auto UDSServer::createSocket() -> int
+{
+  const fs::path sockPath(m_options->getFor(Options::Key::UDSServerSocketPath));
+  struct sockaddr_un addr{};
+
+  if (sockPath.string().size() >= sizeof(addr.sun_path)) {
+    throw std::runtime_error("UDSServer socket path too long: " + sockPath.string());
   }
-
-  lateSetup(
-      [this, options]() -> bool {
-        int clientFd = accept(m_sockFd, (struct sockaddr *) nullptr, nullptr);
-
-        if (clientFd < 0) {
-          if (errno == EWOULDBLOCK || (EWOULDBLOCK != EAGAIN && errno == EAGAIN)) {
-            return true;
-          }
-          logWarn() << "Fail to accept on UDSServer socket";
-          return false;
-        }
-
-        // The client has 3 seconds to send the descriptor or will be
-        // disconnected
-        struct timeval tv{};
-        tv.tv_sec = 3;
-        tv.tv_usec = 0;
-        setsockopt(clientFd, SOL_SOCKET, SO_RCVTIMEO, (const char *) &tv, sizeof(tv));
-
-        tkm::msg::collector::Descriptor descriptor{};
-
-        if (!readCollectorDescriptor(clientFd, descriptor)) {
-          logWarn() << "UDS collector" << clientFd << " read descriptor failed";
-          close(clientFd);
-          return true; // this is a client issue, process next client
-        }
-
-        logInfo() << "New UDSCollector with FD: " << clientFd << " ID: " << descriptor.id();
-        std::shared_ptr<UDSCollector> collector = std::make_shared<UDSCollector>(clientFd);
-        collector->getDescriptor().CopyFrom(descriptor);
-        collector->setEventSource();
-
-        // Request StateManager to monitor collector for inactivity
-        if (options->getFor(Options::Key::UDSMonitorCollectorInactivity) ==
-            tkmDefaults.valFor(Defaults::Val::True)) {
-          StateManager::Request monitorRequest = {.action = StateManager::Action::MonitorCollector,
-                                                  .collector = collector,
-                                                  .args = std::map<Defaults::Arg, std::string>()};
-          App()->getStateManager()->pushRequest(monitorRequest);
-        }
-
-        return true;
-      },
-      m_sockFd,
-      bswi::event::IPollable::Events::Level,
-      bswi::event::IEventSource::Priority::Normal);
-
-  // We are ready for events only after start
-  setPrepare([]() -> bool { return false; });
-}
-
-void UDSServer::setEventSource(bool enabled)
-{
-  if (enabled) {
-    App()->addEventSource(getShared());
-  } else {
-    App()->remEventSource(getShared());
-  }
-}
-
-UDSServer::~UDSServer()
-{
-  static_cast<void>(stop());
-}
-
-void UDSServer::start()
-{
-  fs::path sockPath(m_options->getFor(Options::Key::UDSServerSocketPath));
-
-  m_addr.sun_family = AF_UNIX;
-  strncpy(m_addr.sun_path, sockPath.c_str(), sizeof(m_addr.sun_path) - 1);
+  addr.sun_family = AF_UNIX;
+  memcpy(addr.sun_path, sockPath.c_str(), sockPath.string().size());
 
   if (fs::exists(sockPath)) {
     logWarn() << "Runtime directory not clean, removing " << sockPath.string();
@@ -116,32 +62,23 @@ void UDSServer::start()
     }
   }
 
-  if (::bind(m_sockFd, (struct sockaddr *) &m_addr, sizeof(struct sockaddr_un)) != -1) {
-
-    // Allow non root processes to connect
-    ::chmod(sockPath.c_str(), 0666);
-
-    // We are ready for events only after start
-    setPrepare([]() { return true; });
-    if (listen(m_sockFd, 10) == -1) {
-      logError() << "UDSServer listening failed on " << sockPath.string()
-                 << ". Error: " << strerror(errno);
-      throw std::runtime_error("UDSServer server listen failed");
-    }
-    logInfo() << "UDSServer listening on " << sockPath.string();
-  } else {
-    logError() << "UDSServer bind failed on " << sockPath.string()
-               << ". Error: " << strerror(errno);
-    throw std::runtime_error("UDSServer server bind failed");
+  const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+  if (fd < 0) {
+    throw std::runtime_error("Fail to create UDSServer socket");
   }
-}
 
-void UDSServer::stop()
-{
-  if (m_sockFd > 0) {
-    ::close(m_sockFd);
-    m_sockFd = -1;
+  if (::bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) == -1) {
+    const std::string reason = ::strerror(errno);
+    ::close(fd);
+    throw std::runtime_error("UDSServer bind failed on " + sockPath.string() +
+                             ". Error: " + reason);
   }
+
+  // Allow non root processes to connect
+  ::chmod(sockPath.c_str(), 0666);
+  logInfo() << "UDSServer listening on " << sockPath.string();
+
+  return fd;
 }
 
 } // namespace tkm::monitor

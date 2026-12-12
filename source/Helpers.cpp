@@ -11,18 +11,42 @@
 
 #include "Helpers.h"
 #include "Logger.h"
+#include "ProcFile.h"
 
 #include <taskmonitor/Helpers.h>
 #include <taskmonitor/taskmonitor.h>
 #ifdef WITH_LXC
 #include <lxc/lxccontainer.h>
 #endif
-#include <fstream>
 
 namespace tkm
 {
 
 static uint64_t pidOneCtxId = 0;
+
+auto getContainerNameFromCgroup(std::string_view groupPath, std::string_view line) -> std::string
+{
+  // Line format: hierarchy-ID:controller-list:cgroup-path
+  for (int i = 0; i < 2; i++) {
+    const auto pos = line.find(':');
+    if (pos == std::string_view::npos) {
+      return "unknown";
+    }
+    line.remove_prefix(pos + 1);
+  }
+
+  // The name starts after the group path. The path can end with '/' or with a part of the name.
+  if (line.substr(0, groupPath.size()) != groupPath) {
+    return "unknown";
+  }
+  line.remove_prefix(groupPath.size());
+  if (!line.empty() && (line.front() == '/')) {
+    line.remove_prefix(1);
+  }
+
+  const auto name = line.substr(0, line.find('/'));
+  return name.empty() ? "unknown" : std::string(name);
+}
 
 #ifdef WITH_LXC
 static auto getContainerNameForContext(const std::string &contPath, uint64_t ctxId) -> std::string
@@ -62,46 +86,16 @@ static auto getContainerNameForContext(const std::string &contPath, uint64_t ctx
 #endif
 
 #ifdef WITH_CGROUPS_CONTEXT
-static auto getContainerNameForProcess(const std::string &groupPath, uint64_t pId) -> std::string
+static auto getContainerNameForProcess(std::string_view groupPath, uint64_t pId) -> std::string
 {
-  std::ifstream cgroupStream{"/proc/" + std::to_string(pId) + "/cgroup"};
-  std::string contName{"unknown"};
-
-  if (!cgroupStream.is_open()) {
-    throw std::runtime_error("Fail to open /proc/" + std::to_string(pId) + "/cgroup file");
+  std::string buffer;
+  auto content = monitor::readFile("/proc/" + std::to_string(pId) + "/cgroup", buffer);
+  if (!content.has_value()) {
+    logDebug() << "Cannot read cgroup file for PID " << pId; // process terminated
+    return "unknown";
   }
 
-  std::string line; // only need the first line
-  if (!std::getline(cgroupStream, line)) {
-    throw std::runtime_error("Fail to read /proc/" + std::to_string(pId) + "/cgroup file");
-  }
-
-  std::vector<std::string> tokens;
-  std::stringstream ss(line);
-  std::string buf;
-  while (std::getline(ss, buf, ':')) {
-    tokens.push_back(buf);
-  }
-
-  if (tokens.size() != 3) {
-    throw std::runtime_error("Parse fail for /proc/" + std::to_string(pId) + "/cgroup file");
-  }
-
-  const auto cgPath = tokens[2];
-  const auto pos = cgPath.rfind(groupPath, 0);
-  if (pos != std::string::npos) {
-    contName = cgPath.substr(groupPath.size());
-    if (contName.find('/') != std::string::npos) {
-      std::stringstream sss(contName);
-      tokens.clear();
-      while (std::getline(sss, buf, '/')) {
-        tokens.push_back(buf);
-      }
-      contName = tokens[0]; // should have at least the first token
-    }
-  }
-
-  return contName;
+  return getContainerNameFromCgroup(groupPath, monitor::nextLine(*content));
 }
 #endif
 
@@ -130,15 +124,7 @@ auto getGRPContextName(const std::string &groupPath, uint64_t ctxId, uint64_t pI
     return {"root"};
   }
 #ifdef WITH_CGROUPS_CONTEXT
-  auto name = std::string("unknown");
-
-  try {
-    name = getContainerNameForProcess(groupPath, pId);
-  } catch (std::exception &e) {
-    logError() << "Fail resolve context name for PID " << pId << ". Exception: " << e.what();
-  }
-
-  return name;
+  return getContainerNameForProcess(groupPath, pId);
 #else
   static_cast<void>(groupPath); // UNUSED
   static_cast<void>(pId);       // UNUSED

@@ -10,51 +10,63 @@
  */
 
 #include <csignal>
+#include <sstream>
 #include <string>
+#include <vector>
 
-#include "Application.h"
 #include "JobControl.h"
 #include "Logger.h"
-#include "ProcEntry.h"
+#include "Timer.h"
 
 namespace tkm::monitor
 {
 
-static auto doTrigger(const std::shared_ptr<JobControl> &mgr, const JobControl::Request &rq)
-    -> bool;
+static const std::string InterfaceName{"org.tkm.taskmonitor.jobcontrol"};
 
-JobControl::JobControl(const std::shared_ptr<Options> &options)
-: m_options(options)
+// Add the process names from a space separated list
+static void addNames(const std::string &entries, std::set<std::string> &names)
 {
-  m_queue = std::make_shared<AsyncQueue<Request>>(
-      "JobControlEventQueue", [this](const Request &request) { return requestHandler(request); });
-}
+  std::stringstream stream(entries);
+  std::string name;
 
-auto JobControl::pushRequest(Request &request) -> int
-{
-  return m_queue->push(request);
-}
-
-void JobControl::setEventSource(bool enabled)
-{
-  if (enabled) {
-    App()->addEventSource(m_queue);
-  } else {
-    App()->remEventSource(m_queue);
+  while (stream >> name) {
+    names.insert(name);
   }
 }
 
-auto JobControl::requestHandler(const JobControl::Request &request) -> bool
+JobControl::JobControl(const std::shared_ptr<Options> &options,
+                       const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                       const std::shared_ptr<ProcRegistry> &procRegistry)
+: QueueModule("JobControl", eventLoop)
+, m_options(options)
+, m_procRegistry(procRegistry)
+{
+}
+
+auto JobControl::requestHandler(const Request &request) -> bool
 {
   switch (request.action) {
-  case JobControl::Action::Connect:
+  case Action::Connect:
     return resetConnection();
-  case JobControl::Action::Cleanup:
+  case Action::Cleanup:
     return triggerCleanup();
-  case JobControl::Action::RegisterSignal:
+  case Action::RegisterSignal:
     return registerForGroupSignal();
-  case JobControl::Action::Trigger:
-    return doTrigger(getShared(), request);
+  case Action::Trigger: {
+    bool status = false;
+    try {
+      status = triggerGroup(request.arg);
+    } catch (...) {
+      m_inProgress = false;
+      throw;
+    }
+    if (!status) {
+      m_inProgress = false;
+    } else if (m_sdbusObject != nullptr) {
+      m_sdbusObject->emitSignal("triggered").onInterface(InterfaceName).withArguments(request.arg);
+    }
+    return status;
+  }
   default:
     break;
   }
@@ -63,136 +75,105 @@ auto JobControl::requestHandler(const JobControl::Request &request) -> bool
   return false;
 }
 
+auto JobControl::requestTrigger(const std::string &groupName) -> bool
+{
+  if (m_inProgress.exchange(true)) {
+    logWarn() << "Trigger jobcontrol for group: " << groupName << " while in progress";
+    return false;
+  }
+  pushRequest({.action = Action::Trigger, .arg = groupName});
+  return true;
+}
+
 auto JobControl::resetConnection() -> bool
 {
   // Reset any existing connection
-  m_sdbusConnection.reset();
   m_sdbusObject.reset();
+  m_sdbusConnection.reset();
 
-  sdbus::ServiceName serviceName{"org.tkm.taskmonitor"};
   m_sdbusConnection = sdbus::createSessionBusConnection();
-  m_sdbusConnection->requestName(serviceName);
+  m_sdbusConnection->requestName(sdbus::ServiceName{"org.tkm.taskmonitor"});
 
-  sdbus::ObjectPath objectPath{"/org/tkm/taskmonitor/jobcontrol"};
-  m_sdbusObject = sdbus::createObject(*m_sdbusConnection, std::move(objectPath));
-
-  auto triggerGroup = [this](const std::string &groupName) {
-    if (getInProgress()) {
-      logWarn() << "Trigger jobcontrol for group: " << groupName << " while in progress";
-      return false;
-    }
-    setInProgress(true);
-
-    JobControl::Request request = {.action = JobControl::Action::Trigger, .arg = groupName};
-    pushRequest(request);
-
-    return true;
-  };
-
-  const std::string interfaceName{"org.tkm.taskmonitor.jobcontrol"};
+  m_sdbusObject = sdbus::createObject(*m_sdbusConnection,
+                                      sdbus::ObjectPath{"/org/tkm/taskmonitor/jobcontrol"});
   m_sdbusObject
-      ->addVTable(sdbus::registerMethod("trigger").implementedAs(std::move(triggerGroup)),
+      ->addVTable(sdbus::registerMethod("trigger").implementedAs(
+                      [this](const std::string &groupName) { return requestTrigger(groupName); }),
                   sdbus::registerSignal("triggered").withParameters<std::string>())
-      .forInterface(interfaceName);
+      .forInterface(InterfaceName);
 
   m_sdbusConnection->enterEventLoopAsync();
-  m_registered = true;
-
   logInfo() << "JobControl server registered";
 
   const auto signalGroupName = m_options->getFor(Options::Key::JCTriggerGroupOnSignal);
-  if (!signalGroupName.empty()) {
-    if (signalGroupName != "none") {
-      logDebug() << "JobControl group on signal configured. Request registration";
-      JobControl::Request request = {.action = JobControl::Action::RegisterSignal, .arg = ""};
-      pushRequest(request);
-    }
+  if (!signalGroupName.empty() && (signalGroupName != "none")) {
+    logDebug() << "JobControl group on signal configured. Request registration";
+    pushRequest({.action = Action::RegisterSignal, .arg = ""});
   }
 
   return true;
 }
 
+void JobControl::sendSignal(const ProcessNames &names, int signum, bool stoppedOnly)
+{
+  for (const auto &[pid, entry] : m_procRegistry->getProcList()) {
+    if ((names.count(entry->getName()) > 0) && (!stoppedOnly || entry->isStopped())) {
+      logDebug() << "JobControl send signal " << signum << " to process: " << entry->getName()
+                 << " with PID:" << pid;
+      ::kill(pid, signum);
+    }
+  }
+}
+
 auto JobControl::triggerGroup(const std::string &groupName) -> bool
 {
   if (!m_options->hasConfigFile()) {
-    return true;
+    return false;
   }
-  const std::vector<bswi::kf::Property> props =
-      m_options->getConfigFile()->getProperties("jobcontrol", -1);
-  const std::string groupToken = groupName + '.';
 
-  std::string groupEntries{};
-  std::string groupTimeout{};
-
-  for (const auto &prop : props) {
-    if (prop.key.rfind(groupToken, 0) != std::string::npos) {
-      const std::string subKey = prop.key.substr(prop.key.find('.') + 1);
-      if (subKey == "Entries") {
-        groupEntries = prop.value;
-      } else if (subKey == "Timeout") {
-        groupTimeout = prop.value;
-      }
+  ProcessNames names;
+  std::string groupTimeout;
+  for (const auto &prop : m_options->getConfigFile()->getProperties("jobcontrol", -1)) {
+    if (prop.key == groupName + ".Entries") {
+      addNames(prop.value, names);
+    } else if (prop.key == groupName + ".Timeout") {
+      groupTimeout = prop.value;
     }
   }
 
-  if (groupEntries.empty()) {
+  if (names.empty()) {
     logWarn() << "Jobcontrol group entries empty for group: " << groupName;
     return false;
   }
 
-  std::vector<std::string> groupEntriesVec{};
-  std::stringstream buffer(groupEntries);
-  std::string segment;
-  while (std::getline(buffer, segment, ' ')) {
-    groupEntriesVec.push_back(segment);
-  }
-
-  unsigned int groupTimeoutUs =
-      std::stoul(m_options->getFor(Options::Key::JCDefaultSuspendTimeout));
-  try {
-    auto interval = std::stoul(groupTimeout);
-    if (interval >= 100000) {
-      groupTimeoutUs = interval;
+  uint64_t timeoutUs = std::stoul(m_options->getFor(Options::Key::JCDefaultSuspendTimeout));
+  if (!groupTimeout.empty()) {
+    try {
+      const auto interval = std::stoul(groupTimeout);
+      if (interval >= 100000) {
+        timeoutUs = interval;
+      }
+    } catch (...) {
+      logError() << "Invalid timeout for jobcontrol group: " << groupName << ". Using default";
     }
-  } catch (...) {
-    logError() << "Failed to convert DefaultSuspendTimeout. Using default";
   }
-
-  logDebug() << "Jobcontrol triggered for group: " << groupName << " timeout:" << groupTimeoutUs
-             << " entries: " << groupEntries;
-
-  // Send SIGSTOP signal to all control group processes
-  App()->getProcRegistry()->getProcList().foreach (
-      [this, &groupEntriesVec](const std::shared_ptr<ProcEntry> &entry) -> void {
-        for (const auto &groupEntryName : groupEntriesVec) {
-          if (entry->getName() == groupEntryName) {
-            // We signal based on process name only since entry->getState() is expensive
-            logDebug() << "JobControl stop process: " << entry->getName()
-                       << " with PID:" << entry->getPid();
-            kill(entry->getPid(), SIGSTOP);
-          }
-        }
-      });
+  logDebug() << "Jobcontrol triggered for group: " << groupName << " timeout:" << timeoutUs;
 
   // Create and start the resume timer
-  const auto resumeTimer = std::make_shared<Timer>("JobControl", [this, groupEntriesVec]() {
-    App()->getProcRegistry()->getProcList().foreach (
-        [this, &groupEntriesVec](const std::shared_ptr<ProcEntry> &entry) -> void {
-          for (const auto &groupEntryName : groupEntriesVec) {
-            if (entry->getName() == groupEntryName) {
-              // We signal based on process name only since entry->getState() is expensive
-              logDebug() << "JobControl continue process: " << entry->getName()
-                         << " with PID:" << entry->getPid();
-              kill(entry->getPid(), SIGCONT);
-            }
-          }
-        });
-    setInProgress(false);
-    return false;
-  });
+  const auto resumeTimer =
+      std::make_shared<bswi::event::Timer>("JobControl", [self = weak_from_this(), names]() {
+        if (const auto jobControl = self.lock()) {
+          jobControl->sendSignal(names, SIGCONT);
+          jobControl->m_inProgress = false;
+        }
+        return false;
+      });
+  resumeTimer->start(timeoutUs, false);
+  m_eventLoop->addSource(resumeTimer, bswi::event::IEventSource::Priority::Normal);
 
-  resumeTimer->start(groupTimeoutUs, false);
-  App()->addEventSource(resumeTimer);
+  // The last update can be old if the data sources update is suspended
+  m_procRegistry->refreshProcessList();
+  sendSignal(names, SIGSTOP);
 
   return true;
 }
@@ -204,46 +185,16 @@ auto JobControl::triggerCleanup() -> bool
   }
   logDebug() << "JobControl cleanup action";
 
-  const std::vector<bswi::kf::Property> props =
-      m_options->getConfigFile()->getProperties("jobcontrol", -1);
-  std::vector<std::string> entriesVec{};
-
-  for (const auto &prop : props) {
-    std::vector<std::string> groupTokens{};
-    std::stringstream buf1(prop.key);
-    std::string segment;
-
-    while (std::getline(buf1, segment, '.')) {
-      groupTokens.push_back(segment);
-    }
-
-    if (groupTokens.size() != 2) {
-      continue;
-    }
-
-    // OK, we are in a group property entry
-    std::stringstream buf2(prop.value);
-    while (std::getline(buf2, segment, ' ')) {
-      if (std::find(entriesVec.begin(), entriesVec.end(), segment) == entriesVec.end()) {
-        entriesVec.push_back(segment);
-      }
+  // Resume the processes left stopped by a previous instance
+  const std::string suffix = ".Entries";
+  ProcessNames names;
+  for (const auto &prop : m_options->getConfigFile()->getProperties("jobcontrol", -1)) {
+    if ((prop.key.size() > suffix.size()) &&
+        (prop.key.compare(prop.key.size() - suffix.size(), suffix.size(), suffix) == 0)) {
+      addNames(prop.value, names);
     }
   }
-
-  if (!entriesVec.empty()) {
-    App()->getProcRegistry()->getProcList().foreach (
-        [this, &entriesVec](const std::shared_ptr<ProcEntry> &entry) -> void {
-          for (const auto &entryName : entriesVec) {
-            if (entry->getName() == entryName) {
-              if (entry->getState() == ProcEntry::State::Stopped) {
-                logDebug() << "JobControl cleanup process: " << entry->getName()
-                           << " with PID:" << entry->getPid();
-                kill(entry->getPid(), SIGCONT);
-              }
-            }
-          }
-        });
-  }
+  sendSignal(names, SIGCONT, true);
 
   return true;
 }
@@ -258,16 +209,12 @@ auto JobControl::registerForGroupSignal() -> bool
   const auto signalName = sdbus::SignalName{m_options->getFor(Options::Key::JCSignalEventName)};
   const auto groupName = m_options->getFor(Options::Key::JCTriggerGroupOnSignal);
 
-  if (groupName.empty() || signalDestination.empty() || signalPath.empty() ||
-      signalInterface.empty() || signalName.empty()) {
-    logWarn() << "Empty JobControl signal configuration";
-    return true;
-  }
-
-  if (groupName == "none" || signalDestination == "none" || signalPath == "none" ||
-      signalInterface == "none" || signalName == "none") {
-    logWarn() << "Invalid JobControl signal configuration";
-    return true;
+  for (const std::string &value : std::vector<std::string>{
+           groupName, signalDestination, signalPath, signalInterface, signalName}) {
+    if (value.empty() || (value == "none")) {
+      logWarn() << "Invalid JobControl signal configuration";
+      return true;
+    }
   }
 
   logDebug() << "JobControl register on dest: " << signalDestination << " path: " << signalPath
@@ -276,33 +223,8 @@ auto JobControl::registerForGroupSignal() -> bool
   m_sdbusSignalProxy = sdbus::createProxy(signalDestination, signalPath);
   m_sdbusSignalProxy->registerSignalHandler(
       signalInterface, signalName, [this, groupName](const sdbus::Signal & /*unused*/) {
-        if (getInProgress()) {
-          logWarn() << "Trigger jobcontrol for group: " << groupName << " while in progress";
-        } else {
-          setInProgress(true);
-          JobControl::Request request = {.action = JobControl::Action::Trigger, .arg = groupName};
-          pushRequest(request);
-        }
+        requestTrigger(groupName);
       });
-
-  return true;
-}
-
-static auto doTrigger(const std::shared_ptr<JobControl> &mgr, const JobControl::Request &rq) -> bool
-{
-  if (!mgr->getRegistered()) {
-    logError() << "JobControl DBus server not registered";
-    return true;
-  }
-
-  if (mgr->triggerGroup(rq.arg)) {
-    mgr->getSDBusObject()
-        ->emitSignal("triggered")
-        .onInterface("org.tkm.taskmonitor.jobcontrol")
-        .withArguments(rq.arg);
-  } else {
-    mgr->setInProgress(false);
-  }
 
   return true;
 }

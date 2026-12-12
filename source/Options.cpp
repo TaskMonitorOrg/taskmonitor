@@ -24,6 +24,11 @@ Options::Options(const std::string &configFile)
   }
 }
 
+auto Options::hasProperty(const std::string &section, const std::string &prop) -> bool
+{
+  return hasConfigFile() && m_configFile->getPropertyValue(section, -1, prop).has_value();
+}
+
 auto Options::getStringOrDefault(const std::string &section,
                                  const std::string &prop,
                                  Defaults::Default defval) -> const std::string
@@ -138,6 +143,8 @@ auto Options::getFor(Key key) -> std::string const
                                               3000000,
                                               -1);
 #endif
+  case Key::SuspendIfIdle:
+    return getStringOrDefault("monitor", "SuspendIfIdle", Defaults::Default::SuspendIfIdle);
   case Key::EnableProcFDCount:
     return getStringOrDefault("monitor", "EnableProcFDCount", Defaults::Default::EnableProcFDCount);
 #ifdef WITH_VM_STAT
@@ -170,8 +177,11 @@ auto Options::getFor(Key key) -> std::string const
         "jobcontrol", "JCSignalEventName", Defaults::Default::JCSignalEventName);
 #endif
   case Key::CollectorInactiveTimeout:
+    // Older versions only used the CollectorInactivityTimeout name
     return getStringOrDefaultValidateInterval("monitor",
-                                              "CollectorInactivityTimeout",
+                                              hasProperty("monitor", "CollectorInactiveTimeout")
+                                                  ? "CollectorInactiveTimeout"
+                                                  : "CollectorInactivityTimeout",
                                               Defaults::Default::CollectorInactiveTimeout,
                                               3000000,
                                               -1);

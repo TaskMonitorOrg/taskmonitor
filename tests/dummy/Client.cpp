@@ -40,7 +40,11 @@ Client::Client(int fd)
             return false;
           }
 
-          m_envelope.CopyFrom(envelope);
+          {
+            std::scoped_lock lk(m_mutex);
+            m_envelope.CopyFrom(envelope);
+          }
+          m_envelopeCount++;
         } while (status);
 
         return status;

@@ -215,19 +215,19 @@ if(WITH_SYSTEMD)
 endif()
 
 if(WITH_STARTUP_DATA)
-    LIST(APPEND BINARY_SRC source/StartupData.cpp)
+    LIST(APPEND MODULES_SRC source/StartupData.cpp)
 endif()
 
 if(WITH_PROC_EVENT)
-    LIST(APPEND BINARY_SRC source/ProcEvent.cpp)
+    LIST(APPEND MODULES_SRC source/ProcEvent.cpp)
 endif()
 
 if(WITH_VM_STAT)
-    LIST(APPEND BINARY_SRC source/SysProcVMStat.cpp)
+    LIST(APPEND MODULES_SRC source/SysProcVMStat.cpp)
 endif()
 
 if(WITH_PROC_ACCT)
-    LIST(APPEND BINARY_SRC source/ProcAcct.cpp)
+    LIST(APPEND MODULES_SRC source/ProcAcct.cpp)
     # workarounds to get absolute paths
     find_library(LIBNL_LIBRARIES_ABS ${LIBNL_LIBRARIES})
     find_library(LIBNLGENL_LIBRARIES_ABS ${LIBNLGENL_LIBRARIES})
@@ -239,21 +239,19 @@ endif()
 
 if(WITH_JOB_CONTROL)
     find_package(sdbus-c++ REQUIRED)
-    LIST(APPEND BINARY_SRC source/JobControl.cpp)
+    LIST(APPEND MODULES_SRC source/JobControl.cpp)
 endif()
 
 if(WITH_TCP_SERVER)
-    LIST(APPEND BINARY_SRC source/TCPServer.cpp)
-    LIST(APPEND BINARY_SRC source/TCPCollector.cpp)
+    LIST(APPEND MODULES_SRC source/TCPServer.cpp)
 endif()
 
 if(WITH_UDS_SERVER)
-    LIST(APPEND BINARY_SRC source/UDSServer.cpp)
-    LIST(APPEND BINARY_SRC source/UDSCollector.cpp)
+    LIST(APPEND MODULES_SRC source/UDSServer.cpp)
 endif()
 
 if(WITH_POWER_MANAGER)
-    LIST(APPEND BINARY_SRC source/PowerManager.cpp)
+    LIST(APPEND MODULES_SRC source/PowerManager.cpp)
 endif()
 
 include_directories(
@@ -264,24 +262,34 @@ include_directories(
     ${CMAKE_BINARY_DIR}/source/
 )
 
-# binary
-add_executable(taskmonitor
-    source/Options.cpp
+# modules library, used by the binary and by the tests
+add_library(taskmonitor-modules STATIC
+    source/DataSource.cpp
+    source/DataSourceRegistry.cpp
     source/Helpers.cpp
-    source/Application.cpp
+    source/Options.cpp
     source/ProcEntry.cpp
-    source/ContextEntry.cpp
+    source/ProcFile.cpp
     source/ProcRegistry.cpp
+    source/ProcStat.cpp
+    source/SocketCollector.cpp
+    source/SocketServer.cpp
     source/StateManager.cpp
-    source/SysProcStat.cpp
+    source/SysProcBuddyInfo.cpp
+    source/SysProcDiskStats.cpp
     source/SysProcMemInfo.cpp
     source/SysProcPressure.cpp
-    source/SysProcDiskStats.cpp
-    source/SysProcBuddyInfo.cpp
+    source/SysProcStat.cpp
     source/SysProcWireless.cpp
-    source/Main.cpp
-    ${BINARY_SRC}
+    ${MODULES_SRC}
 )
+
+# binary
+add_executable(taskmonitor
+    source/Application.cpp
+    source/Main.cpp
+)
+target_link_libraries(taskmonitor PRIVATE taskmonitor-modules)
 
 if(WITH_STATIC_LIBS)
     set(LIBTKM_WRAP ${LIBTKM_STATIC_PATH})
@@ -312,8 +320,8 @@ else()
     set(LIBSYSTEMD_WRAP ${LIBSYSTEMD_LIBRARIES})
 endif()
 
-target_link_libraries(taskmonitor
-    PRIVATE
+target_link_libraries(taskmonitor-modules
+    PUBLIC
         BSWInfra
         pthread
         stdc++fs
@@ -326,7 +334,7 @@ target_link_libraries(taskmonitor
 )
 
 if(WITH_JOB_CONTROL)
-    target_link_libraries(taskmonitor PRIVATE SDBusCpp::sdbus-c++)
+    target_link_libraries(taskmonitor-modules PUBLIC SDBusCpp::sdbus-c++)
 endif()
 
 if(WITH_TESTS)

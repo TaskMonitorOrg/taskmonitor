@@ -10,45 +10,47 @@
  */
 
 #include "StartupData.h"
-#include "Application.h"
-#include "Helpers.h"
-#include "Timer.h"
+#include "Logger.h"
 
 namespace tkm::monitor
 {
 
-static auto doCollectAndSend(const std::shared_ptr<StartupData> &mgr,
-                             const StartupData::Request &request) -> bool;
-
-StartupData::StartupData(const std::shared_ptr<Options> &options)
+StartupData::StartupData(const std::shared_ptr<Options> &options,
+                         const std::shared_ptr<bswi::event::IEventLoop> &eventLoop)
+: DataSource("StartupData",
+             eventLoop,
+             UpdateLane::Slow,
+             {{tkm::msg::collector::Request_Type_GetStartupData,
+               tkm::strings::CollectAndSend,
+               UpdateLane::Slow,
+               std::nullopt}})
+, m_timeout(std::stoul(options->getFor(Options::Key::StartupDataCleanupTime)))
 {
-  m_queue = std::make_shared<AsyncQueue<Request>>(
-      "StartupDataQueue", [this](const Request &request) { return requestHandler(request); });
-
-  auto expireTimer = std::make_shared<Timer>("StartupDataTimer", []() {
-    if (App()->getStartupData() != nullptr) {
-      App()->getStartupData()->dropData();
-    }
-    return false;
-  });
-
-  auto timeout = std::stoul(options->getFor(Options::Key::StartupDataCleanupTime));
-  logDebug() << "Startup data will expire in " << timeout << " usec";
-  expireTimer->start(timeout, false);
-  App()->addEventSource(expireTimer);
-}
-
-auto StartupData::pushRequest(Request &request) -> int
-{
-  return m_queue->push(request);
 }
 
 void StartupData::setEventSource(bool enabled)
 {
-  if (enabled) {
-    App()->addEventSource(m_queue);
-  } else {
-    App()->remEventSource(m_queue);
+  DataSource::setEventSource(enabled);
+
+  if (!enabled) {
+    if (m_expireTimer != nullptr) {
+      m_eventLoop->removeSource(m_expireTimer);
+      m_expireTimer.reset();
+    }
+    return;
+  }
+
+  if ((m_expireTimer == nullptr) && !m_expired) {
+    logDebug() << "Startup data will expire in " << m_timeout << " usec";
+    m_expireTimer = std::make_shared<bswi::event::Timer>(
+        "StartupDataTimer", [self = weak_from_this()]() {
+          if (const auto startupData = self.lock()) {
+            startupData->dropData();
+          }
+          return false;
+        });
+    m_expireTimer->start(m_timeout, false);
+    m_eventLoop->addSource(m_expireTimer, bswi::event::IEventSource::Priority::Normal);
   }
 }
 
@@ -56,9 +58,9 @@ void StartupData::dropData()
 {
   if (!m_expired) {
     logDebug() << "Startup data cache dropped";
-    m_cpuList.clear();
-    m_memList.clear();
-    m_psiList.clear();
+    DataList().swap(m_cpuList);
+    DataList().swap(m_memList);
+    DataList().swap(m_psiList);
     m_expired = true;
   }
 }
@@ -66,75 +68,36 @@ void StartupData::dropData()
 void StartupData::addCpuData(const tkm::msg::monitor::SysProcStat &data)
 {
   if (!m_expired) {
-    auto entry = std::make_shared<CPUStartupData>(data);
-    m_cpuList.push_back(entry);
+    m_cpuList.push_back(makeData(tkm::msg::monitor::Data_What_SysProcStat, data));
   }
 }
 
 void StartupData::addMemData(const tkm::msg::monitor::SysProcMemInfo &data)
 {
   if (!m_expired) {
-    auto entry = std::make_shared<MEMStartupData>(data);
-    m_memList.push_back(entry);
+    m_memList.push_back(makeData(tkm::msg::monitor::Data_What_SysProcMemInfo, data));
   }
 }
 
 void StartupData::addPsiData(const tkm::msg::monitor::SysProcPressure &data)
 {
   if (!m_expired) {
-    auto entry = std::make_shared<PSIStartupData>(data);
-    m_psiList.push_back(entry);
+    m_psiList.push_back(makeData(tkm::msg::monitor::Data_What_SysProcPressure, data));
   }
 }
 
-auto StartupData::requestHandler(const Request &request) -> bool
+auto StartupData::collectAndSend(const std::shared_ptr<ICollector> &collector) -> bool
 {
-  if (request.action == tkm::strings::CollectAndSend) {
-    return doCollectAndSend(getShared(), request);
-  }
-  logError() << "StartupData: Unknown action request " << request.action;
-  return false;
-}
-
-static auto doCollectAndSend(const std::shared_ptr<StartupData> &mgr,
-                             const StartupData::Request &request) -> bool
-{
-  if (mgr->expired()) {
+  if (m_expired) {
     return true;
   }
 
-  for (const auto &cpuData : mgr->getCpuList()) {
-    tkm::msg::monitor::Data data;
-
-    data.set_what(tkm::msg::monitor::Data_What_SysProcStat);
-    data.set_system_time_sec(static_cast<uint64_t>(cpuData->getSystemTime()));
-    data.set_monotonic_time_sec(static_cast<uint64_t>(cpuData->getMonotonicTime()));
-    data.mutable_payload()->PackFrom(cpuData->getData());
-
-    request.collector->sendData(data);
+  for (const auto *list : {&m_cpuList, &m_memList, &m_psiList}) {
+    for (const auto &data : *list) {
+      collector->queueData(data);
+    }
   }
-
-  for (const auto &memData : mgr->getMemList()) {
-    tkm::msg::monitor::Data data;
-
-    data.set_what(tkm::msg::monitor::Data_What_SysProcMemInfo);
-    data.set_system_time_sec(static_cast<uint64_t>(memData->getSystemTime()));
-    data.set_monotonic_time_sec(static_cast<uint64_t>(memData->getMonotonicTime()));
-    data.mutable_payload()->PackFrom(memData->getData());
-
-    request.collector->sendData(data);
-  }
-
-  for (const auto &psiData : mgr->getPsiList()) {
-    tkm::msg::monitor::Data data;
-
-    data.set_what(tkm::msg::monitor::Data_What_SysProcPressure);
-    data.set_system_time_sec(static_cast<uint64_t>(psiData->getSystemTime()));
-    data.set_monotonic_time_sec(static_cast<uint64_t>(psiData->getMonotonicTime()));
-    data.mutable_payload()->PackFrom(psiData->getData());
-
-    request.collector->sendData(data);
-  }
+  collector->flush();
 
   return true;
 }

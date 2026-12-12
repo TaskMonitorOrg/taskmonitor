@@ -34,6 +34,7 @@ public:
     TxBufferSize,
     MsgBufferSize,
     EnableProcFDCount,
+    SuspendIfIdle,
     ProdModeFastLaneInt,
     ProdModePaceLaneInt,
     ProdModeSlowLaneInt,
@@ -81,8 +82,7 @@ public:
     UDSMonitorCollectorInactivity,
   };
 
-  enum class Val { True, False, None, ProcAcct, ProcInfo, Wakelock, CmdHook };
-  enum class Arg { WithEventSource };
+  enum class Val { True, False, None, Wakelock, CmdHook };
 
   Defaults()
   {
@@ -93,7 +93,7 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::ContainersPath, "/var/lib/lxc"));
 #endif
 #ifdef WITH_CGROUPS_CONTEXT
-    m_table.insert(std::pair<Default, std::string>(Default::CGroupsContextPath, "/lxc"));
+    m_table.insert(std::pair<Default, std::string>(Default::CGroupsContextPath, "/lxc/"));
 #endif
     m_table.insert(std::pair<Default, std::string>(Default::RuntimeDirectory, "/run/taskmonitor"));
     m_table.insert(std::pair<Default, std::string>(Default::RxBufferSize, "524288"));
@@ -129,6 +129,7 @@ public:
     m_table.insert(
         std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::EnableProcFDCount, "false"));
+    m_table.insert(std::pair<Default, std::string>(Default::SuspendIfIdle, "false"));
 #ifdef WITH_VM_STAT
     m_table.insert(std::pair<Default, std::string>(Default::EnableSysProcVMStat, "false"));
 #endif
@@ -144,30 +145,25 @@ public:
 #ifdef WITH_POWER_MANAGER
     m_table.insert(std::pair<Default, std::string>(Default::TCPActiveWakeLock, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::WakeLockType, "wakelock"));  
-    m_table.insert(std::pair<Default, std::string>(Default::WakeLockEnableCommand, "echo enable > /sys/power/wake_lock"));
-    m_table.insert(std::pair<Default, std::string>(Default::WakeLockDisableCommand, "echo disable > /sys/power/wake_unlock"));
+    m_table.insert(std::pair<Default, std::string>(Default::WakeLockEnableCommand, "echo taskmonitor > /sys/power/wake_lock"));
+    m_table.insert(std::pair<Default, std::string>(Default::WakeLockDisableCommand, "echo taskmonitor > /sys/power/wake_unlock"));
 #endif
 
     m_vals.insert(std::pair<Val, std::string>(Val::True, "true"));
     m_vals.insert(std::pair<Val, std::string>(Val::False, "false"));
     m_vals.insert(std::pair<Val, std::string>(Val::None, "none"));
-    m_vals.insert(std::pair<Val, std::string>(Val::ProcAcct, "ProcAcct"));
-    m_vals.insert(std::pair<Val, std::string>(Val::ProcInfo, "ProcInfo"));
     m_vals.insert(std::pair<Val, std::string>(Val::Wakelock, "wakelock"));
     m_vals.insert(std::pair<Val, std::string>(Val::CmdHook, "cmdhook"));
-    m_args.insert(std::pair<Arg, std::string>(Arg::WithEventSource, "WithEventSource"));
   }
 
   auto getFor(Default key) -> std::string & { return m_table.at(key); }
   auto valFor(Val key) -> std::string & { return m_vals.at(key); }
-  auto argFor(Arg key) -> std::string & { return m_args.at(key); }
 
 private:
   std::map<Default, std::string> m_table;
   std::map<Val, std::string> m_vals;
-  std::map<Arg, std::string> m_args;
 };
 
-static Defaults tkmDefaults{};
+inline Defaults tkmDefaults{};
 
 } // namespace tkm::monitor

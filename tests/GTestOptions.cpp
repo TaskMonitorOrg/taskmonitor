@@ -9,6 +9,8 @@
  *-
  */
 
+#include <cstdio>
+#include <fstream>
 #include <gtest/gtest.h>
 
 #include "../source/Options.h"
@@ -68,6 +70,7 @@ TEST_F(GTestOptions, Options_Defaults)
                    tkmDefaults.getFor(Defaults::Default::SelfLowerPriority).c_str());
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ReadProcAtInit).c_str(),
                    tkmDefaults.getFor(Defaults::Default::ReadProcAtInit).c_str());
+  EXPECT_EQ(opts->getFor(Options::Key::SuspendIfIdle), "false");
 #ifdef WITH_PROC_EVENT
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableProcEvent).c_str(),
                    tkmDefaults.getFor(Defaults::Default::EnableProcEvent).c_str());
@@ -135,6 +138,7 @@ TEST_F(GTestOptions, Options_NotDefaults)
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ProfModeIfPath).c_str(), "/tmp/taskmonitor");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::SelfLowerPriority).c_str(), "false");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::ReadProcAtInit).c_str(), "false");
+  EXPECT_EQ(opts->getFor(Options::Key::SuspendIfIdle), "true");
 #ifdef WITH_PROC_EVENT
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::EnableProcEvent).c_str(), "false");
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::UpdateOnProcEvent).c_str(), "false");
@@ -275,6 +279,21 @@ TEST_F(GTestOptions, Options_EmptyConfig)
 
   EXPECT_STRCASEEQ(opts->getFor(Options::Key::LogLevel).c_str(),
                    tkmDefaults.getFor(Defaults::Default::LogLevel).c_str());
+}
+
+TEST_F(GTestOptions, Options_CollectorInactiveTimeout)
+{
+  const std::string path = "assets/test_options.conf";
+  const auto getTimeout = [&path](const std::string &property) {
+    std::ofstream(path) << "[monitor]\n" << property << "\n";
+    return Options(path).getFor(Options::Key::CollectorInactiveTimeout);
+  };
+
+  EXPECT_EQ(getTimeout("CollectorInactiveTimeout=5000000"), "5000000");
+  EXPECT_EQ(getTimeout("CollectorInactivityTimeout=6000000"), "6000000"); // old name
+  EXPECT_EQ(getTimeout("CollectorInactiveTimeout=1"),
+            tkmDefaults.getFor(Defaults::Default::CollectorInactiveTimeout));
+  ::remove(path.c_str());
 }
 
 auto main(int argc, char **argv) -> int

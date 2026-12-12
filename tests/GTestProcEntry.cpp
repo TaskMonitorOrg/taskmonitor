@@ -9,235 +9,116 @@
  *-
  */
 
+#include <csignal>
+#include <ctime>
+#include <fstream>
 #include <gtest/gtest.h>
-#include <taskmonitor/taskmonitor.h>
-#include <thread>
+#include <sys/wait.h>
+#include <unistd.h>
 
-#include "../source/ProcEntry.h"
-#include "../tests/dummy/Application.h"
+#include "ProcEntry.h"
 
 using namespace tkm::monitor;
-
-static std::unique_ptr<Application> app = nullptr;
-
-class MockProcEntry : public ProcEntry
-{
-public:
-  MockProcEntry(int pid, const std::string &name)
-  : ProcEntry(pid, name)
-  {
-  }
-
-  void initInfoData() override { initInfoData_called = true; }
-  auto updateInfoData() -> bool override
-  {
-    updateInfoData_called = true;
-    return updateInfoData_return;
-  }
-  auto readProcStat() -> bool override
-  {
-    readProcStat_called = true;
-    return readProcStat_return;
-  }
-  auto readProcSmapsRollup() -> bool override
-  {
-    readProcSmapsRollup_called = true;
-    return readProcSmapsRollup_return;
-  }
-  auto countFileDescriptors() -> bool override
-  {
-    countFileDescriptors_called = true;
-    return countFileDescriptors_return;
-  }
-  auto getState() -> ProcEntry::State override
-  {
-    getState_called = true;
-    return getState_return;
-  }
-
-  bool initInfoData_called = false;
-  bool updateInfoData_called = false;
-  bool readProcStat_called = false;
-  bool readProcSmapsRollup_called = false;
-  bool countFileDescriptors_called = false;
-  bool getState_called = false;
-
-  bool updateInfoData_return = true;
-  bool readProcStat_return = true;
-  bool readProcSmapsRollup_return = true;
-  bool countFileDescriptors_return = true;
-  ProcEntry::State getState_return = ProcEntry::State::Running;
-};
-
-static void appRun()
-{
-  App()->run();
-}
 
 class GTestProcEntry : public ::testing::Test
 {
 protected:
-  GTestProcEntry();
-  ~GTestProcEntry() override;
-
-  void SetUp() override;
-  void TearDown() override;
+  auto createEntry(int pid) -> std::unique_ptr<ProcEntry>
+  {
+    const auto stat = ProcStat::read(pid);
+    EXPECT_TRUE(stat.has_value());
+    return std::make_unique<ProcEntry>(pid, stat.value_or(ProcStat()), m_options);
+  }
 
 protected:
-  std::unique_ptr<std::thread> m_ownThread = nullptr;
+  std::shared_ptr<Options> m_options = std::make_shared<Options>("assets/taskmonitor_var0.conf");
 };
-
-GTestProcEntry::GTestProcEntry()
-{
-  app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "assets/taskmonitor_var0.conf");
-  if (getuid() == 0) {
-    m_ownThread = std::make_unique<std::thread>(appRun);
-  }
-}
-
-GTestProcEntry::~GTestProcEntry()
-{
-  if (getuid() == 0) {
-    App()->stop();
-    m_ownThread->join();
-  }
-  app.reset();
-}
-
-void GTestProcEntry::SetUp()
-{
-  // Create ProcRegistry
-  App()->m_procRegistry = std::make_shared<ProcRegistry>(App()->getOptions());
-  App()->getProcRegistry()->setEventSource();
-
-#ifdef WITH_PROC_ACCT
-  App()->m_procAcct = std::make_shared<ProcAcct>(App()->getOptions());
-  App()->getProcAcct()->setEventSource();
-#endif
-}
-
-void GTestProcEntry::TearDown()
-{
-  App()->getProcRegistry()->setEventSource(false);
-#ifdef WITH_PROC_ACCT
-  App()->getProcAcct()->setEventSource(false);
-#endif
-}
-
-TEST_F(GTestProcEntry, Constructor)
-{
-  auto entry = std::make_shared<MockProcEntry>(1, "test");
-  entry->initInfoData();
-  EXPECT_TRUE(entry->initInfoData_called);
-}
-
-TEST_F(GTestProcEntry, GetSet)
-{
-  auto entry = std::make_shared<MockProcEntry>(1, "test");
-
-  EXPECT_EQ(entry->getPid(), 1);
-  EXPECT_EQ(entry->getName(), "test");
-
-  entry->setName("newtest");
-  EXPECT_EQ(entry->getName(), "newtest");
-
-  tkm::msg::monitor::ProcInfoEntry data;
-  data.set_pid(2);
-  entry->setData(data);
-  EXPECT_EQ(entry->getData().pid(), 2);
-
-#ifdef WITH_PROC_ACCT
-  tkm::msg::monitor::ProcAcct acctData;
-  acctData.set_ac_pid(3);
-  entry->setAcct(acctData);
-  EXPECT_EQ(entry->getAcct().ac_pid(), 3);
-#endif
-}
 
 TEST_F(GTestProcEntry, Update)
 {
-  auto entry = std::make_shared<MockProcEntry>(1, "test");
+  auto entry = createEntry(getpid());
 
-  entry->updateInfoData_return = true;
+  EXPECT_EQ(entry->getPid(), getpid());
+  // Our process name as seen by kernel, different when running with valgrind
+  std::string name;
+  std::getline(std::ifstream("/proc/self/comm"), name);
+  EXPECT_EQ(entry->getName(), name);
+  EXPECT_EQ(entry->getData().pid(), getpid());
+  EXPECT_EQ(entry->getData().ppid(), getppid());
+  if (getuid() != 0) {
+    EXPECT_EQ(entry->getData().ctx_name(), "generic");
+  }
+
   EXPECT_TRUE(entry->update());
-  EXPECT_TRUE(entry->updateInfoData_called);
+  EXPECT_EQ(entry->getData().cpu_percent(), 0); // no reference yet
+  EXPECT_GT(entry->getData().mem_rss(), 0);
+  EXPECT_GT(entry->getData().mem_pss(), 0);
+  EXPECT_TRUE(entry->update()); // no time passed
 
-  entry->updateInfoData_called = false;
-  entry->updateInfoData_return = false;
+  // Use the CPU for 200 ms
+  const auto start = clock();
+  while ((clock() - start) < CLOCKS_PER_SEC / 5) {
+  }
+  EXPECT_TRUE(entry->update());
+  EXPECT_GT(entry->getData().cpu_percent(), 10);
+}
+
+TEST_F(GTestProcEntry, FileDescriptorsCount)
+{
+  auto entry = createEntry(getpid());
+  EXPECT_TRUE(entry->update());
+  EXPECT_EQ(entry->getData().fd_count(), 0); // not enabled
+
+  const std::string config = "assets/test_fd_count.conf";
+  std::ofstream(config) << "[monitor]\nEnableProcFDCount=true\n";
+  m_options = std::make_shared<Options>(config);
+  ::unlink(config.c_str());
+
+  entry = createEntry(getpid());
+  EXPECT_TRUE(entry->update());
+  EXPECT_GE(entry->getData().fd_count(), 3);
+}
+
+TEST_F(GTestProcEntry, ProcessStates)
+{
+  const auto pid = fork();
+  if (pid == 0) {
+    while (true) {
+      pause();
+    }
+  }
+  ASSERT_GT(pid, 0);
+
+  auto entry = createEntry(pid);
+  EXPECT_TRUE(entry->update());
+  EXPECT_GT(entry->getData().mem_rss(), 0);
+  EXPECT_FALSE(entry->isStopped());
+
+  int status = 0;
+  kill(pid, SIGSTOP);
+  waitpid(pid, &status, WUNTRACED);
+  EXPECT_TRUE(entry->isStopped());
+
+  // A zombie process is valid but has no memory
+  kill(pid, SIGKILL);
+  siginfo_t info;
+  waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOWAIT);
+  EXPECT_TRUE(entry->update());
+  EXPECT_EQ(entry->getData().mem_rss(), 0);
+
+  waitpid(pid, &status, 0);
   EXPECT_FALSE(entry->update());
-  EXPECT_TRUE(entry->updateInfoData_called);
+  EXPECT_FALSE(entry->isStopped());
 }
 
-TEST_F(GTestProcEntry, UpdateWithSourceName)
+TEST_F(GTestProcEntry, ReusedPid)
 {
-  auto entry = std::make_shared<MockProcEntry>(1, "test");
+  auto stat = ProcStat::read(getpid());
+  ASSERT_TRUE(stat.has_value());
+  stat->startTime--;
 
-  entry->updateInfoData_return = true;
-  EXPECT_TRUE(entry->update("any"));
-  EXPECT_TRUE(entry->updateInfoData_called);
-
-#ifdef WITH_PROC_ACCT
-  if (getuid() == 0) {
-    App()->m_procAcctCollectorCounter = 1;
-    entry->updateInfoData_called = false;
-    EXPECT_TRUE(entry->update(tkmDefaults.valFor(Defaults::Val::ProcAcct)));
-    EXPECT_FALSE(entry->updateInfoData_called);
-  }
-#endif
-}
-
-TEST_F(GTestProcEntry, PushRequest)
-{
-  auto entry = std::make_shared<MockProcEntry>(1, "test");
-  IDataSource::Request req;
-  EXPECT_EQ(entry->pushRequest(req), -1);
-}
-
-TEST_F(GTestProcEntry, GetState)
-{
-  auto entry = std::make_shared<MockProcEntry>(1, "test");
-  entry->getState_return = ProcEntry::State::Zombie;
-  EXPECT_EQ(entry->getState(), ProcEntry::State::Zombie);
-  EXPECT_TRUE(entry->getState_called);
-}
-
-TEST_F(GTestProcEntry, GetShared)
-{
-  auto entry = std::make_shared<MockProcEntry>(1, "test");
-  auto shared = entry->getShared();
-  EXPECT_EQ(entry.get(), shared.get());
-}
-
-TEST_F(GTestProcEntry, UpdateReal)
-{
-  App()->m_procAcctCollectorCounter = 1;
-
-  App()->getProcRegistry()->addProcEntry(getpid()); // Add self to proc list
-  EXPECT_NE(App()->getProcRegistry()->getProcEntry(getpid()), nullptr);
-
-  const std::shared_ptr<ProcEntry> testEntry = App()->getProcRegistry()->getProcEntry(getpid());
-  EXPECT_NE(testEntry, nullptr);
-
-  testEntry->update();
-  sleep(1);
-
-  const auto infCpuTime = testEntry->getData().cpu_time();
-  EXPECT_STRCASEEQ(testEntry->getName().c_str(), "GTestProcEntry");
-  EXPECT_STRCASEEQ(testEntry->getData().comm().c_str(), "GTestProcEntry");
-  EXPECT_EQ(testEntry->getData().pid(), getpid());
-
-  if (getuid() == 0) {
-#ifdef WITH_PROC_ACCT
-    const auto accCpuTime = testEntry->getAcct().cpu().cpu_count();
-    EXPECT_EQ(testEntry->getAcct().ac_pid(), getpid());
-    EXPECT_STRCASEEQ(testEntry->getAcct().ac_comm().c_str(), "GTestProcEntry");
-
-    testEntry->update(tkmDefaults.valFor(Defaults::Val::ProcAcct));
-    EXPECT_GT(testEntry->getAcct().cpu().cpu_count(), accCpuTime);
-#endif
-    EXPECT_EQ(testEntry->getData().cpu_time(), infCpuTime);
-  }
+  ProcEntry entry(getpid(), *stat, m_options);
+  EXPECT_FALSE(entry.update());
 }
 
 auto main(int argc, char **argv) -> int

@@ -13,6 +13,8 @@
 
 #include "Options.h"
 #include <netinet/in.h>
+#include <atomic>
+#include <mutex>
 #include <string>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -40,32 +42,32 @@ public:
   auto connect() -> int;
   bool requestData(tkm::msg::collector::Request_Type type);
 
-  auto getSessionInfo() -> const tkm::msg::monitor::SessionInfo & { return m_sessionInfo; };
-  auto getLastProcAcct() -> const tkm::msg::monitor::ProcAcct & { return m_procAcct; };
-  auto getLastProcInfo() -> const tkm::msg::monitor::ProcInfo & { return m_procInfo; };
-  auto getLastProcEvent() -> const tkm::msg::monitor::ProcEvent & { return m_procEvent; };
-  auto getLastCtxInfo() -> const tkm::msg::monitor::ContextInfo & { return m_ctxInfo; };
-  auto getLastSysProcStat() -> const tkm::msg::monitor::SysProcStat & { return m_sysProcStat; };
-  auto getLastSysProcMemInfo() -> const tkm::msg::monitor::SysProcMemInfo &
+  auto getSessionInfo() -> tkm::msg::monitor::SessionInfo { return getCopy(m_sessionInfo); }
+  auto getLastProcAcct() -> tkm::msg::monitor::ProcAcct { return getCopy(m_procAcct); }
+  auto getLastProcInfo() -> tkm::msg::monitor::ProcInfo { return getCopy(m_procInfo); }
+  auto getLastProcEvent() -> tkm::msg::monitor::ProcEvent { return getCopy(m_procEvent); }
+  auto getLastCtxInfo() -> tkm::msg::monitor::ContextInfo { return getCopy(m_ctxInfo); }
+  auto getLastSysProcStat() -> tkm::msg::monitor::SysProcStat { return getCopy(m_sysProcStat); }
+  auto getLastSysProcMemInfo() -> tkm::msg::monitor::SysProcMemInfo
   {
-    return m_sysProcMemInfo;
-  };
-  auto getLastSysProcDiskStats() -> const tkm::msg::monitor::SysProcDiskStats &
+    return getCopy(m_sysProcMemInfo);
+  }
+  auto getLastSysProcDiskStats() -> tkm::msg::monitor::SysProcDiskStats
   {
-    return m_sysProcDiskStats;
-  };
-  auto getLastSysProcPressure() -> const tkm::msg::monitor::SysProcPressure &
+    return getCopy(m_sysProcDiskStats);
+  }
+  auto getLastSysProcPressure() -> tkm::msg::monitor::SysProcPressure
   {
-    return m_sysProcPressure;
-  };
-  auto getLastSysProcBuddyInfo() -> const tkm::msg::monitor::SysProcBuddyInfo &
+    return getCopy(m_sysProcPressure);
+  }
+  auto getLastSysProcBuddyInfo() -> tkm::msg::monitor::SysProcBuddyInfo
   {
-    return m_sysProcBuddyInfo;
-  };
-  auto getLastSysProcWireless() -> const tkm::msg::monitor::SysProcWireless &
+    return getCopy(m_sysProcBuddyInfo);
+  }
+  auto getLastSysProcWireless() -> tkm::msg::monitor::SysProcWireless
   {
-    return m_sysProcWireless;
-  };
+    return getCopy(m_sysProcWireless);
+  }
 
   auto getProcAcctCount() -> size_t { return m_procAcctCount; }
   auto getProcInfoCount() -> size_t { return m_procInfoCount; }
@@ -83,6 +85,14 @@ public:
   void operator=(Reader const &) = delete;
 
 private:
+  // The messages are updated on the event loop thread
+  template <class M>
+  auto getCopy(const M &message) -> M
+  {
+    std::scoped_lock lk(m_mutex);
+    return message;
+  }
+
   auto readEnvelope(tkm::msg::Envelope &envelope) -> IAsyncEnvelope::Status
   {
     return m_reader->next(envelope);
@@ -100,6 +110,7 @@ private:
   auto connectUNIX() -> int;
 
 private:
+  std::mutex m_mutex;
   tkm::msg::monitor::SessionInfo m_sessionInfo{};
   tkm::msg::monitor::ProcAcct m_procAcct{};
   tkm::msg::monitor::ProcInfo m_procInfo{};
@@ -112,16 +123,16 @@ private:
   tkm::msg::monitor::SysProcBuddyInfo m_sysProcBuddyInfo{};
   tkm::msg::monitor::SysProcWireless m_sysProcWireless{};
 
-  size_t m_procAcctCount = 0;
-  size_t m_procInfoCount = 0;
-  size_t m_procEventCount = 0;
-  size_t m_ctxInfoCount = 0;
-  size_t m_sysProcStatCount = 0;
-  size_t m_sysProcMemInfoCount = 0;
-  size_t m_sysProcDiskStatsCount = 0;
-  size_t m_sysProcPressureCount = 0;
-  size_t m_sysProcBuddyInfoCount = 0;
-  size_t m_sysProcWirelessCount = 0;
+  std::atomic<size_t> m_procAcctCount = 0;
+  std::atomic<size_t> m_procInfoCount = 0;
+  std::atomic<size_t> m_procEventCount = 0;
+  std::atomic<size_t> m_ctxInfoCount = 0;
+  std::atomic<size_t> m_sysProcStatCount = 0;
+  std::atomic<size_t> m_sysProcMemInfoCount = 0;
+  std::atomic<size_t> m_sysProcDiskStatsCount = 0;
+  std::atomic<size_t> m_sysProcPressureCount = 0;
+  std::atomic<size_t> m_sysProcBuddyInfoCount = 0;
+  std::atomic<size_t> m_sysProcWirelessCount = 0;
 
 private:
   std::unique_ptr<tkm::EnvelopeReader> m_reader = nullptr;

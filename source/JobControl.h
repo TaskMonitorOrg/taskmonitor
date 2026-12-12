@@ -11,62 +11,58 @@
 
 #pragma once
 
+#include <atomic>
+#include <memory>
 #include <sdbus-c++/IConnection.h> // NOLINT
 #include <sdbus-c++/sdbus-c++.h>   // NOLINT
+#include <set>
 #include <string>
 
-#include "AsyncQueue.h"
 #include "Options.h"
+#include "ProcRegistry.h"
+#include "QueueModule.h"
 
 namespace tkm::monitor
 {
 
-class JobControl : public std::enable_shared_from_this<JobControl>
+enum class JobAction { Connect, RegisterSignal, Trigger, Cleanup };
+
+struct JobRequest {
+  JobAction action;
+  std::string arg;
+};
+
+class JobControl final : public QueueModule<JobRequest>,
+                         public std::enable_shared_from_this<JobControl>
 {
 public:
-  enum class Action { Connect, RegisterSignal, Trigger, Cleanup };
+  using Action = JobAction;
+  using Request = JobRequest;
 
-  using Request = struct Request {
-    Action action;
-    std::string arg;
-  };
+  explicit JobControl(const std::shared_ptr<Options> &options,
+                      const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                      const std::shared_ptr<ProcRegistry> &procRegistry);
 
-public:
-  explicit JobControl(const std::shared_ptr<Options> &options);
-  JobControl(JobControl const &) = delete;
-  auto operator=(JobControl const &) -> JobControl & = delete;
-  JobControl(JobControl &&) = delete;
-  auto operator=(JobControl &&) -> JobControl & = delete;
-  virtual ~JobControl() = default;
+private:
+  using ProcessNames = std::set<std::string>;
 
-public:
-  auto getShared() -> std::shared_ptr<JobControl> { return shared_from_this(); }
-  void setEventSource(bool enabled = true);
+  auto requestHandler(const Request &request) -> bool final;
 
   auto resetConnection() -> bool;
-  auto triggerCleanup() -> bool;
   auto registerForGroupSignal() -> bool;
+  auto requestTrigger(const std::string &groupName) -> bool; // called from DBus threads
   auto triggerGroup(const std::string &groupName) -> bool;
-
-  void setInProgress(const bool state) { m_inProgress = state; }
-  auto getInProgress() -> bool { return m_inProgress; }
-
-  auto getRegistered() -> bool { return m_registered; }
-  auto getSDBusObject() -> std::unique_ptr<sdbus::IObject> & { return m_sdbusObject; }
-
-  auto pushRequest(JobControl::Request &request) -> int;
+  auto triggerCleanup() -> bool;
+  void sendSignal(const ProcessNames &names, int signum, bool stoppedOnly = false);
 
 private:
-  auto requestHandler(const Request &request) -> bool;
-
-private:
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
+  std::shared_ptr<ProcRegistry> m_procRegistry = nullptr;
+  std::atomic<bool> m_inProgress = false;
+  // The object and proxy must be destroyed before the connection
   std::unique_ptr<sdbus::IConnection> m_sdbusConnection = nullptr;
   std::unique_ptr<sdbus::IObject> m_sdbusObject = nullptr;
   std::unique_ptr<sdbus::IProxy> m_sdbusSignalProxy = nullptr;
-  std::atomic<bool> m_inProgress = false;
-  bool m_registered = false;
 };
 
 } // namespace tkm::monitor

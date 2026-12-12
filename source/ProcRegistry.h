@@ -11,63 +11,71 @@
 
 #pragma once
 
-#include <cstdint>
+#include <map>
+#include <memory>
+#include <set>
 #include <string>
+#include <vector>
 
-#include "ContextEntry.h"
+#include "DataSource.h"
 #include "Options.h"
 #include "ProcEntry.h"
-
-#include "AsyncQueue.h"
-#include "SafeList.h"
 
 namespace tkm::monitor
 {
 
-class ProcRegistry : public IDataSource, public std::enable_shared_from_this<ProcRegistry>
+class ProcAcct;
+
+class ProcRegistry final : public DataSource
 {
 public:
-  explicit ProcRegistry(const std::shared_ptr<Options> &options);
-  ProcRegistry(ProcRegistry const &) = delete;
-  auto operator=(ProcRegistry const &) -> ProcRegistry & = delete;
-  ProcRegistry(ProcRegistry &&) = delete;
-  auto operator=(ProcRegistry &&) -> ProcRegistry & = delete;
-  virtual ~ProcRegistry() = default;
+  using ProcessList = std::map<int, std::shared_ptr<ProcEntry>>;
+
+  explicit ProcRegistry(const std::shared_ptr<Options> &options,
+                        const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                        const std::shared_ptr<ProcAcct> &procAcct = nullptr);
 
 public:
-  auto getShared() -> std::shared_ptr<ProcRegistry> { return shared_from_this(); }
-  void setEventSource(bool enabled = true);
-  void initFromProc();
+  // Synchronize the list with the existing processes from procfs
+  void updateProcessList();
+
+  // Scan procfs for the existing processes if we don't receive process events
+  void refreshProcessList();
+
+  // If enabled the process list is updated from process events and not by scanning procfs
+  void setEventDriven(bool enabled) { m_eventDriven = enabled; }
+  void processForked(int pid);
+  void processExecuted(int pid);
+  void processExited(int pid);
 
   void addProcEntry(int pid);
-  void updProcEntry(int pid);
-  void remProcEntry(int pid, bool sync = false);
-  void remProcEntry(const std::string &name, bool sync = false);
-  auto getProcEntry(int pid) -> const std::shared_ptr<ProcEntry>;
-  auto getProcEntry(const std::string &name) -> const std::shared_ptr<ProcEntry>;
-  auto getProcList() -> bswi::util::SafeList<std::shared_ptr<ProcEntry>> & { return m_procList; }
-  auto getContextList() -> bswi::util::SafeList<std::shared_ptr<ContextEntry>> &
-  {
-    return m_contextList;
-  }
-  void updContextEntryName(uint64_t ctxId, const std::string &name);
+  void remProcEntry(int pid);
+  auto getProcEntry(int pid) -> std::shared_ptr<ProcEntry>;
+  auto getProcList() -> const ProcessList &;
 
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  void updateProcessList();
   auto update(UpdateLane lane) -> bool final;
   auto update() -> bool final;
 
 private:
-  auto requestHandler(const Request &request) -> bool;
-  auto getProcNameForPID(int pid) -> std::string;
+  auto requestHandler(const Request &request) -> bool final;
+  void resolvePending();
+  void updateProcInfo();
+  void updateProcAcct();
+  void sendProcInfo(const std::shared_ptr<ICollector> &collector);
+  void sendProcAcct(const std::shared_ptr<ICollector> &collector);
+  void sendContextInfo(const std::shared_ptr<ICollector> &collector);
   auto isBlacklisted(const std::string &name) -> bool;
-  void createProcessEntry(int pid, const std::string &name);
 
 private:
-  bswi::util::SafeList<std::shared_ptr<ContextEntry>> m_contextList{"ProcRegistryContextList"};
-  bswi::util::SafeList<std::shared_ptr<ProcEntry>> m_procList{"ProcRegistryProcList"};
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
   std::shared_ptr<Options> m_options = nullptr;
+  std::shared_ptr<ProcAcct> m_procAcct = nullptr;
+  std::vector<std::string> m_blacklist; // process name prefixes
+  ProcessList m_procList;
+  // Processes reported by events and not yet read from procfs. We delay the read until the data is
+  // needed because most of the new processes will exec or exit shortly.
+  std::set<int> m_pendingPids;
+  tkm::msg::monitor::ProcInfo m_procInfo; // reused to avoid allocations for each request
+  bool m_eventDriven = false;
 };
 
 } // namespace tkm::monitor

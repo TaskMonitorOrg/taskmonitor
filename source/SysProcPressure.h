@@ -11,68 +11,47 @@
 
 #pragma once
 
+#include <deque>
+#include <string>
 #include <taskmonitor/taskmonitor.h>
 
-#include <utility>
-
-#include "AsyncQueue.h"
-#include "IDataSource.h"
-#include "Options.h"
-#include "SafeList.h"
+#include "DataSource.h"
+#include "ProcFile.h"
 
 namespace tkm::monitor
 {
 
-struct PressureStat : public std::enable_shared_from_this<PressureStat> {
-public:
-  explicit PressureStat(std::string name)
-  : m_name(std::move(name)) {};
-  PressureStat(PressureStat const &) = delete;
-  auto operator=(PressureStat const &) -> PressureStat & = delete;
-  PressureStat(PressureStat &&) = delete;
-  auto operator=(PressureStat &&) -> PressureStat & = delete;
-  ~PressureStat() = default;
+class StartupData;
 
-  void updateStats();
-  auto getName() -> const std::string & { return m_name; }
-  auto getDataSome() -> tkm::msg::monitor::PSIData & { return m_dataSome; }
-  auto getDataFull() -> tkm::msg::monitor::PSIData & { return m_dataFull; }
-
-private:
-  tkm::msg::monitor::PSIData m_dataSome;
-  tkm::msg::monitor::PSIData m_dataFull;
-  std::string m_name;
-};
-
-class SysProcPressure : public IDataSource, public std::enable_shared_from_this<SysProcPressure>
+class SysProcPressure final : public MessageSource<tkm::msg::monitor::SysProcPressure>
 {
 public:
-  explicit SysProcPressure(const std::shared_ptr<Options> &options);
-  SysProcPressure(SysProcPressure const &) = delete;
-  auto operator=(SysProcPressure const &) -> SysProcPressure & = delete;
-  SysProcPressure(SysProcPressure &&) = delete;
-  auto operator=(SysProcPressure &&) -> SysProcPressure & = delete;
-  virtual ~SysProcPressure() = default;
-
-public:
-  auto getShared() -> std::shared_ptr<SysProcPressure> { return shared_from_this(); }
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  auto getProcPressure() -> tkm::msg::monitor::SysProcPressure & { return m_psiData; }
-  auto getProcEntries() -> bswi::util::SafeList<std::shared_ptr<PressureStat>> &
-  {
-    return m_entries;
-  }
-  void setEventSource(bool enabled = true);
-  auto update() -> bool final;
+  explicit SysProcPressure(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                           const std::shared_ptr<StartupData> &startupData = nullptr);
 
 private:
-  auto requestHandler(const Request &request) -> bool;
+  auto updateStats() -> bool final;
 
 private:
-  bswi::util::SafeList<std::shared_ptr<PressureStat>> m_entries{"StatPressureList"};
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
-  tkm::msg::monitor::SysProcPressure m_psiData;
+  using PSIData = tkm::msg::monitor::PSIData;
+
+  struct Resource {
+    Resource(const std::string &path, PSIData *someData, PSIData *fullData)
+    : file(path)
+    , some(someData)
+    , full(fullData)
+    {
+    }
+    ProcFile file;
+    PSIData *some;
+    PSIData *full;
+  };
+
+  void addResource(const std::string &name, PSIData *some, PSIData *full);
+
+private:
+  std::deque<Resource> m_resources;
+  std::shared_ptr<StartupData> m_startupData = nullptr;
 };
 
 } // namespace tkm::monitor

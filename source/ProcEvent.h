@@ -11,49 +11,42 @@
 
 #pragma once
 
-#include <linux/netlink.h>
-#include <sys/socket.h>
+#include <memory>
 #include <taskmonitor/taskmonitor.h>
 
-#include "IDataSource.h"
+#include "DataSource.h"
 #include "Options.h"
-
-#include "AsyncQueue.h"
 #include "Pollable.h"
+#include "ProcRegistry.h"
+
+struct proc_event;
 
 namespace tkm::monitor
 {
 
-class ProcEvent : public bswi::event::Pollable,
-                  public IDataSource,
-                  public std::enable_shared_from_this<ProcEvent>
+class ProcEvent final : public bswi::event::Pollable,
+                        public MessageSource<tkm::msg::monitor::ProcEvent>,
+                        public std::enable_shared_from_this<ProcEvent>
 {
 public:
-  explicit ProcEvent(const std::shared_ptr<Options> &options);
-  ProcEvent(ProcEvent const &) = delete;
-  auto operator=(ProcEvent const &) -> ProcEvent & = delete;
-  ProcEvent(ProcEvent &&) = delete;
-  auto operator=(ProcEvent &&) -> ProcEvent & = delete;
-  ~ProcEvent() override;
+  explicit ProcEvent(const std::shared_ptr<Options> &options,
+                     const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                     const std::shared_ptr<ProcRegistry> &procRegistry);
+  ~ProcEvent() final;
 
 public:
-  auto getShared() -> std::shared_ptr<ProcEvent> { return shared_from_this(); }
-  auto getProcEventData() -> tkm::msg::monitor::ProcEvent & { return m_eventData; }
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  void setEventSource(bool enabled = true);
-
-  auto update() -> bool final { return true; };
+  void setEventSource(bool enabled = true) final;
+  auto update() -> bool final { return true; } // updated on events
 
 private:
+  void setupSocket(const std::shared_ptr<Options> &options);
   void startMonitoring();
-  auto requestHandler(const Request &request) -> bool;
+  auto readEvents() -> bool;
+  void processEvent(const struct proc_event &event);
 
 private:
-  std::shared_ptr<bswi::event::AsyncQueue<ProcEvent::Request>> m_queue = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
-  tkm::msg::monitor::ProcEvent m_eventData{};
-  struct sockaddr_nl m_addr = {};
-  int m_sockFd = -1;
+  std::shared_ptr<ProcRegistry> m_procRegistry = nullptr;
+  bool m_updateRegistry = false; // use the events to update the process list
 };
 
 } // namespace tkm::monitor

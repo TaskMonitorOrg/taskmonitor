@@ -13,61 +13,22 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "IDataSource.h"
-#include "Options.h"
-
-#include "AsyncQueue.h"
-#include "SafeList.h"
+#include "DataSource.h"
+#include "ProcFile.h"
 
 namespace tkm::monitor
 {
 
-struct BuddyInfo : public std::enable_shared_from_this<BuddyInfo> {
-public:
-  explicit BuddyInfo(const std::string &name, const std::string &zone)
-  {
-    m_data.set_name(name);
-    m_data.set_zone(zone);
-    m_hash = tkm::jnkHsh(std::string(name + zone).c_str());
-  };
-  BuddyInfo(BuddyInfo const &) = delete;
-  auto operator=(BuddyInfo const &) -> BuddyInfo & = delete;
-  BuddyInfo(BuddyInfo &&) = delete;
-  auto operator=(BuddyInfo &&) -> BuddyInfo & = delete;
-  ~BuddyInfo() = default;
-
-  auto getHash() -> uint64_t { return m_hash; }
-  auto getData() -> tkm::msg::monitor::BuddyInfo & { return m_data; }
-
-private:
-  tkm::msg::monitor::BuddyInfo m_data;
-  uint64_t m_hash;
-};
-
-class SysProcBuddyInfo : public IDataSource, public std::enable_shared_from_this<SysProcBuddyInfo>
+class SysProcBuddyInfo final : public MessageSource<tkm::msg::monitor::SysProcBuddyInfo>
 {
 public:
-  explicit SysProcBuddyInfo(const std::shared_ptr<Options> &options);
-  SysProcBuddyInfo(SysProcBuddyInfo const &) = delete;
-  auto operator=(SysProcBuddyInfo const &) -> SysProcBuddyInfo & = delete;
-  SysProcBuddyInfo(SysProcBuddyInfo &&) = delete;
-  auto operator=(SysProcBuddyInfo &&) -> SysProcBuddyInfo & = delete;
-  virtual ~SysProcBuddyInfo() = default;
-
-public:
-  auto getShared() -> std::shared_ptr<SysProcBuddyInfo> { return shared_from_this(); }
-  auto getBuddyInfoList() -> bswi::util::SafeList<std::shared_ptr<BuddyInfo>> & { return m_nodes; }
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  void setEventSource(bool enabled = true);
-  auto update() -> bool final;
+  explicit SysProcBuddyInfo(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);
 
 private:
-  auto requestHandler(const Request &request) -> bool;
+  auto updateStats() -> bool final;
 
 private:
-  bswi::util::SafeList<std::shared_ptr<BuddyInfo>> m_nodes{"BuddyInfoList"};
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
+  ProcFile m_file{"/proc/buddyinfo"};
 };
 
 } // namespace tkm::monitor

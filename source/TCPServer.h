@@ -11,35 +11,21 @@
 
 #pragma once
 
-#include <netinet/in.h>
-#include <sys/socket.h>
-
-#include "Options.h"
-#include "Pollable.h"
+#include "SocketServer.h"
 
 namespace tkm::monitor
 {
 
-class TCPServer : public bswi::event::Pollable, public std::enable_shared_from_this<TCPServer>
+class TCPServer final : public SocketServer
 {
 public:
-  explicit TCPServer(const std::shared_ptr<Options> &options);
-  TCPServer(TCPServer const &) = delete;
-  auto operator=(TCPServer const &) -> TCPServer & = delete;
-  TCPServer(TCPServer &&) = delete;
-  auto operator=(TCPServer &&) -> TCPServer & = delete;
-  ~TCPServer() override;
-
-  auto getShared() -> std::shared_ptr<TCPServer> { return shared_from_this(); }
-  void setEventSource(bool enabled = true);
-  void bindAndListen();
-  void invalidate();
+  explicit TCPServer(const std::shared_ptr<Options> &options,
+                     const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                     const std::shared_ptr<StateManager> &stateManager,
+                     const std::shared_ptr<DataSourceRegistry> &dataSources);
 
 private:
-  std::shared_ptr<Options> m_options = nullptr;
-  struct sockaddr_in m_addr{};
-  int m_sockFd = -1;
-  bool m_bound = false;
+  auto createSocket() -> int final;
 };
 
 } // namespace tkm::monitor

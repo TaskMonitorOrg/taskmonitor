@@ -65,6 +65,7 @@ Reader::Reader(const std::shared_ptr<Options> options, Reader::Type type)
           tkm::msg::monitor::Message msg;
           envelope.mesg().UnpackTo(&msg);
 
+          std::scoped_lock lk(m_mutex);
           switch (msg.type()) {
           case tkm::msg::monitor::Message_Type_SetSession: {
             msg.payload().UnpackTo(&m_sessionInfo);
@@ -154,8 +155,6 @@ Reader::Reader(const std::shared_ptr<Options> options, Reader::Type type)
       bswi::event::IPollable::Events::Level,
       bswi::event::IEventSource::Priority::Normal);
 
-  // We are ready for events only after connect
-  setPrepare([]() { return false; });
   // If the event is removed we stop the main application
   setFinalize([]() { logInfo() << "Device connection terminated"; });
 }
@@ -336,9 +335,7 @@ auto Reader::connectINET() -> int
     return -1;
   }
 
-  // We are ready to process events
   logInfo() << "Connected to monitor";
-  setPrepare([]() { return true; });
 
   return 0;
 }
@@ -359,9 +356,7 @@ auto Reader::connectUNIX() -> int
     return -1;
   }
 
-  // We are ready to process events
   logInfo() << "UDS reader connected to server";
-  setPrepare([]() { return true; });
 
   return 0;
 }

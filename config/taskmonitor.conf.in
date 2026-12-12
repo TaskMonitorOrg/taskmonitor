@@ -42,6 +42,14 @@ EnableUDSServer=false
 EnableStartupData=false
 ; Enable ProcInfo file descriptors count data collector
 EnableProcFDCount=false
+; Suspend the data collection while no collector is connected to reduce the CPU
+; usage. The data is updated when the first collector connects. The CPU usage
+; in this update is the average since the last update before the suspend, or 0 if
+; there is no previous update.
+; The process events are still received to keep the counters and the process list.
+; If EnableStartupData is active the data collection is suspended only after the
+; startup data cache is dropped (see StartupDataCleanupTime).
+SuspendIfIdle=false
 ; Collect data for SysProcVMStat (/proc/vmstat)
 ; If WITH_VM_STAT is disabled at build time this option has no effect
 EnableSysProcVMStat=false

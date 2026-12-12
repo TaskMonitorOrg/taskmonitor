@@ -13,59 +13,22 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "AsyncQueue.h"
-#include "IDataSource.h"
-#include "Options.h"
-#include "SafeList.h"
+#include "DataSource.h"
+#include "ProcFile.h"
 
 namespace tkm::monitor
 {
-struct DiskStat : public std::enable_shared_from_this<DiskStat> {
-public:
-  explicit DiskStat(const std::string &name, uint32_t major, uint32_t minor)
-  {
-    m_data.set_node_major(major);
-    m_data.set_node_minor(minor);
-    m_data.set_name(name);
-  };
-  DiskStat(DiskStat const &) = delete;
-  auto operator=(DiskStat const &) -> DiskStat & = delete;
-  DiskStat(DiskStat &&) = delete;
-  auto operator=(DiskStat &&) -> DiskStat & = delete;
-  ~DiskStat() = default;
 
-public:
-  auto getData() -> tkm::msg::monitor::DiskStatEntry & { return m_data; }
-
-private:
-  tkm::msg::monitor::DiskStatEntry m_data;
-};
-
-class SysProcDiskStats : public IDataSource, public std::enable_shared_from_this<SysProcDiskStats>
+class SysProcDiskStats final : public MessageSource<tkm::msg::monitor::SysProcDiskStats>
 {
 public:
-  explicit SysProcDiskStats(const std::shared_ptr<Options> &options);
-  SysProcDiskStats(SysProcDiskStats const &) = delete;
-  auto operator=(SysProcDiskStats const &) -> SysProcDiskStats & = delete;
-  SysProcDiskStats(SysProcDiskStats &&) = delete;
-  auto operator=(SysProcDiskStats &&) -> SysProcDiskStats & = delete;
-  virtual ~SysProcDiskStats() = default;
-
-public:
-  auto getShared() -> std::shared_ptr<SysProcDiskStats> { return shared_from_this(); }
-  auto getDiskStatList() -> bswi::util::SafeList<std::shared_ptr<DiskStat>> & { return m_disks; }
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  void setEventSource(bool enabled = true);
-  auto update() -> bool final;
+  explicit SysProcDiskStats(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);
 
 private:
-  auto requestHandler(const Request &request) -> bool;
+  auto updateStats() -> bool final;
 
 private:
-  bswi::util::SafeList<std::shared_ptr<DiskStat>> m_disks{"DiskStatList"};
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
-  tkm::msg::monitor::SysProcDiskStats m_diskStats;
+  ProcFile m_file{"/proc/diskstats"};
 };
 
 } // namespace tkm::monitor

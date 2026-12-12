@@ -35,6 +35,7 @@ public:
     TxBufferSize,
     MsgBufferSize,
     EnableProcFDCount,
+    SuspendIfIdle,
     ProdModeFastLaneInt,
     ProdModePaceLaneInt,
     ProdModeSlowLaneInt,
@@ -90,6 +91,7 @@ public:
   auto getConfigFile() -> std::shared_ptr<bswi::kf::KeyFile> { return m_configFile; }
 
 private:
+  auto hasProperty(const std::string &section, const std::string &prop) -> bool;
   auto getStringOrDefault(const std::string &section,
                           const std::string &prop,
                           Defaults::Default defval) -> const std::string;

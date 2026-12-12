@@ -9,97 +9,32 @@
  *-
  */
 
-#include <gtest/gtest.h>
-#include <taskmonitor/taskmonitor.h>
-#include <thread>
+#include <unistd.h>
 
-#include "../tests/dummy/Application.h"
-#include "../tests/dummy/Client.h"
-#include "../tests/dummy/Collector.h"
-#include "Helpers.h"
+#include "../tests/dummy/ModuleTest.h"
+#include "SysProcMemInfo.h"
 
 using namespace tkm::monitor;
 
-static std::unique_ptr<Application> app = nullptr;
-
-static void appRun()
+class GTestSysProcMemInfo : public ModuleTest
 {
-  App()->run();
-}
-
-class GTestSysProcMemInfo : public ::testing::Test
-{
-protected:
-  GTestSysProcMemInfo();
-  ~GTestSysProcMemInfo() override;
-
-  void SetUp() override;
-  void TearDown() override;
-
-protected:
-  std::unique_ptr<std::thread> m_ownThread = nullptr;
-  std::shared_ptr<Collector> m_collector = nullptr;
-  std::shared_ptr<Client> m_client = nullptr;
-  int m_sockets[2]{};
 };
-
-GTestSysProcMemInfo::GTestSysProcMemInfo()
-{
-  app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "assets/taskmonitor.conf");
-  m_ownThread = std::make_unique<std::thread>(appRun);
-}
-
-GTestSysProcMemInfo::~GTestSysProcMemInfo()
-{
-  App()->stop();
-  m_ownThread->join();
-  app.reset();
-}
-
-void GTestSysProcMemInfo::SetUp()
-{
-  EXPECT_NE(socketpair(AF_UNIX, SOCK_STREAM, 0, m_sockets), -1);
-  m_collector = std::make_shared<Collector>(m_sockets[0]);
-  m_collector->setEventSource(true);
-  m_client = std::make_shared<Client>(m_sockets[1]);
-  m_client->setEventSource(true);
-
-  App()->m_sysProcMemInfo = std::make_shared<SysProcMemInfo>(App()->getOptions());
-  App()->getSysProcMemInfo()->setEventSource(true);
-}
-
-void GTestSysProcMemInfo::TearDown()
-{
-  App()->getSysProcMemInfo()->setEventSource(false);
-  m_collector->setEventSource(false);
-  m_client->setEventSource(false);
-}
-
-TEST_F(GTestSysProcMemInfo, UpdateMemInfo)
-{
-  App()->getSysProcMemInfo()->update();
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
-}
 
 TEST_F(GTestSysProcMemInfo, RequestData)
 {
-  App()->getSysProcMemInfo()->update();
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  auto module = createModule<SysProcMemInfo>(m_app->getEventLoop());
 
-  SysProcMemInfo::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
-  App()->getSysProcMemInfo()->pushRequest(rq);
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  module->update();
 
-  // Unpack message from envelope
-  tkm::msg::monitor::Message msg;
-  m_client->getLastEnvelope().mesg().UnpackTo(&msg);
-  EXPECT_EQ(msg.type(), tkm::msg::monitor::Message_Type_Data);
-
-  // Unpack data from message
-  tkm::msg::monitor::Data data;
-  msg.payload().UnpackTo(&data);
-  EXPECT_EQ(data.what(), tkm::msg::monitor::Data_What_SysProcMemInfo);
+  const auto payload = requestData<tkm::msg::monitor::SysProcMemInfo>(
+      *module, tkm::msg::monitor::Data_What_SysProcMemInfo);
+  EXPECT_EQ(payload.mem_total(),
+            static_cast<uint64_t>(sysconf(_SC_PHYS_PAGES)) *
+                static_cast<uint64_t>(getpagesize()) / 1024);
+  EXPECT_GT(payload.mem_available(), 0);
+  EXPECT_GT(payload.mem_cached(), 0);
+  EXPECT_LE(payload.mem_percent(), 100);
+  EXPECT_LE(payload.swap_percent(), 100);
 }
 
 auto main(int argc, char **argv) -> int

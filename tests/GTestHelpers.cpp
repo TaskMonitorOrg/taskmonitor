@@ -98,6 +98,22 @@ TEST_F(GTestHelpers, GetGRPContextName_FromSelf)
   }
 }
 
+TEST_F(GTestHelpers, GetContainerNameFromCgroup)
+{
+  using tkm::getContainerNameFromCgroup;
+
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc/", "0::/lxc/test"), "test");
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc/", "0::/lxc/test/init.scope"), "test");
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc", "0::/lxc/test/init.scope"), "test");
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc.payload.", "0::/lxc.payload.test/a"), "test");
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc/", "12:cpu,cpuacct:/lxc/a:b/c"), "a:b");
+
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc/", "0::/user.slice"), "unknown");
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc/", "0::/lxc/"), "unknown");
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc/", "0::/"), "unknown");
+  EXPECT_EQ(getContainerNameFromCgroup("/lxc/", ""), "unknown");
+}
+
 auto main(int argc, char **argv) -> int
 {
   ::testing::InitGoogleTest(&argc, argv);

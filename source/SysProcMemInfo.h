@@ -13,36 +13,26 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "AsyncQueue.h"
-#include "IDataSource.h"
-#include "Options.h"
+#include "DataSource.h"
+#include "ProcFile.h"
 
 namespace tkm::monitor
 {
-class SysProcMemInfo : public IDataSource, public std::enable_shared_from_this<SysProcMemInfo>
+
+class StartupData;
+
+class SysProcMemInfo final : public MessageSource<tkm::msg::monitor::SysProcMemInfo>
 {
 public:
-  explicit SysProcMemInfo(const std::shared_ptr<Options> &options);
-  SysProcMemInfo(SysProcMemInfo const &) = delete;
-  auto operator=(SysProcMemInfo const &) -> SysProcMemInfo & = delete;
-  SysProcMemInfo(SysProcMemInfo &&) = delete;
-  auto operator=(SysProcMemInfo &&) -> SysProcMemInfo & = delete;
-  virtual ~SysProcMemInfo() = default;
-
-public:
-  auto getShared() -> std::shared_ptr<SysProcMemInfo> { return shared_from_this(); }
-  auto getProcMemInfo() -> tkm::msg::monitor::SysProcMemInfo & { return m_memInfo; }
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  void setEventSource(bool enabled = true);
-  auto update() -> bool final;
+  explicit SysProcMemInfo(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                          const std::shared_ptr<StartupData> &startupData = nullptr);
 
 private:
-  auto requestHandler(const Request &request) -> bool;
+  auto updateStats() -> bool final;
 
 private:
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
-  tkm::msg::monitor::SysProcMemInfo m_memInfo;
+  ProcFile m_file{"/proc/meminfo"};
+  std::shared_ptr<StartupData> m_startupData = nullptr;
 };
 
 } // namespace tkm::monitor

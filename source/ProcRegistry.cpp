@@ -9,540 +9,277 @@
  *-
  */
 
+#include "ProcRegistry.h"
+#include "Helpers.h"
 #include "Logger.h"
-#if __has_include(<filesystem>)
-#include <filesystem>
-namespace fs = std::filesystem;
-#else
-#include <experimental/filesystem>
-namespace fs = std::experimental::filesystem;
+#ifdef WITH_PROC_ACCT
+#include "ProcAcct.h"
 #endif
 
-#include "Helpers.h"
-
-#include "Application.h"
-#include "ProcRegistry.h"
+#include <algorithm>
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <dirent.h>
+#include <iterator>
+#include <utility>
 
 namespace tkm::monitor
 {
 
-static auto doCommitProcList(const std::shared_ptr<ProcRegistry> &mgr) -> bool;
-static auto doCommitContextList(const std::shared_ptr<ProcRegistry> &mgr) -> bool;
-static auto doCollectAndSend(const std::shared_ptr<ProcRegistry> &mgr,
-                             const IDataSource::Request &rq) -> bool;
-static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const IDataSource::Request &rq) -> bool;
-static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const IDataSource::Request &rq) -> bool;
-static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                        const IDataSource::Request &rq) -> bool;
-
-ProcRegistry::ProcRegistry(const std::shared_ptr<Options> &options)
-: m_options(options)
+static auto getExportList(bool withProcAcct) -> std::vector<IDataSource::Export>
 {
-  m_queue = std::make_shared<AsyncQueue<Request>>(
-      "ProcRegistryEventQueue", [this](const Request &request) { return requestHandler(request); });
+  std::vector<IDataSource::Export> exports = {
+      {tkm::msg::collector::Request_Type_GetProcInfo,
+       tkm::strings::CollectAndSendProcInfo,
+       IDataSource::UpdateLane::Pace,
+       tkm::msg::monitor::SessionInfo_DataSource_ProcInfo},
+      {tkm::msg::collector::Request_Type_GetContextInfo,
+       tkm::strings::CollectAndSendContextInfo,
+       IDataSource::UpdateLane::Pace,
+       tkm::msg::monitor::SessionInfo_DataSource_ContextInfo},
+  };
+  if (withProcAcct) {
+    exports.push_back({tkm::msg::collector::Request_Type_GetProcAcct,
+                       tkm::strings::CollectAndSendProcAcct,
+                       IDataSource::UpdateLane::Slow,
+                       tkm::msg::monitor::SessionInfo_DataSource_ProcAcct});
+  }
+  return exports;
 }
 
-auto ProcRegistry::pushRequest(Request &request) -> int
+ProcRegistry::ProcRegistry(const std::shared_ptr<Options> &options,
+                           const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                           const std::shared_ptr<ProcAcct> &procAcct)
+: DataSource("ProcRegistry", eventLoop, UpdateLane::Any, getExportList(procAcct != nullptr))
+, m_options(options)
+, m_procAcct(procAcct)
 {
-  return m_queue->push(request);
-}
-
-void ProcRegistry::setEventSource(bool enabled)
-{
-  if (enabled) {
-    App()->addEventSource(m_queue);
-    if (m_options->getFor(Options::Key::ReadProcAtInit) == "true") {
-      initFromProc();
+  if (m_options->hasConfigFile()) {
+    for (const auto &prop : m_options->getConfigFile()->getProperties("blacklist", -1)) {
+      m_blacklist.push_back(prop.key);
     }
-  } else {
-    App()->remEventSource(m_queue);
   }
 }
 
 auto ProcRegistry::requestHandler(const Request &request) -> bool
 {
-  if (request.action == tkm::strings::CommitProcList) {
-    return doCommitProcList(getShared());
+  if (request.action == tkm::strings::UpdateProcessList) {
+    updateProcessList();
+  } else if (request.action == tkm::strings::CollectAndSendProcInfo) {
+    sendProcInfo(request.collector);
+  } else if (request.action == tkm::strings::CollectAndSendProcAcct) {
+    sendProcAcct(request.collector);
+  } else if (request.action == tkm::strings::CollectAndSendContextInfo) {
+    sendContextInfo(request.collector);
+  } else {
+    logError() << "ProcRegistry: Unknown action request: " << request.action;
+    return false;
   }
-  if (request.action == tkm::strings::CommitContextList) {
-    return doCommitContextList(getShared());
-  }
-  if (request.action == tkm::strings::CollectAndSend) {
-    return doCollectAndSend(getShared(), request);
-  }
-  if (request.action == tkm::strings::CollectAndSendProcAcct) {
-    return doCollectAndSendProcAcct(getShared(), request);
-  }
-  if (request.action == tkm::strings::CollectAndSendProcInfo) {
-    return doCollectAndSendProcInfo(getShared(), request);
-  }
-  if (request.action == tkm::strings::CollectAndSendContextInfo) {
-    return doCollectAndSendContextInfo(getShared(), request);
-  }
-
-  logError() << "ProcRegistry: Unknown action request: " << request.action;
-
-  return false;
+  return true;
 }
 
-void ProcRegistry::initFromProc()
+void ProcRegistry::updateProcessList()
 {
-  std::string path = "/proc";
-
-  logDebug() << "Read existing proc entries";
-  for (const auto &entry : fs::directory_iterator(path)) {
-    int pid = -1;
-
-    try {
-      pid = std::stoi(entry.path().filename());
-    } catch (...) {
-      continue;
-    }
-
-    if (pid != -1) {
-      std::string procName;
-
-      try {
-        procName = getProcNameForPID(pid);
-      } catch (...) {
-        logError() << "Failed to read procname for pid=" << pid;
-        continue;
-      }
-
-      if (!isBlacklisted(procName)) {
-        createProcessEntry(pid, procName);
-      }
-    }
+  auto *dir = ::opendir("/proc");
+  if (dir == nullptr) {
+    logError() << "Fail to read /proc directory: " << ::strerror(errno);
+    return;
   }
 
-#ifdef WITH_JOB_CONTROL
-  if (App()->getJobControl() != nullptr) {
-    JobControl::Request request = {.action = JobControl::Action::Cleanup, .arg = ""};
-    App()->getJobControl()->pushRequest(request);
+  std::set<int> pids;
+  while (const auto *entry = ::readdir(dir)) {
+    if ((entry->d_name[0] >= '1') && (entry->d_name[0] <= '9')) {
+      pids.insert(std::atoi(entry->d_name));
+    }
   }
-#endif
+  ::closedir(dir);
+
+  // Remove the entries for the processes which don't exist anymore
+  for (auto it = m_procList.begin(); it != m_procList.end();) {
+    it = (pids.count(it->first) == 0) ? m_procList.erase(it) : std::next(it);
+  }
+
+  m_pendingPids.clear();
+  for (const auto pid : pids) {
+    if (m_procList.count(pid) == 0) {
+      addProcEntry(pid);
+    }
+  }
 }
 
-auto ProcRegistry::getProcEntry(int pid) -> const std::shared_ptr<ProcEntry>
+void ProcRegistry::refreshProcessList()
 {
-  std::shared_ptr<ProcEntry> retEntry = nullptr;
-
-  m_procList.foreach ([pid, &retEntry](const std::shared_ptr<ProcEntry> &entry) {
-    if (entry->getPid() == pid) {
-      retEntry = entry;
-    }
-  });
-
-  return retEntry;
+  if (!m_eventDriven) {
+    updateProcessList();
+  }
 }
 
-auto ProcRegistry::getProcEntry(const std::string &name) -> const std::shared_ptr<ProcEntry>
+void ProcRegistry::processForked(int pid)
 {
-  std::shared_ptr<ProcEntry> retEntry = nullptr;
+  m_procList.erase(pid); // the kernel can reuse the PID
+  m_pendingPids.insert(pid);
+}
 
-  m_procList.foreach ([&name, &retEntry](const std::shared_ptr<ProcEntry> &entry) {
-    if (entry->getName() == name) {
-      retEntry = entry;
-    }
-  });
+void ProcRegistry::processExecuted(int pid)
+{
+  m_pendingPids.insert(pid); // the process name is changed
+}
 
-  return retEntry;
+void ProcRegistry::processExited(int pid)
+{
+  m_pendingPids.erase(pid);
+  m_procList.erase(pid);
+}
+
+void ProcRegistry::resolvePending()
+{
+  for (const auto pid : std::exchange(m_pendingPids, {})) {
+    addProcEntry(pid);
+  }
 }
 
 void ProcRegistry::addProcEntry(int pid)
 {
-  auto found = false;
+  const auto stat = ProcStat::read(pid);
 
-  m_procList.foreach ([&found, pid](const std::shared_ptr<ProcEntry> &entry) {
-    if (entry->getPid() == pid) {
-      found = true;
-    }
-  });
-
-  if (!found) {
-    std::string procName;
-
-    try {
-      procName = getProcNameForPID(pid);
-    } catch (...) {
-      logDebug() << "Proc entry removed before entry added";
-      return;
-    }
-
-    if (!isBlacklisted(procName)) {
-      createProcessEntry(pid, procName);
-    }
+  if (!stat.has_value() || stat->name.empty() || isBlacklisted(stat->name)) {
+    m_procList.erase(pid);
+    return;
   }
+
+  auto &entry = m_procList[pid];
+  if ((entry != nullptr) && entry->isSameProcess(*stat)) {
+    entry->setName(stat->name);
+    return;
+  }
+
+  entry = std::make_shared<ProcEntry>(pid, *stat, m_options);
+  logDebug() << "Add process monitoring for pid=" << pid << " name=" << entry->getName()
+             << " context=" << entry->getData().ctx_name();
 }
 
-void ProcRegistry::updProcEntry(int pid)
+void ProcRegistry::remProcEntry(int pid)
 {
-  m_procList.foreach ([this, pid](const std::shared_ptr<ProcEntry> &entry) {
-    if (entry->getPid() == pid) {
-      std::string procName;
-
-      try {
-        procName = getProcNameForPID(pid);
-      } catch (...) {
-        logWarn() << "Proc entry removed before entry updated";
-        return;
-      }
-
-      if (entry->getName() == procName) {
-        return;
-      }
-
-      if (isBlacklisted(procName)) {
-        m_procList.remove(entry);
-      } else {
-        logDebug() << "Update process name for pid=" << pid << " name=" << procName;
-        entry->setName(procName);
-      }
-    }
-  });
-  m_procList.commit(); // sync commit
+  processExited(pid);
 }
 
-void ProcRegistry::remProcEntry(int pid, bool sync)
+auto ProcRegistry::getProcList() -> const ProcessList &
 {
-  m_procList.foreach ([this, pid](const std::shared_ptr<ProcEntry> &entry) {
-    if (entry->getPid() == pid) {
-      logDebug() << "Found entry to remove with pid " << pid;
-      m_procList.remove(entry);
-    }
-  });
-
-  if (sync) {
-    m_procList.commit();
-  } else {
-    ProcRegistry::Request rq = {.action = tkm::strings::CommitProcList, .collector = nullptr};
-    pushRequest(rq);
-  }
+  resolvePending();
+  return m_procList;
 }
 
-void ProcRegistry::remProcEntry(const std::string &name, bool sync)
+auto ProcRegistry::getProcEntry(int pid) -> std::shared_ptr<ProcEntry>
 {
-  m_procList.foreach ([this, &name](const std::shared_ptr<ProcEntry> &entry) {
-    if (entry->getName() == name) {
-      logDebug() << "Found entry to remove with pid " << entry->getPid();
-      m_procList.remove(entry);
-    }
-  });
-
-  if (sync) {
-    m_procList.commit();
-  } else {
-    ProcRegistry::Request rq = {.action = tkm::strings::CommitProcList, .collector = nullptr};
-    pushRequest(rq);
-  }
+  const auto &procList = getProcList();
+  const auto it = procList.find(pid);
+  return (it != procList.end()) ? it->second : nullptr;
 }
 
 auto ProcRegistry::isBlacklisted(const std::string &name) -> bool
 {
-  if (m_options->hasConfigFile()) {
-    const std::vector<bswi::kf::Property> props =
-        m_options->getConfigFile()->getProperties("blacklist", -1);
-    for (const auto &prop : props) {
-      if (name.rfind(prop.key, 0) != std::string::npos) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-auto ProcRegistry::getProcNameForPID(int pid) -> std::string
-{
-  auto statusPath = fs::path("/proc") / fs::path(std::to_string(pid)) / fs::path("status");
-  std::ifstream statusStream{statusPath};
-
-  if (!statusStream.is_open()) {
-    logDebug() << "Failed to open status file for pid " << pid;
-    throw std::runtime_error("Fail to open /proc/<pid>/status file");
-  }
-
-  std::string line;
-  while (std::getline(statusStream, line)) {
-    std::vector<std::string> tokens;
-    std::stringstream ss(line);
-    std::string buf;
-
-    if (line.find("Name") == std::string::npos) {
-      break;
-    }
-
-    while (ss >> buf) {
-      tokens.push_back(buf);
-    }
-
-    if (tokens.size() < 2) {
-      logError() << "Proc status file parse error";
-      throw std::runtime_error("Fail to parse /proc/<pid>/status file");
-    }
-
-    std::string name{tokens[1]};
-    for (size_t i = 2; i < tokens.size(); i++) {
-      name.append(" " + tokens[i]);
-    }
-
-    return name;
-  }
-
-  logError() << "Failed to parse status file for pid " << pid;
-  throw std::runtime_error("Fail to find the process name");
-}
-
-void ProcRegistry::createProcessEntry(int pid, const std::string &name)
-{
-  std::shared_ptr<ProcEntry> procEntry = nullptr;
-
-  try {
-    procEntry = std::make_shared<ProcEntry>(pid, name);
-  } catch (std::exception &e) {
-    logError() << "Cannot create ProcEntry object for pid=" << pid << " name=" << name
-               << ". Reason=" << e.what();
-    return;
-  }
-
-  // ProcInfo is on default ProcRegistry interval
-  procEntry->setUpdateInterval(getUpdateInterval());
-
-  logDebug() << "Add process monitoring for pid=" << pid << " name=" << name
-             << " context=" << procEntry->getData().ctx_name();
-  m_procList.append(procEntry, true);
-
-  bool found = false;
-  m_contextList.foreach ([&found, &procEntry](const std::shared_ptr<ContextEntry> &ctxEntry) {
-    if (procEntry->getContextId() == ctxEntry->getContextId()) {
-      found = true;
-    }
-  });
-
-  if (!found) {
-    std::shared_ptr<ContextEntry> ctxEntry = std::make_shared<ContextEntry>(
-        procEntry->getData().ctx_id(), procEntry->getData().ctx_name());
-    m_contextList.append(ctxEntry, true);
-  }
-}
-
-void ProcRegistry::updContextEntryName(uint64_t ctxId, const std::string &name)
-{
-  getContextList().foreach ([ctxId, name](const std::shared_ptr<ContextEntry> &ctxEntry) {
-    if (ctxEntry->getContextId() == ctxId) {
-      ctxEntry->setContextName(name);
-    }
+  return std::any_of(m_blacklist.begin(), m_blacklist.end(), [&name](const std::string &prefix) {
+    return name.rfind(prefix, 0) == 0;
   });
 }
 
 auto ProcRegistry::update(UpdateLane lane) -> bool
 {
-#ifndef WITH_PROC_EVENT
-  updateProcessList();
-#else
-  if (App()->getProcEvent() != nullptr) {
-    if (m_options->getFor(Options::Key::UpdateOnProcEvent) !=
-        tkmDefaults.valFor(Defaults::Val::True)) {
-      updateProcessList();
-    }
-  } else {
-    updateProcessList();
-  }
-#endif
+  refreshProcessList();
 
   // We update ProcInfo data on Pace interval and ProcAcct on Slow interval
-  if ((lane != UpdateLane::Pace) && (lane != UpdateLane::Slow)) {
-    return true;
+  if (lane == UpdateLane::Pace) {
+    updateProcInfo();
+  } else if (lane == UpdateLane::Slow) {
+    updateProcAcct();
   }
-
-  m_procList.foreach ([&lane](const std::shared_ptr<ProcEntry> &entry) {
-    if (lane == UpdateLane::Slow) {
-#ifdef WITH_PROC_ACCT
-      if (App()->getProcAcct() != nullptr) {
-        entry->update(tkmDefaults.valFor(Defaults::Val::ProcAcct));
-      }
-#endif
-    } else {
-      entry->update(tkmDefaults.valFor(Defaults::Val::ProcInfo));
-    }
-  });
 
   return true;
 }
 
 auto ProcRegistry::update() -> bool
 {
-#ifndef WITH_PROC_EVENT
-  updateProcessList();
-#else
-  if (App()->getProcEvent() != nullptr) {
-    if (m_options->getFor(Options::Key::UpdateOnProcEvent) !=
-        tkmDefaults.valFor(Defaults::Val::True)) {
-      updateProcessList();
-    }
-  } else {
-    updateProcessList();
-  }
-#endif
-  m_procList.foreach ([](const std::shared_ptr<ProcEntry> &entry) { entry->update(); });
+  update(UpdateLane::Pace);
+  updateProcAcct();
   return true;
 }
 
-void ProcRegistry::updateProcessList()
+void ProcRegistry::updateProcInfo()
 {
-  const fs::path procPath{"/proc"};
-  for (auto const &procEntry : fs::directory_iterator{procPath}) {
-#if __has_include(<filesystem>)
-    if (procEntry.is_directory()) {
-#else
-    if (fs::is_directory(procEntry.status())) {
-#endif
-      try {
-        int pid = std::stoi(procEntry.path().filename());
-        addProcEntry(pid);
-      } catch (...) {
-        continue;
-      }
-    }
+  resolvePending();
+
+  for (auto it = m_procList.begin(); it != m_procList.end();) {
+    const auto name = it->second->getName();
+    const auto keep = it->second->update() &&
+                      ((it->second->getName() == name) || !isBlacklisted(it->second->getName()));
+    it = keep ? std::next(it) : m_procList.erase(it);
   }
 }
 
-static auto doCommitProcList(const std::shared_ptr<ProcRegistry> &mgr) -> bool
-{
-  mgr->getProcList().commit();
-  return true;
-}
-
-static auto doCommitContextList(const std::shared_ptr<ProcRegistry> &mgr) -> bool
-{
-  mgr->getContextList().commit();
-  return true;
-}
-
-static auto doCollectAndSend(const std::shared_ptr<ProcRegistry> &mgr,
-                             const IDataSource::Request &rq) -> bool
-{
-  bool status = false;
-
-  if (rq.argument == tkm::strings::SlowLane) {
-    status = doCollectAndSendProcAcct(mgr, rq);
-  } else if (rq.argument == tkm::strings::PaceLane) {
-    status = doCollectAndSendProcInfo(mgr, rq);
-    if (status) {
-      status = doCollectAndSendContextInfo(mgr, rq);
-    }
-  } else {
-    status = true; // nothing to do for Fast or Any
-  }
-
-  return status;
-}
-
-static auto doCollectAndSendProcAcct(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const IDataSource::Request &rq) -> bool
+void ProcRegistry::updateProcAcct()
 {
 #ifdef WITH_PROC_ACCT
-  // We ignore unexpected request for procacct data if not enabled
-  if (App()->getProcAcct() == nullptr) {
-    return true;
+  if ((m_procAcct == nullptr) || (getCollectorCount() == 0)) {
+    return;
   }
 
-  mgr->getProcList().foreach ([&rq](const std::shared_ptr<ProcEntry> &entry) {
-    tkm::msg::monitor::Data data;
-
-    data.set_what(tkm::msg::monitor::Data_What_ProcAcct);
-
-    struct timespec currentTime{};
-    clock_gettime(CLOCK_REALTIME, &currentTime);
-    data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-    clock_gettime(CLOCK_MONOTONIC, &currentTime);
-    data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-
-    data.mutable_payload()->PackFrom(entry->getAcct());
-    rq.collector->sendData(data);
-  });
-#endif
-  static_cast<void>(mgr);
-  static_cast<void>(rq);
-  return true;
-}
-
-static auto doCollectAndSendProcInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                     const IDataSource::Request &rq) -> bool
-{
-  tkm::msg::monitor::ProcInfo procInfo;
-  tkm::msg::monitor::Data data;
-
-  data.set_what(tkm::msg::monitor::Data_What_ProcInfo);
-
-  struct timespec currentTime{};
-  clock_gettime(CLOCK_REALTIME, &currentTime);
-  data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-  clock_gettime(CLOCK_MONOTONIC, &currentTime);
-  data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-
-  mgr->getProcList().foreach ([&procInfo](const std::shared_ptr<ProcEntry> &entry) {
-    procInfo.add_entry()->CopyFrom(entry->getData());
-  });
-
-  data.mutable_payload()->PackFrom(procInfo);
-  rq.collector->sendData(data);
-
-  return true;
-}
-
-static auto doCollectAndSendContextInfo(const std::shared_ptr<ProcRegistry> &mgr,
-                                        const IDataSource::Request &rq) -> bool
-{
-  tkm::msg::monitor::ContextInfo contextInfo;
-  tkm::msg::monitor::Data data;
-
-  data.set_what(tkm::msg::monitor::Data_What_ContextInfo);
-
-  struct timespec currentTime{};
-  clock_gettime(CLOCK_REALTIME, &currentTime);
-  data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-  clock_gettime(CLOCK_MONOTONIC, &currentTime);
-  data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-
-  // Update Context data
-  mgr->getContextList().foreach ([&mgr](const std::shared_ptr<ContextEntry> &ctxEntry) {
-    // Reset data
-    ctxEntry->resetData();
-
-    bool found = false;
-    mgr->getProcList().foreach ([&ctxEntry, &found](const std::shared_ptr<ProcEntry> &procEntry) {
-      if (ctxEntry->getContextId() == procEntry->getContextId()) {
-        auto totalCPUTime = ctxEntry->getData().total_cpu_time() + procEntry->getData().cpu_time();
-        ctxEntry->getData().set_total_cpu_time(totalCPUTime);
-        auto totalCPUPercent =
-            ctxEntry->getData().total_cpu_percent() + procEntry->getData().cpu_percent();
-        ctxEntry->getData().set_total_cpu_percent(totalCPUPercent);
-        auto totalMEMrss = ctxEntry->getData().total_mem_rss() + procEntry->getData().mem_rss();
-        ctxEntry->getData().set_total_mem_rss(totalMEMrss);
-        auto totalMEMpss = ctxEntry->getData().total_mem_pss() + procEntry->getData().mem_pss();
-        ctxEntry->getData().set_total_mem_pss(totalMEMpss);
-        found = true;
-      }
-    });
-
-    // If no process belongs to the context we remove the context
-    if (!found) {
-      mgr->getContextList().remove(ctxEntry);
+  for (const auto &[pid, entry] : getProcList()) {
+    if (!m_procAcct->requestTaskAcct(entry)) {
+      return; // accounting not available, try again on next update
     }
-  });
-  ProcRegistry::Request crq = {.action = tkm::strings::CommitContextList, .collector = nullptr};
-  mgr->pushRequest(crq);
+  }
+#endif
+}
 
-  mgr->getContextList().foreach ([&contextInfo](const std::shared_ptr<ContextEntry> &entry) {
-    contextInfo.add_entry()->CopyFrom(entry->getData());
-  });
+void ProcRegistry::sendProcInfo(const std::shared_ptr<ICollector> &collector)
+{
+  m_procInfo.Clear();
+  for (const auto &[pid, entry] : getProcList()) {
+    m_procInfo.add_entry()->CopyFrom(entry->getData());
+  }
+  collector->sendData(makeData(tkm::msg::monitor::Data_What_ProcInfo, m_procInfo));
+}
 
-  data.mutable_payload()->PackFrom(contextInfo);
-  rq.collector->sendData(data);
+void ProcRegistry::sendProcAcct(const std::shared_ptr<ICollector> &collector)
+{
+#ifdef WITH_PROC_ACCT
+  for (const auto &[pid, entry] : getProcList()) {
+    if (entry->getAcct().ac_pid() != 0) { // skip if we have no data yet
+      collector->queueData(makeData(tkm::msg::monitor::Data_What_ProcAcct, entry->getAcct()));
+    }
+  }
+  collector->flush();
+#else
+  static_cast<void>(collector);
+#endif
+}
 
-  return true;
+void ProcRegistry::sendContextInfo(const std::shared_ptr<ICollector> &collector)
+{
+  std::map<uint64_t, tkm::msg::monitor::ContextInfoEntry> contexts;
+
+  for (const auto &[pid, entry] : getProcList()) {
+    const auto &info = entry->getData();
+    auto &context = contexts[info.ctx_id()];
+
+    // Prefer a resolved name
+    if (context.ctx_name().empty() || (context.ctx_name() == "unknown")) {
+      context.set_ctx_name(info.ctx_name());
+    }
+    context.set_ctx_id(info.ctx_id());
+    context.set_total_cpu_time(context.total_cpu_time() + info.cpu_time());
+    context.set_total_cpu_percent(context.total_cpu_percent() + info.cpu_percent());
+    context.set_total_mem_rss(context.total_mem_rss() + info.mem_rss());
+    context.set_total_mem_pss(context.total_mem_pss() + info.mem_pss());
+    context.set_total_fd_count(context.total_fd_count() + info.fd_count());
+  }
+
+  tkm::msg::monitor::ContextInfo contextInfo;
+  for (const auto &[id, context] : contexts) {
+    contextInfo.add_entry()->CopyFrom(context);
+  }
+  collector->sendData(makeData(tkm::msg::monitor::Data_What_ContextInfo, contextInfo));
 }
 
 } // namespace tkm::monitor

@@ -47,7 +47,10 @@ Collector::Collector(int fd)
       bswi::event::IPollable::Events::Level,
       bswi::event::IEventSource::Priority::Normal);
 
-  setFinalize([this]() { logInfo() << "Ended connection with collector: " << getFD(); });
+  setFinalize([this]() {
+    logInfo() << "Ended connection with collector: " << getFD();
+    m_connected = false;
+  });
 }
 
 void Collector::setEventSource(bool enabled)
@@ -62,9 +65,6 @@ void Collector::setEventSource(bool enabled)
 Collector::~Collector()
 {
   logDebug() << "Collector " << getFD() << " destructed";
-  if (getFD() > 0) {
-    ::close(getFD());
-  }
 }
 
 } // namespace tkm::monitor

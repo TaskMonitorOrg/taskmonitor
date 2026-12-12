@@ -13,57 +13,22 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "AsyncQueue.h"
-#include "IDataSource.h"
-#include "Options.h"
-#include "SafeList.h"
+#include "DataSource.h"
+#include "ProcFile.h"
 
 namespace tkm::monitor
 {
 
-struct WlanInterface : public std::enable_shared_from_this<WlanInterface> {
-public:
-  explicit WlanInterface(const std::string &name) { m_data.set_name(name); };
-  WlanInterface(WlanInterface const &) = delete;
-  auto operator=(WlanInterface const &) -> WlanInterface & = delete;
-  WlanInterface(WlanInterface &&) = delete;
-  auto operator=(WlanInterface &&) -> WlanInterface & = delete;
-  ~WlanInterface() = default;
-
-public:
-  auto getData() -> tkm::msg::monitor::WlanInterface & { return m_data; }
-
-private:
-  tkm::msg::monitor::WlanInterface m_data;
-};
-
-class SysProcWireless : public IDataSource, public std::enable_shared_from_this<SysProcWireless>
+class SysProcWireless final : public MessageSource<tkm::msg::monitor::SysProcWireless>
 {
 public:
-  explicit SysProcWireless(const std::shared_ptr<Options> &options);
-  SysProcWireless(SysProcWireless const &) = delete;
-  auto operator=(SysProcWireless const &) -> SysProcWireless & = delete;
-  SysProcWireless(SysProcWireless &&) = delete;
-  auto operator=(SysProcWireless &&) -> SysProcWireless & = delete;
-  virtual ~SysProcWireless() = default;
-
-public:
-  auto getShared() -> std::shared_ptr<SysProcWireless> { return shared_from_this(); }
-  auto getWlanInterfaceList() -> bswi::util::SafeList<std::shared_ptr<WlanInterface>> &
-  {
-    return m_nodes;
-  }
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  void setEventSource(bool enabled = true);
-  auto update() -> bool final;
+  explicit SysProcWireless(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);
 
 private:
-  auto requestHandler(const Request &request) -> bool;
+  auto updateStats() -> bool final;
 
 private:
-  bswi::util::SafeList<std::shared_ptr<WlanInterface>> m_nodes{"WlanInterfaceList"};
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
+  ProcFile m_file{"/proc/net/wireless"};
 };
 
 } // namespace tkm::monitor

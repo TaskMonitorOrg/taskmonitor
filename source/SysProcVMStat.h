@@ -13,36 +13,22 @@
 
 #include <taskmonitor/taskmonitor.h>
 
-#include "AsyncQueue.h"
-#include "IDataSource.h"
-#include "Options.h"
+#include "DataSource.h"
+#include "ProcFile.h"
 
 namespace tkm::monitor
 {
-class SysProcVMStat : public IDataSource, public std::enable_shared_from_this<SysProcVMStat>
+
+class SysProcVMStat final : public MessageSource<tkm::msg::monitor::SysProcVMStat>
 {
 public:
-  explicit SysProcVMStat(const std::shared_ptr<Options> &options);
-  SysProcVMStat(SysProcVMStat const &) = delete;
-  auto operator=(SysProcVMStat const &) -> SysProcVMStat & = delete;
-  SysProcVMStat(SysProcVMStat &&) = delete;
-  auto operator=(SysProcVMStat &&) -> SysProcVMStat & = delete;
-  virtual ~SysProcVMStat() = default;
-
-public:
-  auto getShared() -> std::shared_ptr<SysProcVMStat> { return shared_from_this(); }
-  auto getProcVMStat() -> tkm::msg::monitor::SysProcVMStat & { return m_data; }
-  auto pushRequest(IDataSource::Request &request) -> int final;
-  void setEventSource(bool enabled = true);
-  auto update() -> bool final;
+  explicit SysProcVMStat(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);
 
 private:
-  auto requestHandler(const Request &request) -> bool;
+  auto updateStats() -> bool final;
 
 private:
-  std::shared_ptr<bswi::event::AsyncQueue<Request>> m_queue = nullptr;
-  std::shared_ptr<Options> m_options = nullptr;
-  tkm::msg::monitor::SysProcVMStat m_data;
+  ProcFile m_file{"/proc/vmstat"};
 };
 
 } // namespace tkm::monitor

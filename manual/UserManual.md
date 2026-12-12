@@ -5,8 +5,8 @@ This manual will describe how to use TaskMonitor system components to collect an
 We assume the TaskMonitor service is installed and running on a Linux based target. This can be a real hardware (embedded device or Linux machine) or a virtual machine. We will refer to this device as _the target_.
 
 The TaskMonitor target device should be running with the following settings:
-1. Profiling mode is enabled (see [taskmonitor.conf:L46](../config/taskmonitor.conf.in#L46))
-2. TCP server is enabled (assume default port 3357, [taskmonitor.conf:L76](../config/taskmonitor.conf.in#L76))
+1. Profiling mode is enabled (see [taskmonitor.conf:L67](../config/taskmonitor.conf.in#L67))
+2. TCP server is enabled (assume default port 3357, [taskmonitor.conf:L106](../config/taskmonitor.conf.in#L106))
 3. Target device can accept connections on TaskMonitor TCP port (check device firewall configuration) 
 
 ## Data acquisition

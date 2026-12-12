@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <string>
 
 #include "ICollector.h"
@@ -30,6 +31,7 @@ public:
   auto getShared() -> std::shared_ptr<Collector> { return shared_from_this(); }
   auto getLastEnvelope() -> const tkm::msg::Envelope & { return m_envelope; }
   void setEventSource(bool enabled = true);
+  auto isConnected() -> bool { return m_connected; }
 
 public:
   Collector(Collector const &) = delete;
@@ -37,6 +39,7 @@ public:
 
 private:
   tkm::msg::Envelope m_envelope{};
+  std::atomic<bool> m_connected = true;
 };
 
 } // namespace tkm::monitor

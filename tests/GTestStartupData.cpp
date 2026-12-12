@@ -9,145 +9,76 @@
  *-
  */
 
-#include <gtest/gtest.h>
-#include <taskmonitor/taskmonitor.h>
-#include <thread>
-
-#include "../tests/dummy/Application.h"
-#include "../tests/dummy/Client.h"
-#include "../tests/dummy/Collector.h"
-#include "Helpers.h"
+#include "../tests/dummy/ModuleTest.h"
+#include "StartupData.h"
+#include "SysProcStat.h"
 
 using namespace tkm::monitor;
 
-static std::unique_ptr<Application> app = nullptr;
-
-static void appRun()
-{
-  App()->run();
-}
-
-class GTestStartupData : public ::testing::Test
+class GTestStartupData : public ModuleTest
 {
 protected:
-  GTestStartupData();
-  ~GTestStartupData() override;
+  void SetUp() override
+  {
+    ModuleTest::SetUp();
+    m_startupData = createModule<StartupData>(m_app->getOptions(), m_app->getEventLoop());
+  }
 
-  void SetUp() override;
-  void TearDown() override;
+  void checkListSize(size_t size)
+  {
+    EXPECT_EQ(m_startupData->getCpuList().size(), size);
+    EXPECT_EQ(m_startupData->getMemList().size(), size);
+    EXPECT_EQ(m_startupData->getPsiList().size(), size);
+  }
 
 protected:
-  std::unique_ptr<std::thread> m_ownThread = nullptr;
-  std::shared_ptr<Collector> m_collector = nullptr;
-  std::shared_ptr<Client> m_client = nullptr;
-  int m_sockets[2]{};
+  std::shared_ptr<StartupData> m_startupData = nullptr;
 };
-
-GTestStartupData::GTestStartupData()
-{
-  app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "assets/taskmonitor.conf");
-  m_ownThread = std::make_unique<std::thread>(appRun);
-}
-
-GTestStartupData::~GTestStartupData()
-{
-  App()->stop();
-  m_ownThread->join();
-  app.reset();
-}
-
-void GTestStartupData::SetUp()
-{
-  EXPECT_NE(socketpair(AF_UNIX, SOCK_STREAM, 0, m_sockets), -1);
-  m_collector = std::make_shared<Collector>(m_sockets[0]);
-  m_collector->setEventSource(true);
-  m_client = std::make_shared<Client>(m_sockets[1]);
-  m_client->setEventSource(true);
-
-  App()->m_startupData = std::make_shared<StartupData>(App()->getOptions());
-  App()->getStartupData()->setEventSource(true);
-}
-
-void GTestStartupData::TearDown()
-{
-  App()->getStartupData()->setEventSource(false);
-  m_collector->setEventSource(false);
-  m_client->setEventSource(false);
-}
 
 TEST_F(GTestStartupData, DropData)
 {
-  EXPECT_EQ(App()->getStartupData()->getCpuList().size(), 0);
-  EXPECT_EQ(App()->getStartupData()->getMemList().size(), 0);
-  EXPECT_EQ(App()->getStartupData()->getPsiList().size(), 0);
+  checkListSize(0);
 
-  tkm::msg::monitor::SysProcStat statData{};
-  tkm::msg::monitor::SysProcMemInfo memData{};
-  tkm::msg::monitor::SysProcPressure psiData{};
+  m_startupData->addCpuData({});
+  m_startupData->addMemData({});
+  m_startupData->addPsiData({});
+  checkListSize(1);
 
-  App()->getStartupData()->addCpuData(statData);
-  App()->getStartupData()->addMemData(memData);
-  App()->getStartupData()->addPsiData(psiData);
+  EXPECT_FALSE(m_startupData->expired());
+  EXPECT_TRUE(m_startupData->isUpdateRequired());
+  m_startupData->dropData();
+  EXPECT_TRUE(m_startupData->expired());
+  EXPECT_FALSE(m_startupData->isUpdateRequired());
+  checkListSize(0);
 
-  EXPECT_EQ(App()->getStartupData()->getCpuList().size(), 1);
-  EXPECT_EQ(App()->getStartupData()->getMemList().size(), 1);
-  EXPECT_EQ(App()->getStartupData()->getPsiList().size(), 1);
-
-  EXPECT_EQ(App()->getStartupData()->expired(), false);
-  App()->getStartupData()->dropData();
-  EXPECT_EQ(App()->getStartupData()->expired(), true);
-
-  EXPECT_EQ(App()->getStartupData()->getCpuList().size(), 0);
-  EXPECT_EQ(App()->getStartupData()->getMemList().size(), 0);
-  EXPECT_EQ(App()->getStartupData()->getPsiList().size(), 0);
+  // No data is added after expired
+  m_startupData->addCpuData({});
+  checkListSize(0);
 }
 
 TEST_F(GTestStartupData, RequestData)
 {
-  tkm::msg::monitor::SysProcStat statData{};
-  tkm::msg::monitor::SysProcMemInfo memData{};
-  tkm::msg::monitor::SysProcPressure psiData{};
-
-  App()->getStartupData()->addCpuData(statData);
-  App()->getStartupData()->addMemData(memData);
-  App()->getStartupData()->addPsiData(psiData);
-
-  StartupData::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
-  App()->getStartupData()->pushRequest(rq);
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  m_startupData->addCpuData({});
+  requestData<tkm::msg::monitor::SysProcStat>(*m_startupData,
+                                              tkm::msg::monitor::Data_What_SysProcStat);
 
   // The PSI data is sent last so last message should be psiData
-
-  // Unpack message from envelope
-  tkm::msg::monitor::Message msg;
-  m_client->getLastEnvelope().mesg().UnpackTo(&msg);
-  EXPECT_EQ(msg.type(), tkm::msg::monitor::Message_Type_Data);
-
-  // Unpack data from message
-  tkm::msg::monitor::Data data;
-  msg.payload().UnpackTo(&data);
-  EXPECT_EQ(data.what(), tkm::msg::monitor::Data_What_SysProcPressure);
+  m_startupData->addMemData({});
+  m_startupData->addPsiData({});
+  EXPECT_TRUE(m_startupData->pushRequest(
+      {.action = tkm::strings::CollectAndSend, .collector = m_collector}));
+  EXPECT_TRUE(waitFor([this]() { return m_client->getEnvelopeCount() == 4; }));
+  EXPECT_EQ(getLastData().what(), tkm::msg::monitor::Data_What_SysProcPressure);
 }
 
-TEST_F(GTestStartupData, RequestData_OneMessage)
+TEST_F(GTestStartupData, AddFromModule)
 {
-  tkm::msg::monitor::SysProcStat statData{};
-  App()->getStartupData()->addCpuData(statData);
+  auto stat = createModule<SysProcStat>(m_app->getEventLoop(), m_startupData);
 
-  StartupData::Request rq = {.action = tkm::strings::CollectAndSend, .collector = m_collector};
-  App()->getStartupData()->pushRequest(rq);
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
-
-  // Unpack message from envelope
-  tkm::msg::monitor::Message msg;
-  m_client->getLastEnvelope().mesg().UnpackTo(&msg);
-  EXPECT_EQ(msg.type(), tkm::msg::monitor::Message_Type_Data);
-
-  // Unpack data from message
-  tkm::msg::monitor::Data data;
-  msg.payload().UnpackTo(&data);
-  EXPECT_EQ(data.what(), tkm::msg::monitor::Data_What_SysProcStat);
+  stat->update();
+  stat->update();
+  requestData<tkm::msg::monitor::SysProcStat>(*stat, tkm::msg::monitor::Data_What_SysProcStat);
+  EXPECT_EQ(m_startupData->getCpuList().size(), 2);
 }
 
 auto main(int argc, char **argv) -> int

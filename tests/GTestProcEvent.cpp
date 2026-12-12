@@ -9,91 +9,76 @@
  *-
  */
 
-#include <gtest/gtest.h>
-#include <taskmonitor/taskmonitor.h>
-#include <thread>
+#include <cstdlib>
+#include <sys/wait.h>
+#include <unistd.h>
 
-#include "../tests/dummy/Application.h"
+#include "../tests/dummy/ModuleTest.h"
+#include "ProcEvent.h"
 
 using namespace tkm::monitor;
 
-static std::unique_ptr<Application> app = nullptr;
-
-static void appRun()
-{
-  App()->run();
-}
-
-class GTestProcEvent : public ::testing::Test
+class GTestProcEvent : public ModuleTest
 {
 protected:
-  GTestProcEvent();
-  ~GTestProcEvent() override;
+  void SetUp() override
+  {
+    ModuleTest::SetUp();
+    m_registry = createModule<ProcRegistry>(m_app->getOptions(), m_app->getEventLoop());
+    try {
+      m_procEvent =
+          createModule<ProcEvent>(m_app->getOptions(), m_app->getEventLoop(), m_registry);
+    } catch (const std::exception &e) {
+      GTEST_SKIP() << "Process events not available: " << e.what();
+    }
 
-  void SetUp() override;
-  void TearDown() override;
+    // The request is accepted without permissions but we don't receive events
+    static_cast<void>(!system("true"));
+    if (!waitFor([this]() { return m_procEvent->getData().exit_count() > 0; }, 1000)) {
+      GTEST_SKIP() << "Process events not received";
+    }
+  }
 
 protected:
-  std::unique_ptr<std::thread> m_ownThread = nullptr;
+  std::shared_ptr<ProcRegistry> m_registry = nullptr;
+  std::shared_ptr<ProcEvent> m_procEvent = nullptr;
 };
 
-GTestProcEvent::GTestProcEvent()
+TEST_F(GTestProcEvent, Counters)
 {
-  app = std::make_unique<Application>(
-      "TKM", "TaskMonitor Application", "assets/taskmonitor.conf");
-  if (getuid() == 0) {
-    m_ownThread = std::make_unique<std::thread>(appRun);
-  }
+  const auto before = requestData<tkm::msg::monitor::ProcEvent>(
+      *m_procEvent, tkm::msg::monitor::Data_What_ProcEvent);
+
+  EXPECT_EQ(system("uname -a"), 0);
+  wait(); // for the exit event
+
+  const auto after = requestData<tkm::msg::monitor::ProcEvent>(
+      *m_procEvent, tkm::msg::monitor::Data_What_ProcEvent);
+  EXPECT_GT(after.fork_count(), before.fork_count());
+  EXPECT_GT(after.exec_count(), before.exec_count());
+  EXPECT_GT(after.exit_count(), before.exit_count());
 }
 
-GTestProcEvent::~GTestProcEvent()
+TEST_F(GTestProcEvent, UpdateRegistry)
 {
-  if (getuid() == 0) {
-    App()->stop();
-    m_ownThread->join();
+  if (m_app->getOptions()->getFor(Options::Key::UpdateOnProcEvent) != "true") {
+    GTEST_SKIP() << "UpdateOnProcEvent not enabled";
   }
-  app.reset();
-}
 
-void GTestProcEvent::SetUp()
-{
-  if (getuid() == 0) {
-    // Create ProcRegistry
-    App()->m_procRegistry = std::make_shared<ProcRegistry>(App()->getOptions());
-    App()->getProcRegistry()->setEventSource();
-
-    // Create ProcEvent
-    App()->m_procEvent = std::make_shared<ProcEvent>(App()->getOptions());
-    App()->getProcEvent()->setEventSource();
+  const auto pid = fork();
+  if (pid == 0) {
+    execlp("sleep", "sleep", "100", nullptr);
+    _exit(1);
   }
-}
+  wait(200);
 
-void GTestProcEvent::TearDown()
-{
-  if (getuid() == 0) {
-    App()->getProcRegistry()->setEventSource(false);
-    App()->getProcEvent()->setEventSource(false);
-  }
-}
+  const auto entry = m_registry->getProcEntry(pid);
+  ASSERT_NE(entry, nullptr);
+  EXPECT_EQ(entry->getName(), "sleep");
 
-TEST_F(GTestProcEvent, Update)
-{
-  if (getuid() == 0) {
-    const auto forkCount = App()->getProcEvent()->getProcEventData().fork_count();
-    const auto execCount = App()->getProcEvent()->getProcEventData().exec_count();
-    const auto exitCount = App()->getProcEvent()->getProcEventData().exit_count();
-    const auto uidCount = App()->getProcEvent()->getProcEventData().uid_count();
-    const auto gidCount = App()->getProcEvent()->getProcEventData().gid_count();
-
-    system("uname -a");
-    sleep(1);
-
-    EXPECT_GT(App()->getProcEvent()->getProcEventData().fork_count(), forkCount);
-    EXPECT_GT(App()->getProcEvent()->getProcEventData().exec_count(), execCount);
-    EXPECT_GT(App()->getProcEvent()->getProcEventData().exit_count(), exitCount);
-    EXPECT_EQ(App()->getProcEvent()->getProcEventData().uid_count(), uidCount);
-    EXPECT_EQ(App()->getProcEvent()->getProcEventData().gid_count(), gidCount);
-  }
+  kill(pid, SIGKILL);
+  waitpid(pid, nullptr, 0);
+  EXPECT_TRUE(waitFor([&]() { return m_registry->getProcEntry(pid) == nullptr; }));
 }
 
 auto main(int argc, char **argv) -> int

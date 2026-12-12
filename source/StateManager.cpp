@@ -10,99 +10,70 @@
  */
 
 #include "StateManager.h"
-#include "Application.h"
-#include "ICollector.h"
+#include "Logger.h"
+#ifdef WITH_POWER_MANAGER
+#include "PowerManager.h"
+#endif
+
+#include <algorithm>
+#include <chrono>
 
 namespace tkm::monitor
 {
 
-static auto doMonitorCollector(const std::shared_ptr<StateManager> &mgr,
-                               const StateManager::Request &rq) -> bool;
-static auto doRemoveCollector(const std::shared_ptr<StateManager> &mgr,
-                              const StateManager::Request &rq) -> bool;
-static auto doUpdateWakeLock(const std::shared_ptr<StateManager> &mgr) -> bool;
-static auto doSuspendLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool;
-static auto doResumeLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool;
-static auto doUpdateProcessList() -> bool;
-
-StateManager::StateManager(const std::shared_ptr<Options> &options)
-: m_options(options)
+StateManager::StateManager(const std::shared_ptr<Options> &options,
+                           const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                           const std::shared_ptr<PowerManager> &powerManager)
+: QueueModule("StateManager", eventLoop)
+, m_powerManager(powerManager)
+, m_collectorTimeout(std::stoul(options->getFor(Options::Key::CollectorInactiveTimeout)))
 {
-  const auto collectorTimeout =
-      std::stoul(m_options->getFor(Options::Key::CollectorInactiveTimeout));
-
-  m_queue = std::make_shared<AsyncQueue<Request>>(
-      "StateManagerEventQueue",
-      [this](const Request &request) -> bool { return requestHandler(request); });
-
-  m_collectorsTimer =
-      std::make_shared<Timer>("CollectorsStateTimer", [this, collectorTimeout]() -> bool {
-        const auto timeNow = std::chrono::steady_clock::now();
-        using USec = std::chrono::microseconds;
-
-        m_activeCollectorList.foreach (
-            [this, &timeNow, collectorTimeout](const std::shared_ptr<ICollector> &entry) -> void {
-              auto durationUs =
-                  std::chrono::duration_cast<USec>(timeNow - entry->getLastUpdateTime()).count();
-
-              if (static_cast<unsigned long>(durationUs) > collectorTimeout) {
-                const std::map<Defaults::Arg, std::string> reqArgs{
-                    std::make_pair<Defaults::Arg, std::string>(
-                        Defaults::Arg::WithEventSource,
-                        std::string(tkmDefaults.argFor(Defaults::Arg::WithEventSource)))};
-
-                logWarn() << "Collector " << entry->getName()
-                          << " is inactive. Remove collector connection";
-                StateManager::Request rq = {.action = StateManager::Action::RemoveCollector,
-                                            .collector = entry,
-                                            .args = reqArgs};
-                pushRequest(rq);
-              }
-            });
-
-        return true;
-      });
-
-  m_collectorsTimer->start(collectorTimeout, true);
+  m_collectorsTimer = std::make_shared<bswi::event::Timer>("CollectorsStateTimer", [this]() {
+    removeInactiveCollectors();
+    return true;
+  });
+  m_collectorsTimer->start(m_collectorTimeout, true);
 
   // Request to update the wake lock state on startup
-  StateManager::Request rq = {.action = StateManager::Action::UpdateWakeLock,
-                              .collector = nullptr,
-                              .args = std::map<Defaults::Arg, std::string>()};
-  pushRequest(rq);
+  pushRequest({.action = Action::UpdateWakeLock, .collector = nullptr});
 }
 
-auto StateManager::pushRequest(Request &request) -> int
+StateManager::~StateManager()
 {
-  return m_queue->push(request);
+  m_eventLoop->removeSource(m_collectorsTimer);
 }
 
 void StateManager::setEventSource(bool enabled)
 {
+  QueueModule::setEventSource(enabled);
   if (enabled) {
-    App()->addEventSource(m_queue);
-    App()->addEventSource(m_collectorsTimer);
+    m_eventLoop->addSource(m_collectorsTimer, bswi::event::IEventSource::Priority::Normal);
   } else {
-    App()->remEventSource(m_queue);
-    App()->remEventSource(m_collectorsTimer);
+    m_eventLoop->removeSource(m_collectorsTimer);
   }
 }
 
-auto StateManager::requestHandler(const StateManager::Request &request) -> bool
+auto StateManager::requestHandler(const Request &request) -> bool
 {
   switch (request.action) {
-  case StateManager::Action::MonitorCollector:
-    return doMonitorCollector(getShared(), request);
-  case StateManager::Action::RemoveCollector:
-    return doRemoveCollector(getShared(), request);
-  case StateManager::Action::UpdateWakeLock:
-    return doUpdateWakeLock(getShared());
-  case StateManager::Action::SuspendLaneUpdate:
-    return doSuspendLaneUpdate(getShared());
-  case StateManager::Action::ResumeLaneUpdate:
-    return doResumeLaneUpdate(getShared());
-  case StateManager::Action::UpdateProcessList:
-    return doUpdateProcessList();
+  case Action::MonitorCollector:
+    m_activeCollectors.push_back(request.collector);
+    return updateWakeLock();
+  case Action::RemoveCollector:
+    // No effect if the event source is already removed
+    m_eventLoop->removeSource(request.collector);
+    m_activeCollectors.erase(
+        std::remove(m_activeCollectors.begin(), m_activeCollectors.end(), request.collector),
+        m_activeCollectors.end());
+    return updateWakeLock();
+  case Action::UpdateWakeLock:
+    return updateWakeLock();
+  case Action::SuspendLaneUpdate:
+    m_laneUpdateSuspended = true;
+    return true;
+  case Action::ResumeLaneUpdate:
+    m_laneUpdateSuspended = false;
+    return true;
   default:
     break;
   }
@@ -111,84 +82,37 @@ auto StateManager::requestHandler(const StateManager::Request &request) -> bool
   return false;
 }
 
-static auto doMonitorCollector(const std::shared_ptr<StateManager> &mgr,
-                               const StateManager::Request &rq) -> bool
+void StateManager::removeInactiveCollectors()
 {
-  mgr->getActiveCollectorList().append(rq.collector, true);
+  const auto timeNow = std::chrono::steady_clock::now();
 
-  // Update wake lock
-  if (rq.collector->getType() == ICollector::Type::TCP) {
-    StateManager::Request wrq = {.action = StateManager::Action::UpdateWakeLock,
-                                 .collector = rq.collector,
-                                 .args = std::map<Defaults::Arg, std::string>()};
-    mgr->pushRequest(wrq);
+  for (const auto &collector : m_activeCollectors) {
+    if ((timeNow - collector->getLastUpdateTime()) >
+        std::chrono::microseconds(m_collectorTimeout)) {
+      logWarn() << "Collector " << collector->getName()
+                << " is inactive. Remove collector connection";
+      pushRequest({.action = Action::RemoveCollector, .collector = collector});
+    }
   }
-  return true;
 }
 
-static auto doRemoveCollector(const std::shared_ptr<StateManager> &mgr,
-                              const StateManager::Request &rq) -> bool
-{
-  // Remove the event source if requested
-  if (rq.args.count(Defaults::Arg::WithEventSource)) {
-    App()->remEventSource(rq.collector);
-  }
-
-  // Remove our reference
-  mgr->getActiveCollectorList().remove(rq.collector, true);
-
-  // Update wake lock
-  if (rq.collector->getType() == ICollector::Type::TCP) {
-    StateManager::Request wrq = {.action = StateManager::Action::UpdateWakeLock,
-                                 .collector = rq.collector,
-                                 .args = std::map<Defaults::Arg, std::string>()};
-    mgr->pushRequest(wrq);
-  }
-
-  return true;
-}
-
-static auto doUpdateWakeLock(const std::shared_ptr<StateManager> &mgr) -> bool
+auto StateManager::updateWakeLock() -> bool
 {
 #ifdef WITH_POWER_MANAGER
-  if (App()->getOptions()->getFor(Options::Key::TCPActiveWakeLock) ==
-      tkmDefaults.valFor(Defaults::Val::True)) {
-    bool haveTcpCollector = false;
+  const bool enable = std::any_of(
+      m_activeCollectors.begin(), m_activeCollectors.end(), [](const auto &collector) {
+        return collector->getType() == ICollector::Type::TCP;
+      });
 
-    mgr->getActiveCollectorList().foreach (
-        [&haveTcpCollector](const std::shared_ptr<ICollector> &entry) {
-          if (entry->getType() == ICollector::Type::TCP) {
-            haveTcpCollector = true;
-          }
-        });
-
-    return App()->getPowerManager()->setWakeLock(haveTcpCollector
-                                                     ? PowerManager::State::WakeLockEnable
-                                                     : PowerManager::State::WakeLockDisable);
+  if ((m_powerManager == nullptr) || (m_wakeLockState == enable)) {
+    return true;
   }
-#else
-  static_cast<void>(mgr);
+  if (!m_powerManager->setWakeLock(enable ? PowerManager::State::WakeLockEnable
+                                          : PowerManager::State::WakeLockDisable)) {
+    return false;
+  }
+  m_wakeLockState = enable;
 #endif
-  return true;
-}
-
-static auto doUpdateProcessList() -> bool
-{
-  if (App()->getProcRegistry() != nullptr) {
-    App()->getProcRegistry()->updateProcessList();
-  }
-  return true;
-}
-
-static auto doSuspendLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool
-{
-  mgr->setLaneUpdateSuspended(true);
-  return true;
-}
-
-static auto doResumeLaneUpdate(const std::shared_ptr<StateManager> &mgr) -> bool
-{
-  mgr->setLaneUpdateSuspended(false);
   return true;
 }
 

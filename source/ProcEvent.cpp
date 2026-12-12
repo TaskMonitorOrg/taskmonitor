@@ -9,15 +9,18 @@
  *-
  */
 
+#include <cerrno>
+#include <cstring>
 #include <linux/cn_proc.h>
 #include <linux/connector.h>
+#include <linux/netlink.h>
 #include <linux/version.h>
-#include <netdb.h>
+#include <stdexcept>
+#include <sys/socket.h>
 #include <unistd.h>
 
-#include "Application.h"
 #include "Helpers.h"
-#include "IDataSource.h"
+#include "Logger.h"
 #include "ProcEvent.h"
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 6, 0)
@@ -29,196 +32,185 @@
 namespace tkm::monitor
 {
 
-static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const IDataSource::Request &rq)
-    -> bool;
+// Limit the events processed at once to allow other sources to run
+constexpr size_t MaxEventsBatch = 256;
 
-ProcEvent::ProcEvent(const std::shared_ptr<Options> &options)
-: Pollable("ProcEvent")
-, m_options(options)
+ProcEvent::ProcEvent(const std::shared_ptr<Options> &options,
+                     const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
+                     const std::shared_ptr<ProcRegistry> &procRegistry)
+: Pollable("ProcEvent", -1)
+, MessageSource("ProcEvent",
+                eventLoop,
+                UpdateLane::Pace,
+                tkm::msg::collector::Request_Type_GetProcEventStats,
+                tkm::msg::monitor::SessionInfo_DataSource_ProcEvent,
+                tkm::msg::monitor::Data_What_ProcEvent)
+, m_procRegistry(procRegistry)
+, m_updateRegistry(options->getFor(Options::Key::UpdateOnProcEvent) ==
+                   tkmDefaults.valFor(Defaults::Val::True))
 {
-  int txBufferSize, rxBufferSize;
-
   try {
-    txBufferSize = std::stoi(m_options->getFor(Options::Key::TxBufferSize));
-    rxBufferSize = std::stoi(m_options->getFor(Options::Key::RxBufferSize));
-  } catch (std::exception &e) {
-    throw std::runtime_error("Invalid TX/RX buffer size in configuration");
+    setupSocket(options);
+  } catch (...) {
+    if (m_fd != -1) {
+      ::close(m_fd);
+    }
+    throw;
   }
 
-  if ((m_sockFd = socket(PF_NETLINK, SOCK_DGRAM, NETLINK_CONNECTOR)) == -1) {
-    throw std::runtime_error("Fail to create netlink socket");
-  }
+  lateSetup([this]() -> bool { return readEvents(); },
+            m_fd,
+            bswi::event::IPollable::Events::Level,
+            bswi::event::IEventSource::Priority::Normal);
 
-  if (setsockopt(m_sockFd, SOL_SOCKET, SO_RCVBUF, &rxBufferSize, sizeof(rxBufferSize)) == -1) {
-    throw std::runtime_error("Fail to set netlink rx socket buffer size");
-  }
-
-  if (setsockopt(m_sockFd, SOL_SOCKET, SO_SNDBUF, &txBufferSize, sizeof(txBufferSize)) == -1) {
-    throw std::runtime_error("Fail to set netlink tx socket buffer size");
-  }
-
-  m_addr.nl_family = AF_NETLINK;
-  m_addr.nl_groups = CN_IDX_PROC;
-  m_addr.nl_pid = static_cast<unsigned int>(getpid());
-
-  if (bind(m_sockFd, (struct sockaddr *) &m_addr, sizeof(m_addr)) == -1) {
-    throw std::runtime_error("Fail to bind netlink socket");
-  }
-
-  lateSetup(
-      [this]() -> bool {
-        __attribute__((aligned(NLMSG_ALIGNTO))) char
-            msg_buf[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) + sizeof(struct proc_event)]{};
-        auto *nl_hdr = reinterpret_cast<struct nlmsghdr *>(msg_buf);
-        auto *cn_msg = reinterpret_cast<struct cn_msg *>(NLMSG_DATA(nl_hdr));
-        auto *proc_ev = reinterpret_cast<struct proc_event *>(&cn_msg->data[0]);
-        ssize_t rc;
-
-        rc = recv(m_sockFd, &msg_buf, sizeof(msg_buf), 0);
-        if (rc == 0) {
-          return true;
-        } else if (rc == -1) {
-          if (errno != ENOBUFS) {
-            logError() << "NetLink process receive error: " << ::strerror(errno);
-            return false;
-          }
-
-          logWarn() << "ProcEvent NetLink buffer space error";
-          // In case of buffer size errors we trigger a process list update
-          // manually
-          StateManager::Request rq = {.action = StateManager::Action::UpdateProcessList,
-                                      .collector = nullptr,
-                                      .args = std::map<Defaults::Arg, std::string>()};
-          App()->getStateManager()->pushRequest(rq);
-
-          return true;
-        }
-
-        switch (proc_ev->what) {
-        case GET_EVENT_TYPE(PROC_EVENT_NONE):
-          logDebug() << "ProcEvent Set mcast listen OK";
-          break;
-        case GET_EVENT_TYPE(PROC_EVENT_FORK): {
-          logDebug() << "proc.event[fork]:" << " parent_pid=" << proc_ev->event_data.fork.parent_pid
-                     << " parent_tgid=" << proc_ev->event_data.fork.parent_tgid
-                     << " child_pid=" << proc_ev->event_data.fork.child_pid
-                     << " child_tgid=" << proc_ev->event_data.fork.child_tgid;
-          m_eventData.set_fork_count(m_eventData.fork_count() + 1);
-
-          // We only add a process entry in registry for processes
-          if (proc_ev->event_data.fork.child_pid == proc_ev->event_data.fork.child_tgid) {
-            if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
-                tkmDefaults.valFor(Defaults::Val::True)) {
-              App()->getProcRegistry()->addProcEntry(proc_ev->event_data.fork.child_tgid);
-            }
-          }
-          break;
-        }
-        case GET_EVENT_TYPE(PROC_EVENT_EXEC): {
-          logDebug() << "proc.event[exec]:" << " process_pid="
-                     << proc_ev->event_data.exec.process_pid
-                     << " process_tgid=" << proc_ev->event_data.exec.process_tgid;
-          m_eventData.set_exec_count(m_eventData.exec_count() + 1);
-          if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
-              tkmDefaults.valFor(Defaults::Val::True)) {
-            App()->getProcRegistry()->updProcEntry(proc_ev->event_data.exec.process_pid);
-          }
-          break;
-        }
-        case GET_EVENT_TYPE(PROC_EVENT_UID): {
-          logDebug() << "proc.event[uid]:" << " process_pid=" << proc_ev->event_data.id.process_pid
-                     << " process_tgid=" << proc_ev->event_data.id.process_tgid
-                     << " ruid=" << proc_ev->event_data.id.r.ruid
-                     << " euid=" << proc_ev->event_data.id.e.euid;
-          m_eventData.set_uid_count(m_eventData.uid_count() + 1);
-          break;
-        }
-        case GET_EVENT_TYPE(PROC_EVENT_GID): {
-          logDebug() << "proc.event[gid]:" << " process_pid=" << proc_ev->event_data.id.process_pid
-                     << " process_tgid=" << proc_ev->event_data.id.process_tgid
-                     << " rgid=" << proc_ev->event_data.id.r.rgid
-                     << " egid=" << proc_ev->event_data.id.e.egid;
-          m_eventData.set_gid_count(m_eventData.gid_count() + 1);
-          break;
-        }
-        case GET_EVENT_TYPE(PROC_EVENT_EXIT): {
-          logDebug() << "proc.event[exit]:" << " process_pid=" << proc_ev->event_data.id.process_pid
-                     << " process_tgid=" << proc_ev->event_data.id.process_tgid
-                     << " exit_code=" << proc_ev->event_data.exit.exit_code;
-          m_eventData.set_exit_count(m_eventData.exit_count() + 1);
-          if (proc_ev->event_data.exit.process_pid == proc_ev->event_data.exit.process_tgid) {
-            if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
-                tkmDefaults.valFor(Defaults::Val::True)) {
-              App()->getProcRegistry()->remProcEntry(proc_ev->event_data.exit.process_pid, true);
-            }
-          }
-          break;
-        }
-        default:
-          break;
-        }
-
-        return true;
-      },
-      m_sockFd,
-      bswi::event::IPollable::Events::Level,
-      bswi::event::IEventSource::Priority::Normal);
-
-  // If the event is removed we stop the main application
+  // Without events the process list is not valid so we stop the main application
   setFinalize([this]() -> void {
     logWarn() << "ProcEvent kernel closed connection";
-    if (m_options->getFor(Options::Key::UpdateOnProcEvent) ==
-        tkmDefaults.valFor(Defaults::Val::True)) {
+    if (m_updateRegistry) {
       logError() << "ProcEvent source lost. Terminate taskmonitor";
-      App()->stop();
+      m_eventLoop->stop();
     }
   });
-
-  m_queue = std::make_shared<AsyncQueue<ProcEvent::Request>>(
-      "ProcEventQueue", [this](const Request &request) -> bool { return requestHandler(request); });
 }
 
 ProcEvent::~ProcEvent()
 {
-  if (m_sockFd != -1) {
-    ::close(m_sockFd);
-    m_sockFd = -1;
-  }
+  ::close(m_fd);
 }
 
-auto ProcEvent::pushRequest(ProcEvent::Request &request) -> int
+void ProcEvent::setupSocket(const std::shared_ptr<Options> &options)
 {
-  return m_queue->push(request);
+  int txBufferSize, rxBufferSize;
+
+  try {
+    txBufferSize = std::stoi(options->getFor(Options::Key::TxBufferSize));
+    rxBufferSize = std::stoi(options->getFor(Options::Key::RxBufferSize));
+  } catch (std::exception &e) {
+    throw std::runtime_error("Invalid TX/RX buffer size in configuration");
+  }
+
+  if ((m_fd = ::socket(PF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC, NETLINK_CONNECTOR)) == -1) {
+    throw std::runtime_error("Fail to create netlink socket");
+  }
+
+  if (setsockopt(m_fd, SOL_SOCKET, SO_RCVBUF, &rxBufferSize, sizeof(rxBufferSize)) == -1) {
+    throw std::runtime_error("Fail to set netlink rx socket buffer size");
+  }
+
+  if (setsockopt(m_fd, SOL_SOCKET, SO_SNDBUF, &txBufferSize, sizeof(txBufferSize)) == -1) {
+    throw std::runtime_error("Fail to set netlink tx socket buffer size");
+  }
+
+  struct sockaddr_nl addr = {};
+  addr.nl_family = AF_NETLINK;
+  addr.nl_groups = CN_IDX_PROC;
+  addr.nl_pid = static_cast<unsigned int>(getpid());
+
+  if (::bind(m_fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) == -1) {
+    throw std::runtime_error("Fail to bind netlink socket");
+  }
 }
 
 void ProcEvent::setEventSource(bool enabled)
 {
   if (enabled) {
-    // Main pollable events
-    App()->addEventSource(getShared());
-
-    // Request queue events
-    App()->addEventSource(m_queue);
-
-    // Start monitoring
     startMonitoring();
+    m_eventLoop->addSource(shared_from_this(), bswi::event::IEventSource::Priority::Normal);
   } else {
-    // Request queue events
-    App()->remEventSource(m_queue);
-
-    // Main pollable events
-    App()->remEventSource(getShared());
+    m_eventLoop->removeSource(shared_from_this());
   }
+  m_procRegistry->setEventDriven(enabled && m_updateRegistry);
+  MessageSource::setEventSource(enabled);
 }
 
-auto ProcEvent::requestHandler(const Request &request) -> bool
+auto ProcEvent::readEvents() -> bool
 {
-  if (request.action == tkm::strings::CollectAndSend) {
-    return doCollectAndSend(getShared(), request);
+  __attribute__((aligned(NLMSG_ALIGNTO))) char
+      buffer[sizeof(struct nlmsghdr) + sizeof(struct cn_msg) + sizeof(struct proc_event)];
+  constexpr auto headerSize = sizeof(struct nlmsghdr) + sizeof(struct cn_msg);
+
+  for (size_t i = 0; i < MaxEventsBatch; i++) {
+    const auto count = ::recv(m_fd, buffer, sizeof(buffer), MSG_DONTWAIT);
+
+    if (count < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
+      if (errno == EAGAIN) {
+        return true;
+      }
+      if (errno == ENOBUFS) {
+        logWarn() << "ProcEvent NetLink buffer space error";
+        // We lost events so we need to synchronize the process list
+        m_procRegistry->pushRequest(
+            {.action = tkm::strings::UpdateProcessList, .collector = nullptr});
+        return true;
+      }
+      logError() << "NetLink process receive error: " << ::strerror(errno);
+      return false;
+    }
+
+    if (static_cast<size_t>(count) > headerSize) {
+      // The payload is not aligned for the 64bit fields and old kernels can send a shorter event
+      struct proc_event event{};
+      memcpy(&event, buffer + headerSize, static_cast<size_t>(count) - headerSize);
+      processEvent(event);
+    }
   }
 
-  logError() << "ProcEvent: Unknown action request " << request.action;
-  return false;
+  return true;
+}
+
+void ProcEvent::processEvent(const struct proc_event &event)
+{
+  const auto &data = event.event_data;
+
+  switch (event.what) {
+  case GET_EVENT_TYPE(PROC_EVENT_NONE):
+    logDebug() << "ProcEvent Set mcast listen OK";
+    break;
+  case GET_EVENT_TYPE(PROC_EVENT_FORK):
+    logDebug() << "proc.event[fork]: parent_pid=" << data.fork.parent_pid
+               << " parent_tgid=" << data.fork.parent_tgid << " child_pid=" << data.fork.child_pid
+               << " child_tgid=" << data.fork.child_tgid;
+    m_data.set_fork_count(m_data.fork_count() + 1);
+    // We only add a process entry in registry for processes
+    if (m_updateRegistry && (data.fork.child_pid == data.fork.child_tgid)) {
+      m_procRegistry->processForked(data.fork.child_tgid);
+    }
+    break;
+  case GET_EVENT_TYPE(PROC_EVENT_EXEC):
+    logDebug() << "proc.event[exec]: process_pid=" << data.exec.process_pid
+               << " process_tgid=" << data.exec.process_tgid;
+    m_data.set_exec_count(m_data.exec_count() + 1);
+    if (m_updateRegistry) {
+      m_procRegistry->processExecuted(data.exec.process_tgid);
+    }
+    break;
+  case GET_EVENT_TYPE(PROC_EVENT_UID):
+    logDebug() << "proc.event[uid]: process_pid=" << data.id.process_pid
+               << " process_tgid=" << data.id.process_tgid << " ruid=" << data.id.r.ruid
+               << " euid=" << data.id.e.euid;
+    m_data.set_uid_count(m_data.uid_count() + 1);
+    break;
+  case GET_EVENT_TYPE(PROC_EVENT_GID):
+    logDebug() << "proc.event[gid]: process_pid=" << data.id.process_pid
+               << " process_tgid=" << data.id.process_tgid << " rgid=" << data.id.r.rgid
+               << " egid=" << data.id.e.egid;
+    m_data.set_gid_count(m_data.gid_count() + 1);
+    break;
+  case GET_EVENT_TYPE(PROC_EVENT_EXIT):
+    logDebug() << "proc.event[exit]: process_pid=" << data.exit.process_pid
+               << " process_tgid=" << data.exit.process_tgid
+               << " exit_code=" << data.exit.exit_code;
+    m_data.set_exit_count(m_data.exit_count() + 1);
+    if (m_updateRegistry && (data.exit.process_pid == data.exit.process_tgid)) {
+      m_procRegistry->processExited(data.exit.process_pid);
+    }
+    break;
+  default:
+    break;
+  }
 }
 
 void ProcEvent::startMonitoring()
@@ -239,29 +231,9 @@ void ProcEvent::startMonitoring()
 
   *cn_mcast = PROC_CN_MCAST_LISTEN;
 
-  if (send(m_sockFd, &msg_buf, sizeof(msg_buf), 0) == -1) {
-    logError() << "Netlink send error";
+  if (::send(m_fd, &msg_buf, sizeof(msg_buf), 0) == -1) {
+    throw std::runtime_error("Fail to request process events: " + std::string(strerror(errno)));
   }
-}
-
-static auto doCollectAndSend(const std::shared_ptr<ProcEvent> &mgr, const IDataSource::Request &rq)
-    -> bool
-{
-  tkm::msg::monitor::Data data;
-
-  data.set_what(tkm::msg::monitor::Data_What_ProcEvent);
-
-  struct timespec currentTime{};
-  clock_gettime(CLOCK_REALTIME, &currentTime);
-  data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-  clock_gettime(CLOCK_MONOTONIC, &currentTime);
-  data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-
-  data.mutable_payload()->PackFrom(mgr->getProcEventData());
-
-  rq.collector->sendData(data);
-
-  return true;
 }
 
 } // namespace tkm::monitor

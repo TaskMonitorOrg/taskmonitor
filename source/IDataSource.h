@@ -11,8 +11,12 @@
 
 #pragma once
 
-#include <cstdint>
-#include <string>
+#include <atomic>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <taskmonitor/taskmonitor.h>
+#include <vector>
 
 #include "ICollector.h"
 
@@ -24,9 +28,17 @@ class IDataSource
 public:
   using UpdateLane = enum _UpdateLane { Fast, Pace, Slow, Any };
   using Request = struct Request {
-    const std::string_view action;
-    std::string_view argument;
+    std::string_view action;
     std::shared_ptr<ICollector> collector;
+  };
+
+  // Describe the data a collector can request from this source
+  using Export = struct Export {
+    tkm::msg::collector::Request_Type request;
+    std::string_view action;
+    UpdateLane lane;
+    // Not set if the data is not announced in SessionInfo
+    std::optional<tkm::msg::monitor::SessionInfo_DataSource> sessionSource;
   };
 
 public:
@@ -35,28 +47,27 @@ public:
   auto operator=(IDataSource const &) -> IDataSource & = delete;
   IDataSource(IDataSource &&) = delete;
   auto operator=(IDataSource &&) -> IDataSource & = delete;
-  ~IDataSource() = default;
+  virtual ~IDataSource() = default;
 
 public:
-  auto getUpdateInterval() -> uint64_t { return m_updateInterval; };
-  void setUpdateInterval(uint64_t interval)
-  {
-    if (interval >= 1000000) {
-      m_updateInterval = interval;
-    }
-  }
   auto getUpdateLane() -> UpdateLane { return m_updateLane; }
   void setUpdateLane(UpdateLane lane) { m_updateLane = lane; }
 
-  virtual auto pushRequest(IDataSource::Request &request) -> int = 0;
-  virtual auto update(const std::string & /*unused*/) -> bool { return update(); };
+  // Number of connected collectors
+  auto getCollectorCount() -> unsigned { return m_collectorCount; }
+  void setCollectorCount(unsigned count) { m_collectorCount = count; }
+
+  // Returns true if the source needs the updates also when no collector is connected
+  virtual auto isUpdateRequired() -> bool { return false; }
+
+  virtual auto getExports() -> const std::vector<Export> & = 0;
+  virtual auto pushRequest(const IDataSource::Request &request) -> int = 0;
   virtual auto update(UpdateLane /*unused*/) -> bool { return update(); };
   virtual auto update() -> bool = 0;
 
 protected:
   UpdateLane m_updateLane = UpdateLane::Fast;
-  uint64_t m_updateInterval = 1000000;
-  int m_fd = -1;
+  std::atomic<unsigned> m_collectorCount = 0;
 };
 
 } // namespace tkm::monitor

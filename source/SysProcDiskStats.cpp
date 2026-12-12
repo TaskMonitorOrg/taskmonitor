@@ -10,143 +10,45 @@
  */
 
 #include "SysProcDiskStats.h"
-#include "Application.h"
-#include "IDataSource.h"
-
-#include "Helpers.h"
 
 namespace tkm::monitor
 {
 
-static auto doUpdateStats(const std::shared_ptr<SysProcDiskStats> &mgr) -> bool;
-static auto doCollectAndSend(const std::shared_ptr<SysProcDiskStats> &mgr,
-                             const IDataSource::Request &request) -> bool;
-
-SysProcDiskStats::SysProcDiskStats(const std::shared_ptr<Options> &options)
-: m_options(options)
+SysProcDiskStats::SysProcDiskStats(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop)
+: MessageSource("SysProcDiskStats",
+                eventLoop,
+                UpdateLane::Pace,
+                tkm::msg::collector::Request_Type_GetSysProcDiskStats,
+                tkm::msg::monitor::SessionInfo_DataSource_SysProcDiskStats,
+                tkm::msg::monitor::Data_What_SysProcDiskStats)
 {
-  m_queue = std::make_shared<AsyncQueue<Request>>(
-      "SysProcDiskStatsQueue", [this](const Request &request) { return requestHandler(request); });
 }
 
-auto SysProcDiskStats::pushRequest(Request &request) -> int
+auto SysProcDiskStats::updateStats() -> bool
 {
-  return m_queue->push(request);
-}
+  auto content = m_file.read();
+  tkm::msg::monitor::SysProcDiskStats stats;
 
-void SysProcDiskStats::setEventSource(bool enabled)
-{
-  if (enabled) {
-    App()->addEventSource(m_queue);
-  } else {
-    App()->remEventSource(m_queue);
+  while (!content.empty()) {
+    auto line = nextLine(content);
+    auto *disk = stats.add_disk();
+
+    disk->set_node_major(nextNumber<uint32_t>(line));
+    disk->set_node_minor(nextNumber<uint32_t>(line));
+    disk->set_name(std::string(nextToken(line)));
+    disk->set_reads_completed(nextNumber<uint64_t>(line));
+    disk->set_reads_merged(nextNumber<uint64_t>(line));
+    nextToken(line); // sectors read
+    disk->set_reads_spent_ms(nextNumber<uint64_t>(line));
+    disk->set_writes_completed(nextNumber<uint64_t>(line));
+    disk->set_writes_merged(nextNumber<uint64_t>(line));
+    nextToken(line); // sectors written
+    disk->set_writes_spent_ms(nextNumber<uint64_t>(line));
+    disk->set_io_in_progress(nextNumber<uint64_t>(line));
+    disk->set_io_spent_ms(nextNumber<uint64_t>(line));
+    disk->set_io_weighted_ms(nextNumber<uint64_t>(line));
   }
-}
-
-auto SysProcDiskStats::update() -> bool
-{
-  IDataSource::Request request = {.action = tkm::strings::UpdateStats, .collector = nullptr};
-  return pushRequest(request);
-}
-
-auto SysProcDiskStats::requestHandler(const Request &request) -> bool
-{
-  if (request.action == tkm::strings::UpdateStats) {
-    return doUpdateStats(getShared());
-  }
-  if (request.action == tkm::strings::CollectAndSend) {
-    return doCollectAndSend(getShared(), request);
-  }
-
-  logError() << "SysProcDiskStats: Unknown action request " << request.action;
-
-  return false;
-}
-
-static auto doUpdateStats(const std::shared_ptr<SysProcDiskStats> &mgr) -> bool
-{
-  std::ifstream diskStatsStream{"/proc/diskstats"};
-
-  if (!diskStatsStream.is_open()) {
-    throw std::runtime_error("Fail to open /proc/diskstats file");
-  }
-
-  std::string line;
-  while (std::getline(diskStatsStream, line)) {
-    std::vector<std::string> tokens;
-    std::stringstream ss(line);
-    std::string buf;
-
-    while (ss >> buf) {
-      tokens.push_back(buf);
-    }
-
-    if (tokens.size() < 14) {
-      logError() << "Proc diskstats file parse error";
-      return false;
-    }
-
-    auto major = static_cast<uint32_t>(std::stoul(tokens[0]));
-    auto minor = static_cast<uint32_t>(std::stoul(tokens[1]));
-
-    auto updateDiskStatEntry = [&tokens, &major, &minor](const std::shared_ptr<DiskStat> &entry) {
-      entry->getData().set_node_major(major);
-      entry->getData().set_node_minor(minor);
-      entry->getData().set_name(tokens[2]);
-      entry->getData().set_reads_completed(std::stoul(tokens[3]));
-      entry->getData().set_reads_merged(std::stoul(tokens[4]));
-      entry->getData().set_reads_spent_ms(std::stoul(tokens[6]));
-      entry->getData().set_writes_completed(std::stoul(tokens[7]));
-      entry->getData().set_writes_merged(std::stoul(tokens[8]));
-      entry->getData().set_writes_spent_ms(std::stoul(tokens[10]));
-      entry->getData().set_io_in_progress(std::stoul(tokens[11]));
-      entry->getData().set_io_spent_ms(std::stoul(tokens[12]));
-      entry->getData().set_io_weighted_ms(std::stoul(tokens[13]));
-    };
-
-    auto found = false;
-    mgr->getDiskStatList().foreach ([&found, &major, &minor, updateDiskStatEntry](
-                                        const std::shared_ptr<DiskStat> &entry) {
-      if ((entry->getData().node_major() == major) && (entry->getData().node_minor() == minor)) {
-        updateDiskStatEntry(entry);
-        found = true;
-      }
-    });
-
-    if (!found) {
-      std::shared_ptr<DiskStat> entry =
-          std::make_shared<DiskStat>(tokens[2], std::stoul(tokens[0]), std::stoul(tokens[1]));
-
-      logDebug() << "Adding new diskstat entry '" << entry->getData().name() << "' for statistics";
-      mgr->getDiskStatList().append(entry);
-      mgr->getDiskStatList().commit();
-      updateDiskStatEntry(entry);
-    }
-  }
-
-  return true;
-}
-
-static auto doCollectAndSend(const std::shared_ptr<SysProcDiskStats> &mgr,
-                             const IDataSource::Request &request) -> bool
-{
-  tkm::msg::monitor::SysProcDiskStats diskStats;
-  tkm::msg::monitor::Data data;
-
-  data.set_what(tkm::msg::monitor::Data_What_SysProcDiskStats);
-
-  struct timespec currentTime{};
-  clock_gettime(CLOCK_REALTIME, &currentTime);
-  data.set_system_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-  clock_gettime(CLOCK_MONOTONIC, &currentTime);
-  data.set_monotonic_time_sec(static_cast<uint64_t>(currentTime.tv_sec));
-
-  mgr->getDiskStatList().foreach ([&diskStats](const std::shared_ptr<DiskStat> &entry) {
-    diskStats.add_disk()->CopyFrom(entry->getData());
-  });
-
-  data.mutable_payload()->PackFrom(diskStats);
-  request.collector->sendData(data);
+  m_data.Swap(&stats);
 
   return true;
 }

@@ -12,92 +12,59 @@
 #pragma once
 
 #include <chrono>
+#include <memory>
 #include <string>
 #include <taskmonitor/taskmonitor.h>
 
-#include "IDataSource.h"
-#include "Logger.h"
+#include "Options.h"
+#include "ProcStat.h"
 
 namespace tkm::monitor
 {
 
-class ProcEntry : public IDataSource, public std::enable_shared_from_this<ProcEntry>
+class ProcEntry
 {
 public:
-  explicit ProcEntry(int pid, const std::string &name);
+  explicit ProcEntry(int pid, const ProcStat &stat, const std::shared_ptr<Options> &options);
   ProcEntry(ProcEntry const &) = delete;
   auto operator=(ProcEntry const &) -> ProcEntry & = delete;
   ProcEntry(ProcEntry &&) = delete;
   auto operator=(ProcEntry &&) -> ProcEntry & = delete;
-  virtual ~ProcEntry() = default;
+  ~ProcEntry() = default;
 
 public:
-  enum class State {
-    Running,
-    Sleeping,
-    Waiting,
-    Zombie,
-    Stopped,
-    TracingStop,
-    Paging,
-    Dead,
-    Wakekill,
-    Waking,
-    Parked,
-    Idle,
-    Unknown
-  };
+  // Update process info. Returns false if the process doesn't exist anymore.
+  auto update() -> bool;
 
-  auto getShared() -> std::shared_ptr<ProcEntry> { return shared_from_this(); }
-  auto update(const std::string &sourceName) -> bool override;
-  auto update() -> bool final;
+  auto isStopped() -> bool;
+  auto isSameProcess(const ProcStat &stat) -> bool { return stat.startTime == m_startTime; }
 
-  auto pushRequest(IDataSource::Request &request) -> int final
-  {
-    logError() << "Push request not supported in ProcEntry. Request data from ProcRegistry";
-    return -1;
-  };
+  auto getPid() -> int { return m_pid; }
+  auto getName() -> const std::string & { return m_info.comm(); }
+  void setName(const std::string &name) { m_info.set_comm(name); }
+  auto getData() -> const tkm::msg::monitor::ProcInfoEntry & { return m_info; }
 
 #ifdef WITH_PROC_ACCT
   auto getAcct() -> tkm::msg::monitor::ProcAcct & { return m_acct; }
-  void setAcct(tkm::msg::monitor::ProcAcct &acct) { m_acct.CopyFrom(acct); }
-  auto getUpdateProcAcctPending() -> bool { return m_updateProcAcctPending; }
-  void setUpdateProcAcctPending(bool state) { m_updateProcAcctPending = state; }
 #endif
-
-  virtual auto getState() -> ProcEntry::State;
-
-  auto getData() -> tkm::msg::monitor::ProcInfoEntry & { return m_info; }
-  void setData(tkm::msg::monitor::ProcInfoEntry &proc) { m_info.CopyFrom(proc); }
-
-  auto getName() -> const std::string & { return m_info.comm(); }
-  void setName(const std::string &name) { m_info.set_comm(name); }
-  auto getPid() -> int { return m_pid; }
-  auto getContextId() -> uint64_t { return m_info.ctx_id(); }
-  auto getContextName() -> std::string { return m_info.ctx_name(); }
-
-protected:
-  virtual void initInfoData();
-  virtual auto updateInfoData() -> bool;
-  virtual auto readProcStat() -> bool;
-  virtual auto readProcSmapsRollup() -> bool;
-  virtual auto countFileDescriptors() -> bool;
-#ifdef WITH_PROC_ACCT
-  auto updateProcAcct() -> bool;
-#endif
-  auto updateProcInfo() -> bool;
 
 private:
+  void updateCPUInfo(const ProcStat &stat);
+  void updateMemInfo(const ProcStat &stat);
+  void updateFDCount();
+  void updateContext();
+
+private:
+  std::shared_ptr<Options> m_options = nullptr;
   std::chrono::time_point<std::chrono::steady_clock> m_lastUpdateTime{};
   tkm::msg::monitor::ProcInfoEntry m_info;
 #ifdef WITH_PROC_ACCT
   tkm::msg::monitor::ProcAcct m_acct;
-  bool m_updateProcAcctPending = false;
 #endif
-#if defined(WITH_LXC) || defined(WITH_CGROUPS_CONTEXT)
-  size_t m_contextNameResolveCount = 0;
-#endif
+  uint64_t m_startTime = 0;
   int m_pid = 0;
+  unsigned m_contextRetryCount = 0;
+  bool m_countFDs = false;
 };
 
 } // namespace tkm::monitor

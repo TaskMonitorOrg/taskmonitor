@@ -12,6 +12,7 @@
 #include "Application.h"
 #include "Logger.h"
 
+#include <atomic>
 #include <csignal>
 #include <cstdlib>
 #include <getopt.h>
@@ -27,12 +28,17 @@ namespace fs = std::experimental::filesystem;
 
 using namespace tkm::monitor;
 
-std::unique_ptr<tkm::monitor::Application> app = nullptr;
+// The signal can be received on any thread and before the application is created
+static std::atomic<tkm::monitor::Application *> appPointer = nullptr;
+static volatile std::sig_atomic_t stopSignal = 0;
 
 static void terminate(int signum)
 {
-  logInfo() << "Received signal " << signum;
-  exit(EXIT_SUCCESS);
+  // Only async-signal-safe calls are allowed
+  stopSignal = signum;
+  if (auto *application = appPointer.load()) {
+    application->stop();
+  }
 }
 
 auto main(int argc, char **argv) -> int
@@ -91,8 +97,16 @@ auto main(int argc, char **argv) -> int
     configPath = std::string(config_path);
   }
 
-  app = std::make_unique<tkm::monitor::Application>("TaskMonitor", "TaskMonitor", configPath);
-  app->run();
+  Application app("TaskMonitor", "TaskMonitor", configPath);
+  appPointer = &app;
+  if (stopSignal == 0) {
+    app.run();
+  }
+  appPointer = nullptr;
+
+  if (stopSignal != 0) {
+    logInfo() << "Received signal " << stopSignal;
+  }
 
   return EXIT_SUCCESS;
 }
