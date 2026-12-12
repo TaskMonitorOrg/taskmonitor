@@ -42,7 +42,6 @@ set(APPLICATION_TEST_SRCS
     ${CMAKE_SOURCE_DIR}/source/TCPServer.cpp
     ${CMAKE_SOURCE_DIR}/source/UDSCollector.cpp
     ${CMAKE_SOURCE_DIR}/source/UDSServer.cpp
-    ${CMAKE_SOURCE_DIR}/source/UDPSender.cpp
     ${CMAKE_SOURCE_DIR}/source/StateManager.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcStat.cpp
     ${CMAKE_SOURCE_DIR}/source/SysProcMemInfo.cpp

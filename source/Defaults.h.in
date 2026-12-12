@@ -79,10 +79,6 @@ public:
     EnableUDSServer,
     UDSServerSocketPath,
     UDSMonitorCollectorInactivity,
-    EnableUDPSender,
-    UDPSenderAddress,
-    UDPSenderPort,
-    UDPSenderEnableMulticast,
   };
 
   enum class Val { True, False, None, ProcAcct, ProcInfo, Wakelock, CmdHook };
@@ -130,10 +126,6 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::EnableUDSServer, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::UDSServerSocketPath,
                                                    "/run/taskmonitor/taskmonitor.sock"));
-    m_table.insert(std::pair<Default, std::string>(Default::EnableUDPSender, "true"));
-    m_table.insert(std::pair<Default, std::string>(Default::UDPSenderAddress, "localhost"));
-    m_table.insert(std::pair<Default, std::string>(Default::UDPSenderPort, "4457"));
-    m_table.insert(std::pair<Default, std::string>(Default::UDPSenderEnableMulticast, "true"));
     m_table.insert(
         std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::EnableProcFDCount, "false"));

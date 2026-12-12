@@ -80,10 +80,6 @@ public:
     EnableUDSServer,
     UDSServerSocketPath,
     UDSMonitorCollectorInactivity,
-    EnableUDPSender,
-    UDPSenderAddress,
-    UDPSenderPort,
-    UDPSenderEnableMulticast
   };
 
 public:
