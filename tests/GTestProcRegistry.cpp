@@ -133,10 +133,8 @@ TEST_F(GTestProcRegistry, RequestData)
   m_registry->updateProcessList();
   m_registry->update(IDataSource::UpdateLane::Pace);
 
-  const auto procInfo =
-      requestData<tkm::msg::monitor::ProcInfo>(*m_registry,
-                                               tkm::msg::monitor::Data_What_ProcInfo,
-                                               tkm::strings::CollectAndSendProcInfo);
+  const auto procInfo = requestData<tkm::msg::monitor::ProcInfo>(
+      *m_registry, tkm::msg::monitor::Data_What_ProcInfo, tkm::strings::CollectAndSendProcInfo);
   const auto contextInfo =
       requestData<tkm::msg::monitor::ContextInfo>(*m_registry,
                                                   tkm::msg::monitor::Data_What_ContextInfo,

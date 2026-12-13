@@ -94,8 +94,8 @@ auto JobControl::resetConnection() -> bool
   m_sdbusConnection = sdbus::createSessionBusConnection();
   m_sdbusConnection->requestName(sdbus::ServiceName{"org.tkm.taskmonitor"});
 
-  m_sdbusObject = sdbus::createObject(*m_sdbusConnection,
-                                      sdbus::ObjectPath{"/org/tkm/taskmonitor/jobcontrol"});
+  m_sdbusObject =
+      sdbus::createObject(*m_sdbusConnection, sdbus::ObjectPath{"/org/tkm/taskmonitor/jobcontrol"});
   m_sdbusObject
       ->addVTable(sdbus::registerMethod("trigger").implementedAs(
                       [this](const std::string &groupName) { return requestTrigger(groupName); }),

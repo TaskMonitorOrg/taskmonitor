@@ -9,8 +9,8 @@
  *-
  */
 
-#include "TCPServer.h"
 #include "../tests/dummy/InterfaceTest.h"
+#include "TCPServer.h"
 
 using namespace tkm::monitor;
 

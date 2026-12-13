@@ -24,8 +24,7 @@
 namespace tkm::monitor
 {
 
-class SocketServer : public bswi::event::Pollable,
-                     public std::enable_shared_from_this<SocketServer>
+class SocketServer : public bswi::event::Pollable, public std::enable_shared_from_this<SocketServer>
 {
 public:
   SocketServer(SocketServer const &) = delete;

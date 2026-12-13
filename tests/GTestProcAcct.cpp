@@ -53,8 +53,7 @@ TEST(GTestProcAcctMessage, Parse)
   strcpy(stats.ac_comm, "test");
 
   for (const bool withPadding : {false, true}) {
-    const auto msg =
-        createMessage(TASKSTATS_TYPE_AGGR_PID, &stats, sizeof(stats), withPadding);
+    const auto msg = createMessage(TASKSTATS_TYPE_AGGR_PID, &stats, sizeof(stats), withPadding);
     const auto parsed = ProcAcct::parseMessage(msg.get());
     ASSERT_TRUE(parsed.has_value());
 
@@ -129,12 +128,9 @@ TEST_F(GTestProcAcct, RequestAccounting)
   EXPECT_EQ(entry->getAcct().ac_pid(), getpid());
   EXPECT_EQ(entry->getAcct().ac_comm(), "GTestProcAcct");
 
-  const auto acct =
-      requestData<tkm::msg::monitor::ProcAcct>(*registry,
-                                               tkm::msg::monitor::Data_What_ProcAcct,
-                                               tkm::strings::CollectAndSendProcAcct);
+  const auto acct = requestData<tkm::msg::monitor::ProcAcct>(
+      *registry, tkm::msg::monitor::Data_What_ProcAcct, tkm::strings::CollectAndSendProcAcct);
   EXPECT_EQ(acct.ac_pid(), getpid());
-
 }
 
 auto main(int argc, char **argv) -> int

@@ -42,8 +42,8 @@ void StartupData::setEventSource(bool enabled)
 
   if ((m_expireTimer == nullptr) && !m_expired) {
     logDebug() << "Startup data will expire in " << m_timeout << " usec";
-    m_expireTimer = std::make_shared<bswi::event::Timer>(
-        "StartupDataTimer", [self = weak_from_this()]() {
+    m_expireTimer =
+        std::make_shared<bswi::event::Timer>("StartupDataTimer", [self = weak_from_this()]() {
           if (const auto startupData = self.lock()) {
             startupData->dropData();
           }

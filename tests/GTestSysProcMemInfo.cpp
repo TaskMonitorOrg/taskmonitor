@@ -29,8 +29,8 @@ TEST_F(GTestSysProcMemInfo, RequestData)
   const auto payload = requestData<tkm::msg::monitor::SysProcMemInfo>(
       *module, tkm::msg::monitor::Data_What_SysProcMemInfo);
   EXPECT_EQ(payload.mem_total(),
-            static_cast<uint64_t>(sysconf(_SC_PHYS_PAGES)) *
-                static_cast<uint64_t>(getpagesize()) / 1024);
+            static_cast<uint64_t>(sysconf(_SC_PHYS_PAGES)) * static_cast<uint64_t>(getpagesize()) /
+                1024);
   EXPECT_GT(payload.mem_available(), 0);
   EXPECT_GT(payload.mem_cached(), 0);
   EXPECT_LE(payload.mem_percent(), 100);

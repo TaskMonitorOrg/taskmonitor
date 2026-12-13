@@ -45,8 +45,8 @@ public:
   // Set the lanes intervals and the available sources
   void setSessionSources(tkm::msg::monitor::SessionInfo &info);
 
-  // Forward the request to the source providing the data. If the source is not available the request
-  // is ignored. Returns false if the request failed or is not a data request.
+  // Forward the request to the source providing the data. If the source is not available the
+  // request is ignored. Returns false if the request failed or is not a data request.
   auto request(tkm::msg::collector::Request_Type type, const std::shared_ptr<ICollector> &collector)
       -> bool;
 

@@ -31,8 +31,7 @@ TCPServer::TCPServer(const std::shared_ptr<Options> &options,
 {
 }
 
-static auto resolveAddress(const std::string &address) -> struct in_addr
-{
+static auto resolveAddress(const std::string &address) -> struct in_addr {
   struct addrinfo hints{};
   struct addrinfo *result = nullptr;
 

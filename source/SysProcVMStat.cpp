@@ -44,7 +44,8 @@ static const FieldSetters<tkm::msg::monitor::SysProcVMStat> Setters = {
     {"thp_split_page", &tkm::msg::monitor::SysProcVMStat::set_thp_split_page},
     {"thp_split_page_failed", &tkm::msg::monitor::SysProcVMStat::set_thp_split_page_failed},
     {"thp_zero_page_alloc", &tkm::msg::monitor::SysProcVMStat::set_thp_zero_page_alloc},
-    {"thp_zero_page_alloc_failed", &tkm::msg::monitor::SysProcVMStat::set_thp_zero_page_alloc_failed},
+    {"thp_zero_page_alloc_failed",
+     &tkm::msg::monitor::SysProcVMStat::set_thp_zero_page_alloc_failed},
     {"thp_swpout", &tkm::msg::monitor::SysProcVMStat::set_thp_swpout},
     {"thp_swpout_fallback", &tkm::msg::monitor::SysProcVMStat::set_thp_swpout_fallback},
 };

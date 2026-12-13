@@ -99,8 +99,8 @@ void StateManager::removeInactiveCollectors()
 auto StateManager::updateWakeLock() -> bool
 {
 #ifdef WITH_POWER_MANAGER
-  const bool enable = std::any_of(
-      m_activeCollectors.begin(), m_activeCollectors.end(), [](const auto &collector) {
+  const bool enable =
+      std::any_of(m_activeCollectors.begin(), m_activeCollectors.end(), [](const auto &collector) {
         return collector->getType() == ICollector::Type::TCP;
       });
 

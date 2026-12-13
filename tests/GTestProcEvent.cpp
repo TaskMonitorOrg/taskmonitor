@@ -26,8 +26,7 @@ protected:
     ModuleTest::SetUp();
     m_registry = createModule<ProcRegistry>(m_app->getOptions(), m_app->getEventLoop());
     try {
-      m_procEvent =
-          createModule<ProcEvent>(m_app->getOptions(), m_app->getEventLoop(), m_registry);
+      m_procEvent = createModule<ProcEvent>(m_app->getOptions(), m_app->getEventLoop(), m_registry);
     } catch (const std::exception &e) {
       GTEST_SKIP() << "Process events not available: " << e.what();
     }

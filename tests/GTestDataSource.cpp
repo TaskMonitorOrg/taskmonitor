@@ -79,11 +79,10 @@ TEST_F(GTestDataSource, Registry)
   auto fast = createModule<TestSource>(
       m_app->getEventLoop(),
       Lane::Fast,
-      std::vector<IDataSource::Export>{
-          {Request_Type::Request_Type_GetSysProcStat,
-           action,
-           Lane::Fast,
-           tkm::msg::monitor::SessionInfo_DataSource_SysProcStat}});
+      std::vector<IDataSource::Export>{{Request_Type::Request_Type_GetSysProcStat,
+                                        action,
+                                        Lane::Fast,
+                                        tkm::msg::monitor::SessionInfo_DataSource_SysProcStat}});
   auto slow = createModule<TestSource>(
       m_app->getEventLoop(),
       Lane::Slow,
