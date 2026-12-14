@@ -127,7 +127,7 @@ public:
     m_table.insert(std::pair<Default, std::string>(Default::UDSServerSocketPath,
                                                    "/run/taskmonitor/taskmonitor.sock"));
     m_table.insert(
-        std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "false"));
+        std::pair<Default, std::string>(Default::UDSMonitorCollectorInactivity, "true"));
     m_table.insert(std::pair<Default, std::string>(Default::EnableProcFDCount, "false"));
     m_table.insert(std::pair<Default, std::string>(Default::SuspendIfIdle, "false"));
 #ifdef WITH_VM_STAT

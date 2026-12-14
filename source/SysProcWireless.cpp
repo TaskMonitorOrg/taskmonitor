@@ -18,7 +18,6 @@ SysProcWireless::SysProcWireless(const std::shared_ptr<bswi::event::IEventLoop> 
 : MessageSource("SysProcWireless",
                 eventLoop,
                 UpdateLane::Slow,
-                tkm::msg::collector::Request_Type_GetSysProcWireless,
                 tkm::msg::monitor::SessionInfo_DataSource_SysProcWireless,
                 tkm::msg::monitor::Data_What_SysProcWireless)
 {

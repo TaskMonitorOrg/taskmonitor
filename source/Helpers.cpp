@@ -19,10 +19,59 @@
 #include <lxc/lxccontainer.h>
 #endif
 
+#include <cerrno>
+#include <cstring>
+#if __has_include(<filesystem>)
+#include <filesystem>
+namespace fs = std::filesystem;
+#else
+#include <experimental/filesystem>
+namespace fs = std::experimental::filesystem;
+#endif
+#include <stdexcept>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <unistd.h>
+
 namespace tkm
 {
 
 static uint64_t pidOneCtxId = 0;
+
+auto createUnixSocket(const std::string &path, int type) -> int
+{
+  struct sockaddr_un addr{};
+
+  if (path.size() >= sizeof(addr.sun_path)) {
+    throw std::runtime_error("Socket path too long: " + path);
+  }
+  addr.sun_family = AF_UNIX;
+  memcpy(addr.sun_path, path.c_str(), path.size());
+
+  if (fs::exists(path)) {
+    logWarn() << "Runtime directory not clean, removing " << path;
+    if (!fs::remove(path)) {
+      throw std::runtime_error("Fail to remove existing socket " + path);
+    }
+  }
+
+  const int fd = ::socket(AF_UNIX, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+  if (fd < 0) {
+    throw std::runtime_error("Fail to create socket " + path);
+  }
+
+  if (::bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) == -1) {
+    const std::string reason = ::strerror(errno);
+    ::close(fd);
+    throw std::runtime_error("Bind failed on " + path + ". Error: " + reason);
+  }
+
+  // Allow non root processes to connect
+  ::chmod(path.c_str(), 0666);
+
+  return fd;
+}
 
 auto getContainerNameFromCgroup(std::string_view groupPath, std::string_view line) -> std::string
 {

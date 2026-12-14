@@ -32,7 +32,8 @@ StateManager::StateManager(const std::shared_ptr<Options> &options,
     removeInactiveCollectors();
     return true;
   });
-  m_collectorsTimer->start(m_collectorTimeout, true);
+  // Check more often than the timeout, otherwise a collector can be inactive for twice the timeout
+  m_collectorsTimer->start(m_collectorTimeout / 4, true);
 
   // Request to update the wake lock state on startup
   pushRequest({.action = Action::UpdateWakeLock, .collector = nullptr});

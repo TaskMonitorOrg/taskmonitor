@@ -30,7 +30,6 @@ SysProcPressure::SysProcPressure(const std::shared_ptr<bswi::event::IEventLoop> 
 : MessageSource("SysProcPressure",
                 eventLoop,
                 UpdateLane::Pace,
-                tkm::msg::collector::Request_Type_GetSysProcPressure,
                 tkm::msg::monitor::SessionInfo_DataSource_SysProcPressure,
                 tkm::msg::monitor::Data_What_SysProcPressure)
 , m_startupData(startupData)

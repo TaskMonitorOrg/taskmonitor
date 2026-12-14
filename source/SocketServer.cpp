@@ -95,6 +95,7 @@ auto SocketServer::acceptCollector() -> bool
   struct timeval tv{};
   tv.tv_sec = 3;
   setsockopt(collectorFd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  setSendBufferSize(collectorFd);
 
   tkm::msg::collector::Descriptor descriptor{};
   if (!readCollectorDescriptor(collectorFd, descriptor)) {
@@ -108,7 +109,6 @@ auto SocketServer::acceptCollector() -> bool
   const auto collector = std::make_shared<SocketCollector>(
       collectorFd, m_type, m_options, m_stateManager, m_dataSources);
   collector->getDescriptor().CopyFrom(descriptor);
-  m_dataSources->collectorConnected();
   m_eventLoop->addSource(collector, bswi::event::IEventSource::Priority::Normal);
 
   // Request StateManager to monitor collector for inactivity
@@ -118,6 +118,26 @@ auto SocketServer::acceptCollector() -> bool
   }
 
   return true;
+}
+
+// The data which doesn't fit in the socket buffer is skipped. The buffer should have space for all
+// data sent on a lane update.
+void SocketServer::setSendBufferSize(int fd)
+{
+  int size = 0;
+
+  try {
+    size = std::stoi(m_options->getFor(Options::Key::TxBufferSize));
+  } catch (const std::exception &e) {
+    size = std::stoi(tkmDefaults.getFor(Defaults::Default::TxBufferSize));
+    logWarn() << "Cannot convert tx buffer size from config: " << e.what();
+  }
+
+  // Without the required capability the size is limited by net.core.wmem_max
+  if ((::setsockopt(fd, SOL_SOCKET, SO_SNDBUFFORCE, &size, sizeof(size)) == -1) &&
+      (::setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &size, sizeof(size)) == -1)) {
+    logWarn() << "Fail to set collector tx buffer size. Error: " << ::strerror(errno);
+  }
 }
 
 } // namespace tkm::monitor

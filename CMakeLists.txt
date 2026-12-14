@@ -32,6 +32,7 @@ option(WITH_GCC_HARDEN_FLAGS "Build with GCC harden compile flags" N)
 option(WITH_JOB_CONTROL "Build with processes job suspend/resume control" N)
 option(WITH_TCP_SERVER "Build with TCP server for session connection" Y)
 option(WITH_UDS_SERVER "Build with UDS server for local session connection" Y)
+option(WITH_LOGGER "Build with SystemLogger and the tkmLogAdapter tool to collect log messages from applications" Y)
 
 # static library paths
 set(LIBTKM_STATIC_PATH "/usr/lib/libtkm.a" CACHE STRING "The libtaskmonitor static library path")
@@ -87,6 +88,10 @@ endif()
 
 if(WITH_UDS_SERVER)
     add_compile_options("-DWITH_UDS_SERVER")
+endif()
+
+if(WITH_LOGGER)
+    add_compile_options("-DWITH_LOGGER")
 endif()
 
 # Build time configuration setup
@@ -215,19 +220,19 @@ if(WITH_SYSTEMD)
 endif()
 
 if(WITH_STARTUP_DATA)
-    LIST(APPEND MODULES_SRC source/StartupData.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/StartupData.cpp)
 endif()
 
 if(WITH_PROC_EVENT)
-    LIST(APPEND MODULES_SRC source/ProcEvent.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/ProcEvent.cpp)
 endif()
 
 if(WITH_VM_STAT)
-    LIST(APPEND MODULES_SRC source/SysProcVMStat.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/SysProcVMStat.cpp)
 endif()
 
 if(WITH_PROC_ACCT)
-    LIST(APPEND MODULES_SRC source/ProcAcct.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/ProcAcct.cpp)
     # workarounds to get absolute paths
     find_library(LIBNL_LIBRARIES_ABS ${LIBNL_LIBRARIES})
     find_library(LIBNLGENL_LIBRARIES_ABS ${LIBNLGENL_LIBRARIES})
@@ -239,19 +244,23 @@ endif()
 
 if(WITH_JOB_CONTROL)
     find_package(sdbus-c++ REQUIRED)
-    LIST(APPEND MODULES_SRC source/JobControl.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/JobControl.cpp)
 endif()
 
 if(WITH_TCP_SERVER)
-    LIST(APPEND MODULES_SRC source/TCPServer.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/TCPServer.cpp)
 endif()
 
 if(WITH_UDS_SERVER)
-    LIST(APPEND MODULES_SRC source/UDSServer.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/UDSServer.cpp)
+endif()
+
+if(WITH_LOGGER)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/SystemLogger.cpp)
 endif()
 
 if(WITH_POWER_MANAGER)
-    LIST(APPEND MODULES_SRC source/PowerManager.cpp)
+    LIST(APPEND BINARY_SRC ${CMAKE_SOURCE_DIR}/source/PowerManager.cpp)
 endif()
 
 include_directories(
@@ -262,34 +271,34 @@ include_directories(
     ${CMAKE_BINARY_DIR}/source/
 )
 
-# modules library, used by the binary and by the tests
-add_library(taskmonitor-modules STATIC
-    source/DataSource.cpp
-    source/DataSourceRegistry.cpp
-    source/Helpers.cpp
-    source/Options.cpp
-    source/ProcEntry.cpp
-    source/ProcFile.cpp
-    source/ProcRegistry.cpp
-    source/ProcStat.cpp
-    source/SocketCollector.cpp
-    source/SocketServer.cpp
-    source/StateManager.cpp
-    source/SysProcBuddyInfo.cpp
-    source/SysProcDiskStats.cpp
-    source/SysProcMemInfo.cpp
-    source/SysProcPressure.cpp
-    source/SysProcStat.cpp
-    source/SysProcWireless.cpp
-    ${MODULES_SRC}
+# sources used by the binary and by the tests
+LIST(APPEND BINARY_SRC
+    ${CMAKE_SOURCE_DIR}/source/DataSource.cpp
+    ${CMAKE_SOURCE_DIR}/source/DataSourceRegistry.cpp
+    ${CMAKE_SOURCE_DIR}/source/Helpers.cpp
+    ${CMAKE_SOURCE_DIR}/source/Options.cpp
+    ${CMAKE_SOURCE_DIR}/source/PackageWriter.cpp
+    ${CMAKE_SOURCE_DIR}/source/ProcEntry.cpp
+    ${CMAKE_SOURCE_DIR}/source/ProcFile.cpp
+    ${CMAKE_SOURCE_DIR}/source/ProcRegistry.cpp
+    ${CMAKE_SOURCE_DIR}/source/ProcStat.cpp
+    ${CMAKE_SOURCE_DIR}/source/SocketCollector.cpp
+    ${CMAKE_SOURCE_DIR}/source/SocketServer.cpp
+    ${CMAKE_SOURCE_DIR}/source/StateManager.cpp
+    ${CMAKE_SOURCE_DIR}/source/SysProcBuddyInfo.cpp
+    ${CMAKE_SOURCE_DIR}/source/SysProcDiskStats.cpp
+    ${CMAKE_SOURCE_DIR}/source/SysProcMemInfo.cpp
+    ${CMAKE_SOURCE_DIR}/source/SysProcPressure.cpp
+    ${CMAKE_SOURCE_DIR}/source/SysProcStat.cpp
+    ${CMAKE_SOURCE_DIR}/source/SysProcWireless.cpp
 )
 
 # binary
 add_executable(taskmonitor
     source/Application.cpp
     source/Main.cpp
+    ${BINARY_SRC}
 )
-target_link_libraries(taskmonitor PRIVATE taskmonitor-modules)
 
 if(WITH_STATIC_LIBS)
     set(LIBTKM_WRAP ${LIBTKM_STATIC_PATH})
@@ -320,22 +329,26 @@ else()
     set(LIBSYSTEMD_WRAP ${LIBSYSTEMD_LIBRARIES})
 endif()
 
-target_link_libraries(taskmonitor-modules
-    PUBLIC
-        BSWInfra
-        pthread
-        stdc++fs
-        ${LIBTKM_WRAP}
-        ${LIBPROTOBUF_WRAP}
-        ${LIBNL3_WRAP}
-        ${LIBNLGENL3_WRAP}
-        ${LIBLXC_WRAP}
-        ${LIBSYSTEMD_WRAP}
+set(BINARY_LIBS
+    BSWInfra
+    pthread
+    stdc++fs
+    ${LIBTKM_WRAP}
+    ${LIBPROTOBUF_WRAP}
+    ${LIBNL3_WRAP}
+    ${LIBNLGENL3_WRAP}
+    ${LIBLXC_WRAP}
+    ${LIBSYSTEMD_WRAP}
 )
 
 if(WITH_JOB_CONTROL)
-    target_link_libraries(taskmonitor-modules PUBLIC SDBusCpp::sdbus-c++)
+    LIST(APPEND BINARY_LIBS SDBusCpp::sdbus-c++)
 endif()
+
+target_link_libraries(taskmonitor PRIVATE ${BINARY_LIBS})
+
+# tools
+add_subdirectory(tools)
 
 if(WITH_TESTS)
     enable_testing()
@@ -384,6 +397,7 @@ if(WITH_STATIC_LIBS)
 endif()
 message (STATUS "WITH_TCP_SERVER: "         ${WITH_TCP_SERVER})
 message (STATUS "WITH_UDS_SERVER: "         ${WITH_UDS_SERVER})
+message (STATUS "WITH_LOGGER: "             ${WITH_LOGGER})
 message (STATUS "WITH_LXC: "                ${WITH_LXC})
 message (STATUS "WITH_CGROUPS_CONTEXT: "    ${WITH_CGROUPS_CONTEXT})
 message (STATUS "WITH_SYSTEMD: "            ${WITH_SYSTEMD})

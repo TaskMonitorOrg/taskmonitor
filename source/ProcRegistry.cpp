@@ -30,18 +30,15 @@ namespace tkm::monitor
 static auto getExportList(bool withProcAcct) -> std::vector<IDataSource::Export>
 {
   std::vector<IDataSource::Export> exports = {
-      {tkm::msg::collector::Request_Type_GetProcInfo,
-       tkm::strings::CollectAndSendProcInfo,
+      {tkm::strings::CollectAndSendProcInfo,
        IDataSource::UpdateLane::Pace,
        tkm::msg::monitor::SessionInfo_DataSource_ProcInfo},
-      {tkm::msg::collector::Request_Type_GetContextInfo,
-       tkm::strings::CollectAndSendContextInfo,
+      {tkm::strings::CollectAndSendContextInfo,
        IDataSource::UpdateLane::Pace,
        tkm::msg::monitor::SessionInfo_DataSource_ContextInfo},
   };
   if (withProcAcct) {
-    exports.push_back({tkm::msg::collector::Request_Type_GetProcAcct,
-                       tkm::strings::CollectAndSendProcAcct,
+    exports.push_back({tkm::strings::CollectAndSendProcAcct,
                        IDataSource::UpdateLane::Slow,
                        tkm::msg::monitor::SessionInfo_DataSource_ProcAcct});
   }

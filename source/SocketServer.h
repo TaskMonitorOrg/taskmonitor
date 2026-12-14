@@ -52,6 +52,7 @@ protected:
 
 private:
   auto acceptCollector() -> bool;
+  void setSendBufferSize(int fd);
 
 protected:
   std::shared_ptr<Options> m_options = nullptr;

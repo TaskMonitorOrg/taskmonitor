@@ -53,7 +53,6 @@ SysProcStat::SysProcStat(const std::shared_ptr<bswi::event::IEventLoop> &eventLo
 : MessageSource("SysProcStat",
                 eventLoop,
                 UpdateLane::Fast,
-                tkm::msg::collector::Request_Type_GetSysProcStat,
                 tkm::msg::monitor::SessionInfo_DataSource_SysProcStat,
                 tkm::msg::monitor::Data_What_SysProcStat)
 , m_startupData(startupData)

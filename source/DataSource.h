@@ -71,11 +71,9 @@ protected:
   explicit MessageSource(const std::string &name,
                          const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
                          UpdateLane lane,
-                         tkm::msg::collector::Request_Type requestType,
                          tkm::msg::monitor::SessionInfo_DataSource sessionSource,
                          tkm::msg::monitor::Data_What what)
-  : DataSource(
-        name, eventLoop, lane, {{requestType, tkm::strings::CollectAndSend, lane, sessionSource}})
+  : DataSource(name, eventLoop, lane, {{tkm::strings::CollectAndSend, lane, sessionSource}})
   , m_what(what)
   {
   }

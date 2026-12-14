@@ -13,7 +13,6 @@
 #include "DataSourceRegistry.h"
 
 using namespace tkm::monitor;
-using tkm::msg::collector::Request_Type;
 using tkm::msg::monitor::SessionInfo;
 
 class TestSource final : public DataSource
@@ -53,6 +52,12 @@ private:
 
 class GTestDataSource : public ModuleTest
 {
+protected:
+  // Not connected, used only with the test sources
+  static auto createCollector() -> std::shared_ptr<Collector>
+  {
+    return std::make_shared<Collector>(-1);
+  }
 };
 
 TEST_F(GTestDataSource, FailedRequests)
@@ -79,28 +84,27 @@ TEST_F(GTestDataSource, Registry)
   auto fast = createModule<TestSource>(
       m_app->getEventLoop(),
       Lane::Fast,
-      std::vector<IDataSource::Export>{{Request_Type::Request_Type_GetSysProcStat,
-                                        action,
+      std::vector<IDataSource::Export>{{action,
                                         Lane::Fast,
                                         tkm::msg::monitor::SessionInfo_DataSource_SysProcStat}});
   auto slow = createModule<TestSource>(
       m_app->getEventLoop(),
       Lane::Slow,
       std::vector<IDataSource::Export>{
-          {Request_Type::Request_Type_GetSysProcBuddyInfo,
-           action,
+          {action,
            Lane::Slow,
            tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo},
-          {Request_Type::Request_Type_GetStartupData, action, Lane::Slow, std::nullopt}});
+          {action, Lane::Slow, std::nullopt}});
 
-  registry.collectorConnected();
+  const auto other = createCollector();
+
+  registry.startCollecting(m_collector);
   registry.add(fast);
   registry.add(slow);
   EXPECT_EQ(slow->getCollectorCount(), 1);
-  registry.collectorConnected();
+  registry.startCollecting(other);
+  registry.startCollecting(other); // already started
   EXPECT_EQ(fast->getCollectorCount(), 2);
-  registry.collectorDisconnected();
-  EXPECT_EQ(fast->getCollectorCount(), 1);
 
   // The sources are not duplicated if we set the session twice
   SessionInfo info;
@@ -117,26 +121,39 @@ TEST_F(GTestDataSource, Registry)
               tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo);
   }
 
+  // The data is sent to all started collectors after the lane update
   registry.update(Lane::Fast);
-  EXPECT_TRUE(waitFor([&]() { return fast->m_updateCount == 1; }));
+  EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount == 2; }));
+  EXPECT_EQ(fast->m_updateCount, 1);
   EXPECT_EQ(slow->m_updateCount, 0);
+  EXPECT_EQ(slow->m_collectCount, 0);
 
-  EXPECT_TRUE(registry.request(Request_Type::Request_Type_GetStartupData, m_collector));
-  EXPECT_TRUE(registry.request(Request_Type::Request_Type_GetSysProcBuddyInfo, m_collector));
-  EXPECT_TRUE(registry.request(Request_Type::Request_Type_GetProcAcct, m_collector)); // ignored
-  EXPECT_FALSE(registry.request(Request_Type::Request_Type_KeepAlive, m_collector));
-  EXPECT_FALSE(registry.request(static_cast<Request_Type>(1000), m_collector));
+  registry.stopCollecting(other);
+  registry.stopCollecting(other); // already stopped
+  EXPECT_EQ(fast->getCollectorCount(), 1);
+  registry.update(Lane::Fast);
+  EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount == 3; }));
+
+  // The startup data is sent only on request
+  registry.update(Lane::Slow);
+  EXPECT_TRUE(waitFor([&]() { return slow->m_collectCount == 1; }));
+  EXPECT_TRUE(registry.requestStartupData(other));
   EXPECT_TRUE(waitFor([&]() { return slow->m_collectCount == 2; }));
-  EXPECT_EQ(fast->m_collectCount, 0);
+  wait();
+  EXPECT_EQ(fast->m_collectCount, 3);
+  EXPECT_EQ(slow->m_collectCount, 2);
+
+  // Ignored if not available
+  DataSourceRegistry empty(1, 2, 3);
+  EXPECT_TRUE(empty.requestStartupData(m_collector));
 }
 
 TEST_F(GTestDataSource, SuspendIfIdle)
 {
   using Lane = IDataSource::UpdateLane;
-  const std::vector<IDataSource::Export> exports = {{Request_Type::Request_Type_GetSysProcStat,
-                                                     tkm::strings::CollectAndSend,
+  const std::vector<IDataSource::Export> exports = {{tkm::strings::CollectAndSend,
                                                      Lane::Fast,
-                                                     std::nullopt}};
+                                                     SessionInfo::SysProcStat}};
   auto fast = createModule<TestSource>(m_app->getEventLoop(), Lane::Fast, exports);
   auto slow = createModule<TestSource>(
       m_app->getEventLoop(), Lane::Slow, std::vector<IDataSource::Export>{});
@@ -145,7 +162,8 @@ TEST_F(GTestDataSource, SuspendIfIdle)
     const auto collectCount = fast->m_collectCount.load();
     EXPECT_TRUE(
         fast->pushRequest({.action = tkm::strings::CollectAndSend, .collector = m_collector}));
-    EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount == collectCount + 1; }));
+    EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount > collectCount; }));
+    wait(10); // the lane update can also send the data
     EXPECT_TRUE(waitFor([&]() { return slow->m_updateCount == slowCount; }));
     EXPECT_EQ(fast->m_updateCount, fastCount);
   };
@@ -160,12 +178,13 @@ TEST_F(GTestDataSource, SuspendIfIdle)
   registry.update(Lane::Slow);
   checkUpdates(0, 0);
 
-  // All lanes are updated when the first collector is connected, before its requests
-  registry.collectorConnected();
-  EXPECT_TRUE(registry.request(Request_Type::Request_Type_GetSysProcStat, m_collector));
-  EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount == 2; }));
+  // All lanes are updated when the first session is started and the data is sent
+  const auto other = createCollector();
+  const auto collectCount = fast->m_collectCount.load();
+  registry.startCollecting(m_collector);
+  EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount == collectCount + 1; }));
   checkUpdates(1, 1);
-  registry.collectorConnected();
+  registry.startCollecting(other);
   checkUpdates(1, 1);
 
   // Too early for the next update
@@ -175,13 +194,13 @@ TEST_F(GTestDataSource, SuspendIfIdle)
   registry.update(Lane::Fast);
   checkUpdates(2, 1);
 
-  // Suspended after the last collector is disconnected
+  // Suspended after the last session is stopped
   wait(60);
-  registry.collectorDisconnected();
+  registry.stopCollecting(other);
   registry.update(Lane::Fast);
   checkUpdates(3, 1);
   wait(60);
-  registry.collectorDisconnected();
+  registry.stopCollecting(m_collector);
   registry.update(Lane::Fast);
   checkUpdates(3, 1);
 

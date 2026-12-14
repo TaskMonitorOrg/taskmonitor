@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "Logger.h"
+#include "PackageWriter.h"
 #include "Pollable.h"
 
 namespace tkm::monitor
@@ -33,7 +34,7 @@ public:
   : Pollable(name, fd)
   , m_type(type)
   , m_reader(std::make_unique<tkm::EnvelopeReader>(fd))
-  , m_writer(std::make_unique<tkm::EnvelopeWriter>(fd))
+  , m_writer(fd)
   {
     setLastUpdateTime(std::chrono::steady_clock::now());
   }
@@ -57,12 +58,17 @@ public:
     return m_reader->next(envelope);
   }
 
+  // Send a message which cannot be skipped. If the socket buffer is full it will be sent later.
   virtual auto writeEnvelope(const tkm::msg::Envelope &envelope) -> bool
   {
-    return (m_writer->send(envelope) == IAsyncEnvelope::Status::Ok) && m_writer->flush();
+    return m_writer.add(envelope) &&
+           (m_writer.send(PackageWriter::Mode::Keep) == PackageWriter::Status::Ok);
   }
 
-  // Add data to the write buffer. The buffer is sent on flush or when is full.
+  // Send the messages left when the socket buffer was full
+  auto flushPending() -> bool { return m_writer.sendPending(); }
+
+  // Add data to the current package. The package is sent on flush.
   void queueData(const tkm::msg::monitor::Data &data)
   {
     tkm::msg::Envelope envelope;
@@ -74,19 +80,27 @@ public:
     envelope.set_target(tkm::msg::Envelope_Recipient_Collector);
     envelope.set_origin(tkm::msg::Envelope_Recipient_Monitor);
 
-    if (envelope.ByteSizeLong() > tkm::GAsyncBufferSize - sizeof(uint64_t)) {
+    if (!m_writer.add(envelope)) {
       logError() << "Data too large for collector " << getFD() << " what=" << data.what();
       return;
     }
-    if (m_writer->send(envelope) != IAsyncEnvelope::Status::Ok) {
-      abortConnection();
-    }
+    m_packageName = tkm::msg::monitor::Data_What_Name(data.what());
   }
 
+  // Send the current package. We don't wait for the collector to read the data, the messages are
+  // skipped if the socket buffer is full.
   void flush()
   {
-    if (!m_writer->flush()) {
+    switch (m_writer.send(PackageWriter::Mode::Skip)) {
+    case PackageWriter::Status::Ok:
+      break;
+    case PackageWriter::Status::Skipped:
+      logWarn() << "Socket buffer full for collector " << getFD() << ". Skip data package "
+                << m_packageName;
+      break;
+    case PackageWriter::Status::Error:
       abortConnection();
+      break;
     }
   }
 
@@ -111,7 +125,6 @@ public:
   }
 
 private:
-  // After a failed write the stream can contain a partial message so we cannot continue to use it.
   // The event loop will see the end of file and will remove the collector.
   void abortConnection()
   {
@@ -122,10 +135,11 @@ private:
 private:
   std::chrono::time_point<std::chrono::steady_clock> m_lastUpdateTime{};
   ICollector::Type m_type;
+  std::string m_packageName; // last data type added to the current package
 
 protected:
   std::unique_ptr<tkm::EnvelopeReader> m_reader = nullptr;
-  std::unique_ptr<tkm::EnvelopeWriter> m_writer = nullptr;
+  PackageWriter m_writer;
   tkm::msg::collector::Descriptor m_descriptor{};
   tkm::msg::monitor::SessionInfo m_sessionInfo{};
 };

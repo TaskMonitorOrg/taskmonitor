@@ -35,10 +35,11 @@ add_library(taskmonitor-tests STATIC
     dummy/Client.cpp
     dummy/Collector.cpp
     dummy/Reader.cpp
+    ${BINARY_SRC}
 )
 target_link_libraries(taskmonitor-tests
     PUBLIC
-        taskmonitor-modules
+        ${BINARY_LIBS}
         ${GMOCK_LIBRARIES}
         ${GTEST_LIBRARIES}
 )
@@ -54,10 +55,14 @@ function(add_module_test name)
 endfunction()
 
 # Uses the real application
-add_executable(GTestApplication GTestApplication.cpp ${CMAKE_SOURCE_DIR}/source/Application.cpp)
+add_executable(GTestApplication
+    GTestApplication.cpp
+    ${CMAKE_SOURCE_DIR}/source/Application.cpp
+    ${BINARY_SRC}
+)
 target_link_libraries(GTestApplication
     PRIVATE
-        taskmonitor-modules
+        ${BINARY_LIBS}
         ${GMOCK_LIBRARIES}
         ${GTEST_LIBRARIES}
 )
@@ -70,6 +75,7 @@ add_module_test(GTestOptions)
 add_module_test(GTestHelpers)
 add_module_test(GTestProcFile)
 add_module_test(GTestDataSource)
+add_module_test(GTestPackageWriter)
 add_module_test(GTestStateManager)
 add_module_test(GTestProcEntry)
 add_module_test(GTestProcRegistry)
@@ -98,4 +104,14 @@ endif()
 
 if(WITH_UDS_SERVER)
     add_module_test(GTestUDSInterface)
+endif()
+
+if(WITH_LOGGER)
+    add_module_test(GTestSystemLogger)
+    add_module_test(GTestLogAdapter)
+    add_dependencies(GTestLogAdapter tkmLogAdapter)
+    target_compile_definitions(GTestLogAdapter
+        PRIVATE
+            LOG_ADAPTER_PATH="$<TARGET_FILE:tkmLogAdapter>"
+    )
 endif()

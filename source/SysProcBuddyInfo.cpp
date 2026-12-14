@@ -18,7 +18,6 @@ SysProcBuddyInfo::SysProcBuddyInfo(const std::shared_ptr<bswi::event::IEventLoop
 : MessageSource("SysProcBuddyInfo",
                 eventLoop,
                 UpdateLane::Slow,
-                tkm::msg::collector::Request_Type_GetSysProcBuddyInfo,
                 tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo,
                 tkm::msg::monitor::Data_What_SysProcBuddyInfo)
 {

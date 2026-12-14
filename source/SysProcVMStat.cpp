@@ -54,7 +54,6 @@ SysProcVMStat::SysProcVMStat(const std::shared_ptr<bswi::event::IEventLoop> &eve
 : MessageSource("SysProcVMStat",
                 eventLoop,
                 UpdateLane::Slow,
-                tkm::msg::collector::Request_Type_GetSysProcVMStat,
                 tkm::msg::monitor::SessionInfo_DataSource_SysProcVMStat,
                 tkm::msg::monitor::Data_What_SysProcVMStat)
 {

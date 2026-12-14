@@ -131,9 +131,15 @@ Reader::Reader(const std::shared_ptr<Options> options, Reader::Type type)
               m_sysProcWirelessCount++;
               break;
             }
+            case tkm::msg::monitor::Data_What_LogPackage: {
+              data.payload().UnpackTo(&m_logPackage);
+              m_logPackageCount++;
+              break;
+            }
             default:
               break;
             }
+            m_dataCount++;
             break;
           }
           case tkm::msg::monitor::Message_Type_Status: {
@@ -190,7 +196,7 @@ bool Reader::requestData(tkm::msg::collector::Request_Type type)
   return writeEnvelope(requestEnvelope);
 }
 
-auto Reader::connect() -> int
+auto Reader::connect(bool requestSession) -> int
 {
   int status = 0;
 
@@ -213,7 +219,7 @@ auto Reader::connect() -> int
   logDebug() << "Sent collector descriptor";
 
   // Request session
-  if (status == 0) {
+  if ((status == 0) && requestSession) {
     tkm::msg::Envelope envelope;
     tkm::msg::collector::Request request;
 

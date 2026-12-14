@@ -28,9 +28,14 @@ TEST_F(GTestUDSInterface, Session)
   checkSession();
 }
 
-TEST_F(GTestUDSInterface, Requests)
+TEST_F(GTestUDSInterface, Collecting)
 {
-  checkRequests();
+  checkCollecting();
+}
+
+TEST_F(GTestUDSInterface, StartWithoutSession)
+{
+  checkStartWithoutSession();
 }
 
 TEST_F(GTestUDSInterface, InvalidData)

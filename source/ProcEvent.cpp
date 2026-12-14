@@ -42,7 +42,6 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> &options,
 , MessageSource("ProcEvent",
                 eventLoop,
                 UpdateLane::Pace,
-                tkm::msg::collector::Request_Type_GetProcEventStats,
                 tkm::msg::monitor::SessionInfo_DataSource_ProcEvent,
                 tkm::msg::monitor::Data_What_ProcEvent)
 , m_procRegistry(procRegistry)

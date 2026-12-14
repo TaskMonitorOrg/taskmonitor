@@ -44,6 +44,7 @@ TaskMonitor depends on the following libraries
 | WITH_STARTUP_DATA | ON | Support startup data cache with timeout |
 | WITH_PROC_EVENT | ON | Enable ProcEvent module and support for event based process list|
 | WITH_PROC_ACCT | ON | Enable ProcAcct module to provide TASKSTATS data |
+| WITH_LOGGER | ON | Enable SystemLogger to receive log messages from applications and send them to collectors. Also builds the tkmLogAdapter tool |
 | WITH_LXC | OFF | Use liblxc to set the context name for containers |
 | WITH_TESTS | OFF | Build gtests for testing and coverage |
 | WITH_GCOV | OFF | Build with gcov coverage support (requires lcov) |
@@ -81,6 +82,20 @@ To start in manually:
 
 As a systemd service if WITH_SYSTEMD is ON:    
 > sudo systemctl enable --now taskmonitor.service`
+
+## Send logs from scripts
+If WITH_LOGGER is ON the `tkmLogAdapter` tool is installed in the bin directory. It sends each line read from standard input as a log entry to the running TaskMonitor service:
+```
+echo 'This is my log line' | tkmLogAdapter --app echo --prio Info
+```
+
+| Argument | Default | Info |
+| ------ | ------ | ------ |
+| --app, -a | | Application name (required) |
+| --prio, -p | Info | Log level: Verbose, Debug, Info, Notice, Warn, Error, Fatal |
+| --socket, -s | /run/taskmonitor/logger.sock | TaskMonitor logger socket path |
+
+The exit code is not 0 if some of the lines could not be sent.
 
 ## Output sample
 You can find bellow a short log sample on a Raspberry Pi4 target device

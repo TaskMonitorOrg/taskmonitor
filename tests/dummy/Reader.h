@@ -39,7 +39,7 @@ public:
   void setEventSource(bool enabled = true);
   auto getFD(void) -> int { return m_fd; }
 
-  auto connect() -> int;
+  auto connect(bool requestSession = true) -> int;
   bool requestData(tkm::msg::collector::Request_Type type);
 
   auto getSessionInfo() -> tkm::msg::monitor::SessionInfo { return getCopy(m_sessionInfo); }
@@ -69,6 +69,8 @@ public:
     return getCopy(m_sysProcWireless);
   }
 
+  auto getLastLogPackage() -> tkm::msg::monitor::LogPackage { return getCopy(m_logPackage); }
+
   auto getProcAcctCount() -> size_t { return m_procAcctCount; }
   auto getProcInfoCount() -> size_t { return m_procInfoCount; }
   auto getProcEventCount() -> size_t { return m_procEventCount; }
@@ -79,6 +81,8 @@ public:
   auto getSysProcPressureCount() -> size_t { return m_sysProcPressureCount; }
   auto getSysProcBuddyInfoCount() -> size_t { return m_sysProcBuddyInfoCount; }
   auto getSysProcWirelessCount() -> size_t { return m_sysProcWirelessCount; }
+  auto getLogPackageCount() -> size_t { return m_logPackageCount; }
+  auto getDataCount() -> size_t { return m_dataCount; } // all data types
 
 public:
   Reader(Reader const &) = delete;
@@ -122,6 +126,7 @@ private:
   tkm::msg::monitor::SysProcPressure m_sysProcPressure{};
   tkm::msg::monitor::SysProcBuddyInfo m_sysProcBuddyInfo{};
   tkm::msg::monitor::SysProcWireless m_sysProcWireless{};
+  tkm::msg::monitor::LogPackage m_logPackage{};
 
   std::atomic<size_t> m_procAcctCount = 0;
   std::atomic<size_t> m_procInfoCount = 0;
@@ -133,6 +138,8 @@ private:
   std::atomic<size_t> m_sysProcPressureCount = 0;
   std::atomic<size_t> m_sysProcBuddyInfoCount = 0;
   std::atomic<size_t> m_sysProcWirelessCount = 0;
+  std::atomic<size_t> m_logPackageCount = 0;
+  std::atomic<size_t> m_dataCount = 0;
 
 private:
   std::unique_ptr<tkm::EnvelopeReader> m_reader = nullptr;

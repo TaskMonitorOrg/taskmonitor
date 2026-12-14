@@ -8,11 +8,13 @@
 [monitor]
 ; Set loglevel: debug, info, notice, warn, error, fatal
 LogLevel=info
-; Set program runtime directory
+; Set program runtime directory. The logger.sock Unix socket used by applications to send
+; log messages is created in this directory if WITH_LOGGER is enabled at build time
 RuntimeDirectory=/run/taskmonitor
 ; Set rx sockets buffer size
 RxBufferSize=524288
-; Set tx sockets buffer size
+; Set tx sockets buffer size. If the buffer of a collector socket is full because the
+; collector is not reading fast enough the new data is skipped
 TxBufferSize=524288
 ; Set libnl msg buffer size
 MsgBufferSize=1048576
@@ -42,8 +44,8 @@ EnableUDSServer=false
 EnableStartupData=false
 ; Enable ProcInfo file descriptors count data collector
 EnableProcFDCount=false
-; Suspend the data collection while no collector is connected to reduce the CPU
-; usage. The data is updated when the first collector connects. The CPU usage
+; Suspend the data collection while no collector has a started session to reduce the
+; CPU usage. The data is updated when the first session is started. The CPU usage
 ; in this update is the average since the last update before the suspend, or 0 if
 ; there is no previous update.
 ; The process events are still received to keep the counters and the process list.
@@ -65,9 +67,10 @@ CGroupsContextPath=/lxc/
 ; mode is set. If set to 'none' or path does not exist production mode is
 ; selected by default
 ProfModeIfPath=/run/taskmonitor
-; Collector inactivity timeout. A client collector should send any request or
-; the KeepAlive message at least half this interval time to keep the session alive.
-; If no data request or the KeepAlive is missed the session is closed.
+; Collector inactivity timeout. A client collector should send the KeepAlive message
+; at least once in half of this interval to keep the session alive. The connection is
+; closed if the KeepAlive message is not received in this interval, no other request
+; is considered. It can be disabled for UDS collectors with MonitorCollectorInactivity.
 ; Minimum value is 3000000us (3 seconds).
 CollectorInactiveTimeout=10000000
 
@@ -126,7 +129,7 @@ WakeLockDisableCommand="echo disable > /tmp/taskmonitor/wakeLock"
 ; Set UDSServer filesystem socket path
 SocketPath=/run/taskmonitor/taskmonitor.sock
 ; Disconnect client collector if inactive (see CollectorInactiveTimeout)
-MonitorCollectorInactivity=false
+MonitorCollectorInactivity=true
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; JobControl groups

@@ -20,10 +20,7 @@ StartupData::StartupData(const std::shared_ptr<Options> &options,
 : DataSource("StartupData",
              eventLoop,
              UpdateLane::Slow,
-             {{tkm::msg::collector::Request_Type_GetStartupData,
-               tkm::strings::CollectAndSend,
-               UpdateLane::Slow,
-               std::nullopt}})
+             {{tkm::strings::CollectAndSend, UpdateLane::Slow, std::nullopt}})
 , m_timeout(std::stoul(options->getFor(Options::Key::StartupDataCleanupTime)))
 {
 }

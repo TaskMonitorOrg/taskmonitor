@@ -46,7 +46,6 @@ SysProcMemInfo::SysProcMemInfo(const std::shared_ptr<bswi::event::IEventLoop> &e
 : MessageSource("SysProcMemInfo",
                 eventLoop,
                 UpdateLane::Fast,
-                tkm::msg::collector::Request_Type_GetSysProcMemInfo,
                 tkm::msg::monitor::SessionInfo_DataSource_SysProcMemInfo,
                 tkm::msg::monitor::Data_What_SysProcMemInfo)
 , m_startupData(startupData)

@@ -28,9 +28,14 @@ TEST_F(GTestTCPInterface, Session)
   checkSession();
 }
 
-TEST_F(GTestTCPInterface, Requests)
+TEST_F(GTestTCPInterface, Collecting)
 {
-  checkRequests();
+  checkCollecting();
+}
+
+TEST_F(GTestTCPInterface, StartWithoutSession)
+{
+  checkStartWithoutSession();
 }
 
 TEST_F(GTestTCPInterface, InvalidData)

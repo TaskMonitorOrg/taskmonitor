@@ -40,7 +40,9 @@ SocketCollector::SocketCollector(int fd,
 
   setFinalize([this]() -> void {
     logInfo() << "Ended connection with collector: " << getFD();
-    m_dataSources->collectorDisconnected();
+    if (const auto registry = m_dataSources.lock()) {
+      registry->stopCollecting(shared_from_this());
+    }
     if (const auto manager = m_stateManager.lock()) {
       manager->pushRequest(
           {.action = StateManager::Action::RemoveCollector, .collector = shared_from_this()});
@@ -82,10 +84,9 @@ auto SocketCollector::readRequests() -> bool
       logWarn() << "Invalid message from collector " << getFD();
       return false;
     }
-    if (!handleRequest(request.type())) {
+    if (!handleRequest(request.type()) || !flushPending()) {
       return false;
     }
-    setLastUpdateTime(std::chrono::steady_clock::now());
   }
 }
 
@@ -114,24 +115,47 @@ auto SocketCollector::checkConnection() -> bool
 
 auto SocketCollector::handleRequest(tkm::msg::collector::Request_Type type) -> bool
 {
+  const auto dataSources = m_dataSources.lock();
+  if (dataSources == nullptr) {
+    return false;
+  }
+
   switch (type) {
   case tkm::msg::collector::Request_Type_CreateSession:
+    // The collector has to start the new session
+    dataSources->stopCollecting(shared_from_this());
     return createSession();
+  case tkm::msg::collector::Request_Type_StartCollecting:
+    return startCollecting();
+  case tkm::msg::collector::Request_Type_StopCollecting:
+    logInfo() << "Stop sending data to collector: " << getFD();
+    dataSources->stopCollecting(shared_from_this());
+    return true;
   case tkm::msg::collector::Request_Type_KeepAlive:
+    setLastUpdateTime(std::chrono::steady_clock::now());
     return true;
   case tkm::msg::collector::Request_Type_GetStartupData:
     if (getType() == ICollector::Type::UDS) {
       logDebug() << "Startup data not supported for UDS collectors";
       return false;
     }
-    break;
+    return dataSources->requestStartupData(shared_from_this());
   default:
-    break;
+    logWarn() << "Unknown request type " << type << " from collector " << getFD();
+    return false;
+  }
+}
+
+auto SocketCollector::startCollecting() -> bool
+{
+  if (getSessionInfo().hash().empty()) {
+    logWarn() << "Collector " << getFD() << " requested to start without a session";
+    return false;
   }
 
-  if (!m_dataSources->request(type, shared_from_this())) {
-    logDebug() << "Request failed for type " << type;
-    return false;
+  logInfo() << "Start sending data to collector: " << getFD();
+  if (const auto dataSources = m_dataSources.lock()) {
+    dataSources->startCollecting(shared_from_this());
   }
   return true;
 }
@@ -155,7 +179,10 @@ auto SocketCollector::createSession() -> bool
   session.set_core_count(static_cast<uint32_t>(sysconf(_SC_NPROCESSORS_ONLN)));
   session.set_keep_alive_interval(
       std::stoul(m_options->getFor(Options::Key::CollectorInactiveTimeout)));
-  m_dataSources->setSessionSources(session);
+  if (const auto dataSources = m_dataSources.lock()) {
+    dataSources->setSessionSources(session);
+  }
+  setLastUpdateTime(std::chrono::steady_clock::now()); // the keep alive interval starts now
 
   message.set_type(tkm::msg::monitor::Message::Type::Message_Type_SetSession);
   message.mutable_payload()->PackFrom(session);

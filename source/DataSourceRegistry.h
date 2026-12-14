@@ -26,7 +26,7 @@ namespace tkm::monitor
 class DataSourceRegistry
 {
 public:
-  // If suspendIfIdle is set the sources are not updated while no collector is connected
+  // If suspendIfIdle is set the sources are not updated while no session is started
   explicit DataSourceRegistry(uint64_t fastInterval,
                               uint64_t paceInterval,
                               uint64_t slowInterval,
@@ -39,22 +39,23 @@ public:
 
   void add(const std::shared_ptr<IDataSource> &source);
 
-  // Update all sources assigned to the lane
+  // Update all sources assigned to the lane and send the new data to the collectors with a started
+  // session
   void update(IDataSource::UpdateLane lane);
 
   // Set the lanes intervals and the available sources
   void setSessionSources(tkm::msg::monitor::SessionInfo &info);
 
-  // Forward the request to the source providing the data. If the source is not available the
-  // request is ignored. Returns false if the request failed or is not a data request.
-  auto request(tkm::msg::collector::Request_Type type, const std::shared_ptr<ICollector> &collector)
-      -> bool;
+  // Send the startup data to the collector. If the source is not available the request is ignored.
+  // Returns false if the request failed.
+  auto requestStartupData(const std::shared_ptr<ICollector> &collector) -> bool;
 
-  void collectorConnected();
-  void collectorDisconnected() { setCollectorCount(m_collectorCount - 1); }
+  // Start or stop to send data to the collector. No effect if already in the requested state.
+  void startCollecting(const std::shared_ptr<ICollector> &collector);
+  void stopCollecting(const std::shared_ptr<ICollector> &collector);
 
 private:
-  void setCollectorCount(unsigned count);
+  void updateCollectorCount();
   void updateSources(IDataSource::UpdateLane lane);
   auto isIdle() -> bool;
   auto isRecentlyUpdated(IDataSource::UpdateLane lane) -> bool;
@@ -65,7 +66,7 @@ private:
   uint64_t m_paceInterval;
   uint64_t m_slowInterval;
   std::map<IDataSource::UpdateLane, std::chrono::steady_clock::time_point> m_lastUpdateTime;
-  unsigned m_collectorCount = 0;
+  std::vector<std::shared_ptr<ICollector>> m_collectors; // collectors with a started session
   bool m_suspendIfIdle;
 };
 

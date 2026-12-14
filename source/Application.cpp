@@ -43,6 +43,9 @@ namespace fs = std::experimental::filesystem;
 #ifdef WITH_VM_STAT
 #include "SysProcVMStat.h"
 #endif
+#ifdef WITH_LOGGER
+#include "SystemLogger.h"
+#endif
 
 #define USEC2SEC(x) (x / 1000000)
 
@@ -115,6 +118,9 @@ Application::Application(const std::string &name,
 
 void Application::setLogLevel()
 {
+  // Our own logger, not the tkm::Logger client from libtaskmonitor
+  using bswi::log::Logger;
+
   static const std::pair<const char *, Logger::Message::Type> levels[] = {
       {"debug", Logger::Message::Type::Debug},
       {"info", Logger::Message::Type::Info},
@@ -217,6 +223,13 @@ void Application::createSystemModules()
 #ifdef WITH_VM_STAT
   if (isEnabled(Options::Key::EnableSysProcVMStat) && fs::exists("/proc/vmstat")) {
     enable(std::make_shared<SysProcVMStat>(getEventLoop()));
+  }
+#endif
+#ifdef WITH_LOGGER
+  try {
+    enable(std::make_shared<SystemLogger>(m_options, getEventLoop(), m_procRegistry));
+  } catch (const std::exception &e) {
+    logError() << "SystemLogger not available. Exception: " << e.what();
   }
 #endif
 }

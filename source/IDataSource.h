@@ -32,12 +32,12 @@ public:
     std::shared_ptr<ICollector> collector;
   };
 
-  // Describe the data a collector can request from this source
+  // Describe the data this source can send to a collector
   using Export = struct Export {
-    tkm::msg::collector::Request_Type request;
     std::string_view action;
     UpdateLane lane;
-    // Not set if the data is not announced in SessionInfo
+    // If set the data is announced in SessionInfo and is sent after each lane update. If not set
+    // the data is sent only when the collector requests the startup data.
     std::optional<tkm::msg::monitor::SessionInfo_DataSource> sessionSource;
   };
 
@@ -53,11 +53,11 @@ public:
   auto getUpdateLane() -> UpdateLane { return m_updateLane; }
   void setUpdateLane(UpdateLane lane) { m_updateLane = lane; }
 
-  // Number of connected collectors
+  // Number of collectors with a started session
   auto getCollectorCount() -> unsigned { return m_collectorCount; }
   void setCollectorCount(unsigned count) { m_collectorCount = count; }
 
-  // Returns true if the source needs the updates also when no collector is connected
+  // Returns true if the source needs the updates also when no session is started
   virtual auto isUpdateRequired() -> bool { return false; }
 
   virtual auto getExports() -> const std::vector<Export> & = 0;

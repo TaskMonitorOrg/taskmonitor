@@ -36,12 +36,14 @@ private:
   auto readRequests() -> bool;
   auto handleRequest(tkm::msg::collector::Request_Type type) -> bool;
   auto createSession() -> bool;
+  auto startCollecting() -> bool;
   auto checkConnection() -> bool;
 
 private:
   std::shared_ptr<Options> m_options = nullptr;
-  std::weak_ptr<StateManager> m_stateManager; // StateManager owns the active collectors
-  std::shared_ptr<DataSourceRegistry> m_dataSources = nullptr;
+  // These modules own the active collectors
+  std::weak_ptr<StateManager> m_stateManager;
+  std::weak_ptr<DataSourceRegistry> m_dataSources;
   unsigned m_incompleteReads = 0;
 };
 
