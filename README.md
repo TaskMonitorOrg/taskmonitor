@@ -83,19 +83,41 @@ To start in manually:
 As a systemd service if WITH_SYSTEMD is ON:    
 > sudo systemctl enable --now taskmonitor.service`
 
-## Send logs from scripts
-If WITH_LOGGER is ON the `tkmLogAdapter` tool is installed in the bin directory. It sends each line read from standard input as a log entry to the running TaskMonitor service:
+## Send logs to TaskMonitor
+If WITH_LOGGER is ON the `tkmLogAdapter` tool is installed in the bin directory. It sends logs from other sources to the running TaskMonitor service.
+
+Send each line read from standard input as a log entry:
 ```
-echo 'This is my log line' | tkmLogAdapter --app echo --prio Info
+echo 'This is my log line' | tkmLogAdapter --input STDIN --app echo --prio Info
+```
+
+Send the new entries from the systemd journal until the tool is stopped (requires WITH_SYSTEMD):
+```
+sudo tkmLogAdapter --input JOURNALD
 ```
 
 | Argument | Default | Info |
 | ------ | ------ | ------ |
-| --app, -a | | Application name (required) |
-| --prio, -p | Info | Log level: Verbose, Debug, Info, Notice, Warn, Error, Fatal |
+| --input, -i | | Input type: STDIN or JOURNALD (required) |
+| --app, -a | | Application name (required for STDIN, not accepted for JOURNALD) |
+| --prio, -p | Info | Log level: Verbose, Debug, Info, Notice, Warn, Error, Fatal (not accepted for JOURNALD) |
 | --socket, -s | /run/taskmonitor/logger.sock | TaskMonitor logger socket path |
 
-The exit code is not 0 if some of the lines could not be sent.
+The exit code is not 0 if some of the entries could not be sent.
+
+The journal fields are mapped to the log entry as follows:
+
+| Log entry | Journal |
+| ------ | ------ |
+| app_name | `SYSLOG_IDENTIFIER`, or `_COMM` if missing |
+| cpid | `_PID`, or `SYSLOG_PID` if missing. It is 0 for kernel messages |
+| prio | `PRIORITY`: emerg, alert and crit are sent as Fatal |
+| message | `MESSAGE`, truncated to 64KB |
+| system_time_sec, monotonic_time_sec | Time when the entry was received by journald |
+
+Notes:
+- TaskMonitor sets the `pid` field in all log entries to the PID of the process connected to the logger socket, which is `tkmLogAdapter` for the journal entries. Use the `cpid` field to identify the application.
+- Only the entries which the user is allowed to read are sent. Run as root or as a member of the `systemd-journal` group to send the system entries.
 
 ## Output sample
 You can find bellow a short log sample on a Raspberry Pi4 target device

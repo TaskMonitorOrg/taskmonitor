@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10.0)
 project(TaskMonitor
         LANGUAGES CXX
-        VERSION 1.8.0
+        VERSION 1.9.0
 )
 
 set(CMAKE_PROJECT_HOMEPAGE_URL "https://gitlab.com/taskmonitor/taskmonitor")

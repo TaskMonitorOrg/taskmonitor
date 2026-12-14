@@ -139,8 +139,10 @@ void SystemLogger::addEntry(std::string_view data, int pid)
     return;
   }
 
-  // An application running in a container reports the PID from its own namespace. Use the same PID
-  // and context as in ProcInfo data.
+  // An application running in a container reports the PID from its own namespace.
+  // Use the same PID and context as in ProcInfo data.
+  // The entry CPID is set by the logger with the PID from the logger's namespace,
+  // which is not useful for context identification.
   if (pid > 0) {
     entry.set_pid(static_cast<uint32_t>(pid));
     entry.set_cid(getContextId(pid));

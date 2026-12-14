@@ -5,7 +5,7 @@
  * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     LogAdapter main
- * @details   Send the lines read from standard input to taskmonitor
+ * @details   Send logs from standard input or systemd journal to taskmonitor
  *-
  */
 
@@ -18,10 +18,12 @@
 #include <cstdlib>
 #include <getopt.h>
 #include <iostream>
+#include <map>
 #include <string>
 
+using tkm::logadapter::Input;
 using tkm::logadapter::LogAdapter;
-using tkm::msg::logger::LogEntry;
+using LogType = tkm::Logger::Message::Type;
 
 static std::atomic<LogAdapter *> appPointer = nullptr;
 
@@ -35,32 +37,69 @@ static void terminate(int /*unused*/)
 
 static void printUsage(std::ostream &stream)
 {
-  stream << "tkmLogAdapter: send the lines from standard input to the taskmonitor logger\n"
+  stream << "tkmLogAdapter: send logs to the taskmonitor logger\n"
          << "Version: " << TKM_VERSION << " libtkm: " << TKMLIB_VERSION << "\n\n"
-         << "Usage: tkmLogAdapter --app <name> [OPTIONS]\n"
-         << "Example: echo 'This is my log line' | tkmLogAdapter --app echo --prio Info\n\n"
-         << "     --app, -a    <string> Application name\n"
+         << "Usage: tkmLogAdapter --input STDIN --app <name> [OPTIONS]\n"
+         << "       tkmLogAdapter --input JOURNALD [OPTIONS]\n"
+         << "Example: echo 'This is my log line' | tkmLogAdapter --input STDIN --app echo\n\n"
+         << "     --input, -i  <string> Input type (required)\n"
+         << "                           STDIN: send each line from standard input\n"
+         << "                           JOURNALD: send the new entries from systemd journal"
+#ifndef WITH_SYSTEMD
+         << "\n                           (not available in this build)"
+#endif
+         << "\n"
+         << "     --app, -a    <string> Application name (required, only for STDIN)\n"
          << "     --prio, -p   <string> Log level: Verbose, Debug, Info, Notice, Warn, Error,\n"
-         << "                           Fatal (default Info)\n"
+         << "                           Fatal (default Info, only for STDIN)\n"
          << "     --socket, -s <string> TaskMonitor logger socket path\n"
          << "                           (default /run/taskmonitor/logger.sock)\n"
          << "     --help, -h            Print this help\n";
 }
 
+static auto toLower(std::string text) -> std::string
+{
+  std::transform(text.begin(), text.end(), text.begin(), [](char value) {
+    return static_cast<char>(std::tolower(static_cast<unsigned char>(value)));
+  });
+  return text;
+}
+
+static auto argumentError(const std::string &message) -> int
+{
+  std::cerr << message << "\n\n";
+  printUsage(std::cerr);
+  return EXIT_FAILURE;
+}
+
 auto main(int argc, char **argv) -> int
 {
-  const struct option longopts[] = {{"app", required_argument, nullptr, 'a'},
+  const struct option longopts[] = {{"input", required_argument, nullptr, 'i'},
+                                    {"app", required_argument, nullptr, 'a'},
                                     {"prio", required_argument, nullptr, 'p'},
                                     {"socket", required_argument, nullptr, 's'},
                                     {"help", no_argument, nullptr, 'h'},
                                     {nullptr, 0, nullptr, 0}};
+  const std::map<std::string, Input> inputs = {{"stdin", Input::StandardInput},
+                                               {"journald", Input::Journald}};
+  const std::map<std::string, LogType> priorities = {{"verbose", LogType::Verbose},
+                                                     {"debug", LogType::Debug},
+                                                     {"info", LogType::Info},
+                                                     {"notice", LogType::Notice},
+                                                     {"warn", LogType::Warn},
+                                                     {"error", LogType::Error},
+                                                     {"fatal", LogType::Fatal}};
+  std::string inputName;
   std::string appName;
-  std::string priorityName = "info";
+  std::string priorityName;
   std::string socketPath = "/run/taskmonitor/logger.sock";
   int c;
 
-  while ((c = getopt_long(argc, argv, "a:p:s:h", longopts, nullptr)) != -1) {
+  while ((c = getopt_long(argc, argv, "i:a:p:s:h", longopts, nullptr)) != -1) {
     switch (c) {
+    case 'i':
+      inputName = optarg;
+      break;
     case 'a':
       appName = optarg;
       break;
@@ -79,28 +118,42 @@ auto main(int argc, char **argv) -> int
     }
   }
 
-  if (appName.empty() || (optind < argc)) {
-    std::cerr << (appName.empty() ? "The application name is required" : "Unexpected argument")
-              << "\n\n";
-    printUsage(std::cerr);
-    return EXIT_FAILURE;
+  if (optind < argc) {
+    return argumentError("Unexpected argument '" + std::string(argv[optind]) + "'");
+  }
+  if (inputName.empty()) {
+    return argumentError("The input type is required");
+  }
+  const auto input = inputs.find(toLower(inputName));
+  if (input == inputs.end()) {
+    return argumentError("Unknown input type '" + inputName + "'");
   }
 
-  // The priority names in the interface are lower case
-  auto priority = LogEntry::info;
-  std::transform(priorityName.begin(), priorityName.end(), priorityName.begin(), [](char value) {
-    return static_cast<char>(std::tolower(static_cast<unsigned char>(value)));
-  });
-  if (!LogEntry::Priority_Parse(priorityName, &priority)) {
-    std::cerr << "Unknown log level '" << priorityName << "'\n\n";
-    printUsage(std::cerr);
-    return EXIT_FAILURE;
+  auto type = LogType::Info;
+  if (input->second == Input::Journald) {
+#ifndef WITH_SYSTEMD
+    return argumentError("The JOURNALD input requires a build with WITH_SYSTEMD");
+#endif
+    if (!appName.empty() || !priorityName.empty()) {
+      return argumentError("The application name and log level are provided by the journal");
+    }
+  } else {
+    if (appName.empty()) {
+      return argumentError("The application name is required");
+    }
+    if (!priorityName.empty()) {
+      const auto priority = priorities.find(toLower(priorityName));
+      if (priority == priorities.end()) {
+        return argumentError("Unknown log level '" + priorityName + "'");
+      }
+      type = priority->second;
+    }
   }
 
   try {
     TKMLIB_CHECK_VERSION;
 
-    LogAdapter app(appName, priority, socketPath);
+    LogAdapter app(input->second, appName, type, socketPath);
     appPointer = &app;
     ::signal(SIGINT, terminate);
     ::signal(SIGTERM, terminate);

@@ -22,6 +22,10 @@
 
 #include "Helpers.h"
 
+#ifdef WITH_SYSTEMD
+#include <systemd/sd-journal.h>
+#endif
+
 using tkm::msg::logger::LogEntry;
 
 class GTestLogAdapter : public ::testing::Test
@@ -44,9 +48,8 @@ protected:
   }
 
   // Returns the exit code. The output is not used.
-  static auto runCommand(const std::string &input,
-                         const std::string &args,
-                         const std::string &end = "") -> int
+  static auto
+  runCommand(const std::string &input, const std::string &args, const std::string &end = "") -> int
   {
     const auto status =
         std::system((input + " " + LOG_ADAPTER_PATH + " " + args + " 2>/dev/null " + end).c_str());
@@ -68,7 +71,7 @@ protected:
   auto isEmpty() -> bool
   {
     char byte;
-    return ::recv(m_fd, &byte, 1, MSG_DONTWAIT) == -1;
+    return ::recv(m_fd, &byte, 1, MSG_DONTWAIT | MSG_PEEK) == -1;
   }
 
 protected:
@@ -78,13 +81,15 @@ protected:
 
 TEST_F(GTestLogAdapter, Lines)
 {
-  EXPECT_EQ(runCommand("printf 'First line\\n\\nLast' |", "--app test" + socketArg()), 0);
+  EXPECT_EQ(runCommand("printf 'First line\\n\\nLast' |", "--input STDIN --app test" + socketArg()),
+            0);
 
   const auto entry = receive();
   EXPECT_EQ(entry.app_name(), "test");
   EXPECT_EQ(entry.prio(), LogEntry::info);
   EXPECT_EQ(entry.message(), "First line");
-  EXPECT_GT(entry.pid(), 0);
+  EXPECT_GT(entry.cpid(), 0);
+  EXPECT_EQ(entry.pid(), 0); // set by taskmonitor
   EXPECT_GT(entry.system_time_sec(), 0);
   EXPECT_GT(entry.monotonic_time_sec(), 0);
   EXPECT_EQ(receive().message(), "");
@@ -94,16 +99,20 @@ TEST_F(GTestLogAdapter, Lines)
 
 TEST_F(GTestLogAdapter, Arguments)
 {
-  EXPECT_EQ(runCommand("echo 1 |", "-a test -p Error -s " + std::string(SocketPath)), 0);
+  EXPECT_EQ(runCommand("echo 1 |", "-i stdin -a test -p Error -s " + std::string(SocketPath)), 0);
   EXPECT_EQ(receive().prio(), LogEntry::error);
-  EXPECT_EQ(runCommand("echo 1 |", "--app test --prio verbose" + socketArg()), 0);
+  EXPECT_EQ(runCommand("echo 1 |", "--input STDIN --app test --prio verbose" + socketArg()), 0);
   EXPECT_EQ(receive().prio(), LogEntry::verbose);
 
   EXPECT_EQ(runCommand("", "--help", ">/dev/null"), 0);
-  EXPECT_NE(runCommand("echo 1 |", socketArg()), 0);
-  EXPECT_NE(runCommand("echo 1 |", "--app test --prio unknown" + socketArg()), 0);
-  EXPECT_NE(runCommand("echo 1 |", "--app test other" + socketArg()), 0);
-  EXPECT_NE(runCommand("echo 1 |", "--app test --socket " + std::string(200, 'x')), 0);
+  EXPECT_NE(runCommand("echo 1 |", "--app test" + socketArg()), 0);
+  EXPECT_NE(runCommand("echo 1 |", "--input unknown --app test" + socketArg()), 0);
+  EXPECT_NE(runCommand("echo 1 |", "--input STDIN" + socketArg()), 0);
+  EXPECT_NE(runCommand("", "--input JOURNALD --app test" + socketArg()), 0);
+  EXPECT_NE(runCommand("echo 1 |", "--input STDIN --app test --prio unknown" + socketArg()), 0);
+  EXPECT_NE(runCommand("echo 1 |", "--input STDIN --app test other" + socketArg()), 0);
+  EXPECT_NE(runCommand("echo 1 |", "--input STDIN --app test --socket " + std::string(200, 'x')),
+            0);
   EXPECT_TRUE(isEmpty());
 }
 
@@ -111,7 +120,8 @@ TEST_F(GTestLogAdapter, Arguments)
 TEST_F(GTestLogAdapter, ManyLines)
 {
   int status = -1;
-  std::thread command([&]() { status = runCommand("seq 1 20000 |", "--app test" + socketArg()); });
+  std::thread command(
+      [&]() { status = runCommand("seq 1 20000 |", "--input STDIN --app test" + socketArg()); });
   int valid = 0;
   for (int i = 1; i <= 20000; i++) {
     const auto message = receive().message();
@@ -131,7 +141,7 @@ TEST_F(GTestLogAdapter, RegularFileAndInvalidText)
   std::ofstream(path) << "ok \xC3\xA9\n"
                       << "bad \xFF\xC3\n"
                       << std::string(70000, 'x') << "\n";
-  EXPECT_EQ(runCommand("", "--app test" + socketArg(), std::string("< ") + path), 0);
+  EXPECT_EQ(runCommand("", "--input STDIN --app test" + socketArg(), std::string("< ") + path), 0);
   ::unlink(path);
 
   EXPECT_EQ(receive().message(), "ok \xC3\xA9");
@@ -147,7 +157,7 @@ TEST_F(GTestLogAdapter, Restart)
   int status = -1;
   std::thread command([&]() {
     status = runCommand("(echo 1; sleep 0.5; echo 2; sleep 1; echo 3) |",
-                        "--app test" + socketArg());
+                        "--input STDIN --app test" + socketArg());
   });
   EXPECT_EQ(receive().message(), "1");
   ::close(m_fd);
@@ -158,6 +168,71 @@ TEST_F(GTestLogAdapter, Restart)
   command.join();
   EXPECT_NE(status, 0); // reports the lost line
 }
+
+#ifdef WITH_SYSTEMD
+TEST_F(GTestLogAdapter, Journald)
+{
+  const auto appName = "tkmtest" + std::to_string(::getpid());
+  const auto identifier = "SYSLOG_IDENTIFIER=" + appName;
+  const auto sendEntry = [&identifier](const char *message, const char *priority) {
+    return sd_journal_send(message, priority, identifier.c_str(), nullptr);
+  };
+
+  // The test needs a running journald and the permission to read our own entries
+  ASSERT_EQ(sendEntry("MESSAGE=old", "PRIORITY=6"), 0);
+  sd_journal *journal = nullptr;
+  ASSERT_EQ(sd_journal_open(&journal, SD_JOURNAL_LOCAL_ONLY), 0);
+  sd_journal_add_match(journal, identifier.c_str(), 0);
+  bool available = false;
+  for (int i = 0; (i < 20) && !available; i++) {
+    available = sd_journal_next(journal) > 0;
+    if (!available) {
+      sd_journal_wait(journal, 100000);
+    }
+  }
+  sd_journal_close(journal);
+  if (!available) {
+    GTEST_SKIP() << "The systemd journal is not available";
+  }
+
+  // Opening a large journal can take seconds
+  int status = -1;
+  std::thread command([&]() {
+    status = runCommand("timeout --preserve-status 10", "--input JOURNALD" + socketArg());
+  });
+  std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  const auto now = ::time(nullptr);
+  sendEntry("MESSAGE=first\nline", "PRIORITY=3");
+  sendEntry("MESSAGE=second", "PRIORITY=0");
+  sendEntry("MESSAGE=bad \xFF", "PRIORITY=7");
+
+  // Other applications can also write to the journal, so read until the command is terminated
+  std::vector<LogEntry> entries;
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(11);
+  while (std::chrono::steady_clock::now() < deadline) {
+    if (isEmpty()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      continue;
+    }
+    auto entry = receive();
+    if (entry.app_name() == appName) {
+      entries.push_back(std::move(entry));
+    }
+  }
+  command.join();
+  EXPECT_EQ(status, 0);
+  ASSERT_EQ(entries.size(), 3);
+  EXPECT_EQ(entries[0].message(), "first\nline");
+  EXPECT_EQ(entries[0].prio(), LogEntry::error);
+  EXPECT_EQ(entries[0].cpid(), ::getpid());
+  EXPECT_NEAR(static_cast<double>(entries[0].system_time_sec()), static_cast<double>(now), 1);
+  EXPECT_GT(entries[0].monotonic_time_sec(), 0);
+  EXPECT_EQ(entries[1].message(), "second");
+  EXPECT_EQ(entries[1].prio(), LogEntry::fatal);
+  EXPECT_EQ(entries[2].message(), "bad ?");
+  EXPECT_EQ(entries[2].prio(), LogEntry::debug);
+}
+#endif
 
 auto main(int argc, char **argv) -> int
 {

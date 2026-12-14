@@ -5,7 +5,7 @@
  * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     LogAdapter Class
- * @details   Read lines from standard input and send them as log entries
+ * @details   Read logs from standard input or systemd journal and send them to taskmonitor
  *-
  */
 
@@ -13,28 +13,56 @@
 
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <cstring>
+#include <exception>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include "Pollable.h"
+#include "Utf8.h"
+
+#ifdef WITH_SYSTEMD
+#include "JournalReader.h"
+#endif
 
 namespace tkm::logadapter
 {
 
-// A longer line is sent as multiple entries. Must fit in the taskmonitor receive buffer.
+// Must fit in the taskmonitor receive buffer. A longer line from standard input is sent as multiple
+// entries, a longer message from journal is truncated.
 constexpr size_t MaxLineSize = 65536;
+// Maximum time to wait for taskmonitor to read the entries from a full queue
+constexpr auto SendTimeout = std::chrono::milliseconds(1000);
 
-LogAdapter::LogAdapter(const std::string &appName,
-                       LogSender::Priority priority,
+LogAdapter::LogAdapter(Input input,
+                       const std::string &appName,
+                       tkm::Logger::Message::Type type,
                        const std::string &socketPath)
 : bswi::app::IApplication("tkmLogAdapter", "TaskMonitor log adapter")
-, m_sender(appName, priority, socketPath)
+, m_input(input)
+, m_type(type)
 {
+  // The logger doesn't report an invalid path to the caller
+  if (socketPath.empty() || (socketPath.size() >= sizeof(sockaddr_un::sun_path))) {
+    throw std::runtime_error("Invalid logger socket path '" + socketPath + "'");
+  }
+  tkm::Logger::connectLogger(toValidUtf8(appName), socketPath);
 }
 
 void LogAdapter::run()
+{
+  if (m_input == Input::Journald) {
+    runJournald();
+  } else {
+    runStandardInput();
+  }
+}
+
+void LogAdapter::runStandardInput()
 {
   const auto input = std::make_shared<bswi::event::Pollable>(
       "StandardInput",
@@ -60,6 +88,55 @@ void LogAdapter::run()
   if (!m_line.empty()) {
     sendLine();
   }
+}
+
+void LogAdapter::runJournald()
+{
+#ifdef WITH_SYSTEMD
+  JournalReader reader(MaxLineSize);
+  std::exception_ptr error = nullptr;
+
+  const auto readEntries = [this, &reader]() {
+    tkm::Logger::Entry entry;
+    reader.process();
+    while (!m_stopRequested && reader.readNext(entry)) {
+      entry.appName = toValidUtf8(entry.appName);
+      entry.message = toValidUtf8(entry.message);
+      sendEntry(entry);
+    }
+  };
+  const auto source = std::make_shared<bswi::event::Pollable>(
+      "Journald",
+      [this, &readEntries, &error]() {
+        try {
+          readEntries();
+        } catch (...) {
+          error = std::current_exception();
+          m_mainEventLoop->stop();
+          return false;
+        }
+        return true;
+      },
+      reader.getFd(),
+      bswi::event::IPollable::Events::Level);
+
+  if (m_mainEventLoop->addSource(source, bswi::event::IEventSource::Priority::Normal) != 0) {
+    throw std::runtime_error("Fail to monitor systemd journal");
+  }
+
+  // The journal can already have new entries
+  readEntries();
+  if (!m_stopRequested) {
+    IApplication::run();
+  }
+  m_mainEventLoop->removeSource(source);
+
+  if (error) {
+    std::rethrow_exception(error);
+  }
+#else
+  throw std::runtime_error("Built without systemd support");
+#endif
 }
 
 void LogAdapter::stop()
@@ -110,12 +187,23 @@ void LogAdapter::processData(std::string_view data)
 
 void LogAdapter::sendLine()
 {
-  // Continue to read if the line is lost, otherwise the application writing to us is blocked or
+  tkm::Logger::Entry entry;
+  entry.type = m_type;
+  entry.message = toValidUtf8(m_line);
+  sendEntry(entry);
+  m_line.clear();
+}
+
+void LogAdapter::sendEntry(const tkm::Logger::Entry &entry)
+{
+  const auto timeout = m_blocked ? std::chrono::milliseconds(0) : SendTimeout;
+
+  // Continue to read if the entry is lost, otherwise the application writing to us is blocked or
   // terminated by SIGPIPE
-  if (!m_sender.send(m_line) && (m_lostCount++ == 0)) {
+  m_blocked = !tkm::Logger::sendEntry(entry, timeout);
+  if (m_blocked && (m_lostCount++ == 0)) {
     std::cerr << "Cannot send to taskmonitor logger socket, the log lines are lost\n";
   }
-  m_line.clear();
 }
 
 } // namespace tkm::logadapter
