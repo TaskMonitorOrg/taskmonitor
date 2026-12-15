@@ -11,6 +11,7 @@
 
 #include "ProcEntry.h"
 #include "Helpers.h"
+#include "Logger.h"
 #include "ProcFile.h"
 
 #include <dirent.h>
@@ -37,6 +38,7 @@ ProcEntry::ProcEntry(int pid, const ProcStat &stat, const std::shared_ptr<Option
   m_info.set_pid(static_cast<uint32_t>(pid));
   m_info.set_ppid(stat.ppid);
   m_info.set_cpu_time(stat.cpuTime);
+  updateNStgid();
 
   // We need to run as root for context identification
   if (getuid() == 0) {
@@ -57,6 +59,45 @@ void ProcEntry::updateContext()
   m_info.set_ctx_name(tkm::getGRPContextName(
       m_options->getFor(Options::Key::CGroupsContextPath), m_info.ctx_id(), m_info.pid()));
 #endif
+}
+
+auto ProcEntry::parseNStgid(std::string_view status) -> std::optional<uint32_t>
+{
+  while (!status.empty()) {
+    auto line = nextLine(status);
+    if (nextToken(line) != "NStgid:") {
+      continue;
+    }
+
+    // One value per nested PID namespace, from the outermost to the process own namespace
+    std::string_view last;
+    for (auto token = nextToken(line); !token.empty(); token = nextToken(line)) {
+      last = token;
+    }
+
+    try {
+      return toNumber<uint32_t>(last);
+    } catch (const std::runtime_error &e) {
+      logError() << "Proc status NStgid parse error. " << e.what();
+      return std::nullopt;
+    }
+  }
+
+  return std::nullopt;
+}
+
+void ProcEntry::updateNStgid()
+{
+  thread_local std::string buffer;
+  std::optional<uint32_t> nstgid;
+
+  // The TGID namespace does not change during the process lifetime so we read it once
+  if (const auto content = readFile("/proc/" + std::to_string(m_pid) + "/status", buffer)) {
+    nstgid = parseNStgid(*content);
+  }
+
+  // Without the field (old kernels or process gone) the PID is the best guess
+  m_info.set_nstgid(nstgid.value_or(static_cast<uint32_t>(m_pid)));
 }
 
 auto ProcEntry::update() -> bool

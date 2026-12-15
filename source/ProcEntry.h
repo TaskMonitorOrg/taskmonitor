@@ -13,7 +13,9 @@
 
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <taskmonitor/taskmonitor.h>
 
 #include "Options.h"
@@ -40,9 +42,13 @@ public:
   auto isSameProcess(const ProcStat &stat) -> bool { return stat.startTime == m_startTime; }
 
   auto getPid() -> int { return m_pid; }
+  auto getNStgid() -> uint32_t { return m_info.nstgid(); }
   auto getName() -> const std::string & { return m_info.comm(); }
   void setName(const std::string &name) { m_info.set_comm(name); }
   auto getData() -> const tkm::msg::monitor::ProcInfoEntry & { return m_info; }
+
+  // The right most NStgid value from /proc/<pid>/status content (the TGID in the process namespace)
+  static auto parseNStgid(std::string_view status) -> std::optional<uint32_t>;
 
 #ifdef WITH_PROC_ACCT
   auto getAcct() -> tkm::msg::monitor::ProcAcct & { return m_acct; }
@@ -53,6 +59,7 @@ private:
   void updateMemInfo(const ProcStat &stat);
   void updateFDCount();
   void updateContext();
+  void updateNStgid();
 
 private:
   std::shared_ptr<Options> m_options = nullptr;

@@ -45,6 +45,8 @@ TEST_F(GTestProcEntry, Update)
   EXPECT_EQ(entry->getName(), name);
   EXPECT_EQ(entry->getData().pid(), getpid());
   EXPECT_EQ(entry->getData().ppid(), getppid());
+  EXPECT_EQ(entry->getNStgid(), entry->getData().nstgid());
+  EXPECT_GT(entry->getNStgid(), 0);
   if (getuid() != 0) {
     EXPECT_EQ(entry->getData().ctx_name(), "generic");
   }
@@ -61,6 +63,20 @@ TEST_F(GTestProcEntry, Update)
   }
   EXPECT_TRUE(entry->update());
   EXPECT_GT(entry->getData().cpu_percent(), 10);
+}
+
+TEST_F(GTestProcEntry, ParseNStgid)
+{
+  // Only the outermost namespace, same as the PID
+  EXPECT_EQ(ProcEntry::parseNStgid("Name:\tbash\nTgid:\t1234\nNStgid:\t1234\nPid:\t1234\n"), 1234);
+  // Nested namespaces, the right most value is the TGID in the process namespace
+  EXPECT_EQ(ProcEntry::parseNStgid("Tgid:\t1234\nNStgid:\t1234\t56\t7\nNSpid:\t1234\t56\t7\n"), 7);
+  EXPECT_EQ(ProcEntry::parseNStgid("NStgid:\t1234\t1"), 1);
+  // Missing or invalid field
+  EXPECT_FALSE(ProcEntry::parseNStgid("Name:\tbash\nTgid:\t1234\n").has_value());
+  EXPECT_FALSE(ProcEntry::parseNStgid("NStgid:\n").has_value());
+  EXPECT_FALSE(ProcEntry::parseNStgid("NStgid:\tabc\n").has_value());
+  EXPECT_FALSE(ProcEntry::parseNStgid("").has_value());
 }
 
 TEST_F(GTestProcEntry, FileDescriptorsCount)

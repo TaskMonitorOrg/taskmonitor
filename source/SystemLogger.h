@@ -13,8 +13,11 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <sys/types.h>
+#include <utility>
 #include <taskmonitor/taskmonitor.h>
 
 #include "DataSource.h"
@@ -46,6 +49,8 @@ private:
   auto collectAndSend(const std::shared_ptr<ICollector> &collector) -> bool final;
   auto readEntries() -> bool;
   void addEntry(std::string_view data, int pid);
+  auto resolvePid(int senderPid, uint32_t cpid) -> int;
+  auto getPidNamespace(int pid) -> std::optional<std::pair<dev_t, ino_t>>;
   auto getContextId(int pid) -> uint64_t;
 
 private:
@@ -55,6 +60,8 @@ private:
   tkm::msg::logger::LogPackage m_buffer;   // received since the last update
   tkm::msg::monitor::LogPackage m_package; // sent to collectors
   std::map<int, uint64_t> m_contextIds;    // resolved since the last update
+  std::map<std::pair<int, uint32_t>, int> m_resolvedPids;              // (sender, cpid) -> pid
+  std::map<int, std::optional<std::pair<dev_t, ino_t>>> m_namespaces; // pid -> PID namespace
   size_t m_bufferSize = 0;
   size_t m_droppedCount = 0;
 };

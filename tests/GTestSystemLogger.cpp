@@ -9,11 +9,13 @@
  *-
  */
 
+#include <csignal>
 #include <filesystem>
 #include <fstream>
 #include <string>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "../tests/dummy/ModuleTest.h"
@@ -137,6 +139,41 @@ TEST_F(GTestSystemLogger, InvalidData)
   ASSERT_EQ(package.pkg().entry_size(), 1);
   EXPECT_EQ(package.pkg().entry(0).message(), "Valid");
   EXPECT_EQ(package.pkg().entry(0).pid(), getpid()); // the PID provided by the kernel
+}
+
+// An adapter forwards entries with the CPID of the original process from the same PID namespace
+TEST_F(GTestSystemLogger, ForwardedEntries)
+{
+  const auto child = fork();
+  if (child == 0) {
+    while (true) {
+      pause();
+    }
+  }
+  ASSERT_GT(child, 0);
+  m_registry->addProcEntry(child);
+  const auto procEntry = m_registry->getProcEntry(child);
+  ASSERT_NE(procEntry, nullptr);
+  EXPECT_EQ(procEntry->getNStgid(), static_cast<uint32_t>(child));
+
+  LogEntry entry;
+  entry.set_message("Forwarded");
+  entry.set_cpid(static_cast<uint32_t>(child));
+  sendDatagram(entry.SerializeAsString());
+
+  // A process unknown to the registry, the sender PID is used
+  entry.set_message("Unknown");
+  entry.set_cpid(UINT32_MAX);
+  sendDatagram(entry.SerializeAsString());
+
+  const auto package = requestLogs();
+  ASSERT_EQ(package.pkg().entry_size(), 2);
+  EXPECT_EQ(package.pkg().entry(0).pid(), child);
+  EXPECT_EQ(package.pkg().entry(0).cpid(), child);
+  EXPECT_EQ(package.pkg().entry(1).pid(), getpid());
+
+  kill(child, SIGKILL);
+  waitpid(child, nullptr, 0);
 }
 
 // The buffer is limited to what we can send in one message

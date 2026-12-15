@@ -16,6 +16,7 @@
 #include <cerrno>
 #include <cstring>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/uio.h>
 #include <unistd.h>
 
@@ -139,10 +140,13 @@ void SystemLogger::addEntry(std::string_view data, int pid)
     return;
   }
 
-  // An application running in a container reports the PID from its own namespace.
-  // Use the same PID and context as in ProcInfo data.
-  // The entry CPID is set by the logger with the PID from the logger's namespace,
-  // which is not useful for context identification.
+  // The clients set the entry CPID with the PID from their own namespace. Map it to our namespace
+  // to use the same PID and context as in ProcInfo data. When the entry is forwarded by an adapter
+  // (e.g. journald or syslog) this identifies the original process instead of the adapter.
+  // If the process is not found we use the PID of the sender as seen from our namespace.
+  if ((pid > 0) && (entry.cpid() > 0)) {
+    pid = resolvePid(pid, entry.cpid());
+  }
   if (pid > 0) {
     entry.set_pid(static_cast<uint32_t>(pid));
     entry.set_cid(getContextId(pid));
@@ -155,6 +159,48 @@ void SystemLogger::addEntry(std::string_view data, int pid)
   }
   m_bufferSize += entrySize;
   *m_buffer.add_entry() = std::move(entry);
+}
+
+auto SystemLogger::resolvePid(int senderPid, uint32_t cpid) -> int
+{
+  const auto key = std::make_pair(senderPid, cpid);
+  const auto it = m_resolvedPids.find(key);
+  if (it != m_resolvedPids.end()) {
+    return it->second;
+  }
+
+  // The NStgid values are unique only inside a PID namespace (e.g. each container has its own PID
+  // 1), so the process has to be in the same PID namespace as the sender.
+  int pid = senderPid;
+  if (const auto senderNamespace = getPidNamespace(senderPid)) {
+    for (const auto &[entryPid, entry] : m_procRegistry->getProcList()) {
+      if ((entry->getNStgid() == cpid) && (getPidNamespace(entryPid) == senderNamespace)) {
+        pid = entryPid;
+        break;
+      }
+    }
+  }
+  m_resolvedPids[key] = pid;
+
+  return pid;
+}
+
+auto SystemLogger::getPidNamespace(int pid) -> std::optional<std::pair<dev_t, ino_t>>
+{
+  const auto it = m_namespaces.find(pid);
+  if (it != m_namespaces.end()) {
+    return it->second;
+  }
+
+  // Requires the same permissions as ptrace to read, available when running as root
+  std::optional<std::pair<dev_t, ino_t>> pidNamespace;
+  struct stat info{};
+  if (::stat(("/proc/" + std::to_string(pid) + "/ns/pid").c_str(), &info) == 0) {
+    pidNamespace = std::make_pair(info.st_dev, info.st_ino);
+  }
+  m_namespaces[pid] = pidNamespace;
+
+  return pidNamespace;
 }
 
 auto SystemLogger::getContextId(int pid) -> uint64_t
@@ -180,7 +226,10 @@ auto SystemLogger::updateStats() -> bool
   m_package.Clear();
   m_package.mutable_pkg()->Swap(&m_buffer);
   m_bufferSize = 0;
-  m_contextIds.clear(); // the kernel can reuse the PIDs
+  // The kernel can reuse the PIDs
+  m_contextIds.clear();
+  m_resolvedPids.clear();
+  m_namespaces.clear();
 
   if (m_droppedCount > 0) {
     logWarn() << "Dropped " << m_droppedCount << " log entries. Invalid data or buffer full";
