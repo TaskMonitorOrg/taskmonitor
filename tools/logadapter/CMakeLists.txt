@@ -1,7 +1,8 @@
-# Send logs from standard input or systemd journal to the taskmonitor logger socket
+# Send logs from standard input, systemd journal or syslogd to the taskmonitor logger socket
 add_executable(tkmLogAdapter
     LogAdapter.cpp
     Main.cpp
+    SyslogServer.cpp
     Utf8.cpp
 )
 

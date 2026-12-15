@@ -110,6 +110,9 @@ if(WITH_LOGGER)
     add_module_test(GTestSystemLogger)
     add_module_test(GTestLogAdapter)
     add_dependencies(GTestLogAdapter tkmLogAdapter)
+    # The syslog parser is also tested directly
+    target_sources(GTestLogAdapter PRIVATE ${CMAKE_SOURCE_DIR}/tools/logadapter/SyslogServer.cpp)
+    target_include_directories(GTestLogAdapter PRIVATE ${CMAKE_SOURCE_DIR}/tools/logadapter)
     target_compile_definitions(GTestLogAdapter
         PRIVATE
             LOG_ADAPTER_PATH="$<TARGET_FILE:tkmLogAdapter>"

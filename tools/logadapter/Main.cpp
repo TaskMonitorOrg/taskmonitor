@@ -5,7 +5,7 @@
  * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     LogAdapter main
- * @details   Send logs from standard input or systemd journal to taskmonitor
+ * @details   Send logs from standard input, systemd journal or syslogd to taskmonitor
  *-
  */
 
@@ -23,6 +23,7 @@
 
 using tkm::logadapter::Input;
 using tkm::logadapter::LogAdapter;
+using tkm::logadapter::LogAdapterConfig;
 using LogType = tkm::Logger::Message::Type;
 
 static std::atomic<LogAdapter *> appPointer = nullptr;
@@ -41,6 +42,7 @@ static void printUsage(std::ostream &stream)
          << "Version: " << TKM_VERSION << " libtkm: " << TKMLIB_VERSION << "\n\n"
          << "Usage: tkmLogAdapter --input STDIN --app <name> [OPTIONS]\n"
          << "       tkmLogAdapter --input JOURNALD [OPTIONS]\n"
+         << "       tkmLogAdapter --input SYSLOGD [--address <host:port>] [OPTIONS]\n"
          << "Example: echo 'This is my log line' | tkmLogAdapter --input STDIN --app echo\n\n"
          << "     --input, -i  <string> Input type (required)\n"
          << "                           STDIN: send each line from standard input\n"
@@ -49,9 +51,12 @@ static void printUsage(std::ostream &stream)
          << "\n                           (not available in this build)"
 #endif
          << "\n"
+         << "                           SYSLOGD: receive the messages forwarded by syslogd\n"
          << "     --app, -a    <string> Application name (required, only for STDIN)\n"
          << "     --prio, -p   <string> Log level: Verbose, Debug, Info, Notice, Warn, Error,\n"
          << "                           Fatal (default Info, only for STDIN)\n"
+         << "     --address, -A <string> UDP address to receive syslogd messages, host:port\n"
+         << "                           (default 127.0.0.1:514, only for SYSLOGD)\n"
          << "     --socket, -s <string> TaskMonitor logger socket path\n"
          << "                           (default /run/taskmonitor/logger.sock)\n"
          << "     --help, -h            Print this help\n";
@@ -77,11 +82,12 @@ auto main(int argc, char **argv) -> int
   const struct option longopts[] = {{"input", required_argument, nullptr, 'i'},
                                     {"app", required_argument, nullptr, 'a'},
                                     {"prio", required_argument, nullptr, 'p'},
+                                    {"address", required_argument, nullptr, 'A'},
                                     {"socket", required_argument, nullptr, 's'},
                                     {"help", no_argument, nullptr, 'h'},
                                     {nullptr, 0, nullptr, 0}};
-  const std::map<std::string, Input> inputs = {{"stdin", Input::StandardInput},
-                                               {"journald", Input::Journald}};
+  const std::map<std::string, Input> inputs = {
+      {"stdin", Input::StandardInput}, {"journald", Input::Journald}, {"syslogd", Input::Syslogd}};
   const std::map<std::string, LogType> priorities = {{"verbose", LogType::Verbose},
                                                      {"debug", LogType::Debug},
                                                      {"info", LogType::Info},
@@ -90,24 +96,30 @@ auto main(int argc, char **argv) -> int
                                                      {"error", LogType::Error},
                                                      {"fatal", LogType::Fatal}};
   std::string inputName;
-  std::string appName;
   std::string priorityName;
-  std::string socketPath = "/run/taskmonitor/logger.sock";
+  LogAdapterConfig config;
+  config.socketPath = "/run/taskmonitor/logger.sock";
+  config.syslogAddress = "127.0.0.1:514";
+  bool addressSet = false;
   int c;
 
-  while ((c = getopt_long(argc, argv, "i:a:p:s:h", longopts, nullptr)) != -1) {
+  while ((c = getopt_long(argc, argv, "i:a:p:A:s:h", longopts, nullptr)) != -1) {
     switch (c) {
     case 'i':
       inputName = optarg;
       break;
     case 'a':
-      appName = optarg;
+      config.appName = optarg;
       break;
     case 'p':
       priorityName = optarg;
       break;
+    case 'A':
+      config.syslogAddress = optarg;
+      addressSet = true;
+      break;
     case 's':
-      socketPath = optarg;
+      config.socketPath = optarg;
       break;
     case 'h':
       printUsage(std::cout);
@@ -129,16 +141,21 @@ auto main(int argc, char **argv) -> int
     return argumentError("Unknown input type '" + inputName + "'");
   }
 
-  auto type = LogType::Info;
-  if (input->second == Input::Journald) {
+  config.input = input->second;
+  if (addressSet && (config.input != Input::Syslogd)) {
+    return argumentError("The address is used only for the SYSLOGD input");
+  }
+  if (config.input != Input::StandardInput) {
 #ifndef WITH_SYSTEMD
-    return argumentError("The JOURNALD input requires a build with WITH_SYSTEMD");
+    if (config.input == Input::Journald) {
+      return argumentError("The JOURNALD input requires a build with WITH_SYSTEMD");
+    }
 #endif
-    if (!appName.empty() || !priorityName.empty()) {
-      return argumentError("The application name and log level are provided by the journal");
+    if (!config.appName.empty() || !priorityName.empty()) {
+      return argumentError("The application name and log level are provided by the input");
     }
   } else {
-    if (appName.empty()) {
+    if (config.appName.empty()) {
       return argumentError("The application name is required");
     }
     if (!priorityName.empty()) {
@@ -146,14 +163,14 @@ auto main(int argc, char **argv) -> int
       if (priority == priorities.end()) {
         return argumentError("Unknown log level '" + priorityName + "'");
       }
-      type = priority->second;
+      config.type = priority->second;
     }
   }
 
   try {
     TKMLIB_CHECK_VERSION;
 
-    LogAdapter app(input->second, appName, type, socketPath);
+    LogAdapter app(config);
     appPointer = &app;
     ::signal(SIGINT, terminate);
     ::signal(SIGTERM, terminate);

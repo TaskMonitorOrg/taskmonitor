@@ -96,11 +96,17 @@ Send the new entries from the systemd journal until the tool is stopped (require
 sudo tkmLogAdapter --input JOURNALD
 ```
 
+Send the messages forwarded by a local syslogd, e.g. busybox `syslogd -R 127.0.0.1:514`, until the tool is stopped:
+```
+sudo tkmLogAdapter --input SYSLOGD
+```
+
 | Argument | Default | Info |
 | ------ | ------ | ------ |
-| --input, -i | | Input type: STDIN or JOURNALD (required) |
-| --app, -a | | Application name (required for STDIN, not accepted for JOURNALD) |
-| --prio, -p | Info | Log level: Verbose, Debug, Info, Notice, Warn, Error, Fatal (not accepted for JOURNALD) |
+| --input, -i | | Input type: STDIN, JOURNALD or SYSLOGD (required) |
+| --app, -a | | Application name (required for STDIN, not accepted for the other inputs) |
+| --prio, -p | Info | Log level: Verbose, Debug, Info, Notice, Warn, Error, Fatal (not accepted for JOURNALD and SYSLOGD) |
+| --address, -A | 127.0.0.1:514 | UDP address to receive the syslogd messages: host:port, [IPv6]:port or host for port 514 (only for SYSLOGD) |
 | --socket, -s | /run/taskmonitor/logger.sock | TaskMonitor logger socket path |
 
 The exit code is not 0 if some of the entries could not be sent.
@@ -118,6 +124,22 @@ The journal fields are mapped to the log entry as follows:
 Notes:
 - TaskMonitor sets the `pid` field in all log entries to the PID of the process connected to the logger socket, which is `tkmLogAdapter` for the journal entries. Use the `cpid` field to identify the application.
 - Only the entries which the user is allowed to read are sent. Run as root or as a member of the `systemd-journal` group to send the system entries.
+
+The syslog messages have the format `<PRI>Mmm dd hh:mm:ss TAG[PID]: MESSAGE` and are mapped to the log entry as follows:
+
+| Log entry | Syslog |
+| ------ | ------ |
+| app_name | `TAG`, or `unknown` if missing |
+| cpid | `PID`, or 0 if missing |
+| prio | Level from `PRI`: emerg, alert and crit are sent as Fatal. Notice if `PRI` is missing |
+| message | The text after the tag |
+| system_time_sec | The local time from the message, or the receive time if missing. The year is not provided, the time is considered from the last year if it is in the future |
+| monotonic_time_sec | The receive time |
+
+Notes:
+- Listening on port 514 requires root or the `CAP_NET_BIND_SERVICE` capability.
+- Busybox syslogd forwards the messages as received from the applications, without hostname. It truncates them to `CONFIG_FEATURE_SYSLOGD_READ_BUFFER_SIZE` (256 bytes by default).
+- A message forwarded with hostname, as other syslogd implementations do, is not parsed: the application name is `unknown` and the message includes the header.
 
 ## Output sample
 You can find bellow a short log sample on a Raspberry Pi4 target device

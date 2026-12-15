@@ -10,6 +10,7 @@
  */
 
 #include "JournalReader.h"
+#include "SyslogLevel.h"
 
 #include <algorithm>
 #include <charconv>
@@ -38,29 +39,6 @@ static auto toNumber(std::string_view text, int defaultValue) -> int
   int value = defaultValue;
   std::from_chars(text.data(), text.data() + text.size(), value);
   return value;
-}
-
-// The PRIORITY field has the syslog levels
-static auto toType(int priority) -> tkm::Logger::Message::Type
-{
-  using Type = tkm::Logger::Message::Type;
-
-  switch (priority) {
-  case 0: // emerg
-  case 1: // alert
-  case 2: // crit
-    return Type::Fatal;
-  case 3:
-    return Type::Error;
-  case 4:
-    return Type::Warn;
-  case 5:
-    return Type::Notice;
-  case 7:
-    return Type::Debug;
-  default:
-    return Type::Info;
-  }
 }
 
 JournalReader::JournalReader(size_t maxMessageSize)
@@ -120,7 +98,7 @@ auto JournalReader::readNext(tkm::Logger::Entry &entry) -> bool
     entry.cpid = toNumber(getField("SYSLOG_PID"), 0);
   }
 
-  entry.type = toType(toNumber(getField("PRIORITY"), -1));
+  entry.type = syslogLevelToType(toNumber(getField("PRIORITY"), -1));
   entry.message = getField("MESSAGE").substr(0, m_maxMessageSize);
 
   return true;

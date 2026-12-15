@@ -9,9 +9,13 @@
  *-
  */
 
+#include <arpa/inet.h>
+#include <array>
 #include <cstdlib>
+#include <ctime>
 #include <fstream>
 #include <gtest/gtest.h>
+#include <netinet/in.h>
 #include <string>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -21,12 +25,15 @@
 #include <vector>
 
 #include "Helpers.h"
+#include "SyslogServer.h"
 
 #ifdef WITH_SYSTEMD
 #include <systemd/sd-journal.h>
 #endif
 
+using tkm::logadapter::parseSyslogMessage;
 using tkm::msg::logger::LogEntry;
+using LogType = tkm::Logger::Message::Type;
 
 class GTestLogAdapter : public ::testing::Test
 {
@@ -109,6 +116,11 @@ TEST_F(GTestLogAdapter, Arguments)
   EXPECT_NE(runCommand("echo 1 |", "--input unknown --app test" + socketArg()), 0);
   EXPECT_NE(runCommand("echo 1 |", "--input STDIN" + socketArg()), 0);
   EXPECT_NE(runCommand("", "--input JOURNALD --app test" + socketArg()), 0);
+  EXPECT_NE(runCommand("", "--input SYSLOGD --prio info" + socketArg()), 0);
+  EXPECT_NE(
+      runCommand("echo 1 |", "--input STDIN --app test --address 127.0.0.1:5514" + socketArg()), 0);
+  EXPECT_NE(runCommand("", "--input SYSLOGD --address 127.0.0.1:x" + socketArg()), 0);
+  EXPECT_NE(runCommand("", "--input SYSLOGD --address [::1" + socketArg()), 0);
   EXPECT_NE(runCommand("echo 1 |", "--input STDIN --app test --prio unknown" + socketArg()), 0);
   EXPECT_NE(runCommand("echo 1 |", "--input STDIN --app test other" + socketArg()), 0);
   EXPECT_NE(runCommand("echo 1 |", "--input STDIN --app test --socket " + std::string(200, 'x')),
@@ -167,6 +179,139 @@ TEST_F(GTestLogAdapter, Restart)
   EXPECT_EQ(receive().message(), "3");
   command.join();
   EXPECT_NE(status, 0); // reports the lost line
+}
+
+// Format the local time as the syslog clients
+static auto syslogTime(time_t time) -> std::string
+{
+  struct tm local{};
+  std::array<char, 32> buffer{};
+  ::localtime_r(&time, &local);
+  ::strftime(buffer.data(), buffer.size(), "%b %e %H:%M:%S", &local);
+  return buffer.data();
+}
+
+TEST(GTestSyslogParser, Formats)
+{
+  const auto now = ::time(nullptr);
+
+  auto entry = parseSyslogMessage("<11>" + syslogTime(now - 10) + " app[123]: text: more", now);
+  EXPECT_EQ(entry.type, LogType::Error);
+  EXPECT_EQ(entry.appName, "app");
+  EXPECT_EQ(entry.cpid, 123);
+  EXPECT_EQ(entry.systemTimeSec, now - 10);
+  EXPECT_EQ(entry.message, "text: more");
+
+  // The facility is ignored, the level is used
+  entry = parseSyslogMessage("<8>kernel: no time", now);
+  EXPECT_EQ(entry.type, LogType::Fatal);
+  EXPECT_EQ(entry.appName, "kernel");
+  EXPECT_EQ(entry.cpid, 0);
+  EXPECT_EQ(entry.systemTimeSec, now);
+  EXPECT_EQ(entry.message, "no time");
+
+  entry = parseSyslogMessage("<191>" + syslogTime(now) + " app:multi\nline", now);
+  EXPECT_EQ(entry.type, LogType::Debug);
+  EXPECT_EQ(entry.appName, "app");
+  EXPECT_EQ(entry.message, "multi\nline");
+
+  // Default priority user.notice and unknown application
+  entry = parseSyslogMessage("no header [1]: text", now);
+  EXPECT_EQ(entry.type, LogType::Notice);
+  EXPECT_EQ(entry.appName, "unknown");
+  EXPECT_EQ(entry.cpid, 0);
+  EXPECT_EQ(entry.message, "no header [1]: text");
+
+  // Like syslogd, the priority out of range is removed
+  entry = parseSyslogMessage("<1024>app: text", now);
+  EXPECT_EQ(entry.type, LogType::Notice);
+  EXPECT_EQ(entry.appName, "app");
+  EXPECT_EQ(entry.message, "text");
+
+
+  entry = parseSyslogMessage("<14>Abc 15 10:20:30 app[x]: text", now);
+  EXPECT_EQ(entry.type, LogType::Info);
+  EXPECT_EQ(entry.appName, "unknown");
+  EXPECT_EQ(entry.systemTimeSec, now);
+  EXPECT_EQ(entry.message, "Abc 15 10:20:30 app[x]: text");
+}
+
+// The timestamp has no year
+TEST(GTestSyslogParser, YearChange)
+{
+  struct tm newYear{};
+  newYear.tm_year = 126; // 2026
+  newYear.tm_mon = 0;
+  newYear.tm_mday = 1;
+  newYear.tm_hour = 0;
+  newYear.tm_min = 0;
+  newYear.tm_sec = 5;
+  newYear.tm_isdst = -1;
+  const auto now = ::mktime(&newYear);
+
+  const auto entry = parseSyslogMessage("<14>Dec 31 23:59:58 app: text", now);
+  EXPECT_EQ(entry.systemTimeSec, now - 7);
+}
+
+// Messages forwarded as by busybox syslogd -R
+TEST_F(GTestLogAdapter, Syslogd)
+{
+  // Find a free port
+  struct sockaddr_in addr{};
+  socklen_t addrSize = sizeof(addr);
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  const int fd = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+  ASSERT_EQ(::bind(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)), 0);
+  ASSERT_EQ(::getsockname(fd, reinterpret_cast<sockaddr *>(&addr), &addrSize), 0);
+  const auto address = "127.0.0.1:" + std::to_string(ntohs(addr.sin_port));
+  ::close(fd);
+
+  EXPECT_NE(runCommand("", "--input SYSLOGD --address 127.0.0.1:" + socketArg()), 0);
+
+  int status = -1;
+  std::thread command([&]() {
+    status = runCommand("timeout --preserve-status 2",
+                        "--input SYSLOGD --address " + address + socketArg());
+  });
+  std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+  const auto now = ::time(nullptr);
+  const std::vector<std::string> datagrams = {
+      "<27>" + syslogTime(now) + " daemon[42]: first\n",
+      std::string("<13>user: second\n\0", 17),
+      "<15>" + syslogTime(now) + " bad: \xFF\n",
+  };
+  const int sender = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+  for (const auto &datagram : datagrams) {
+    EXPECT_EQ(::sendto(sender,
+                       datagram.data(),
+                       datagram.size(),
+                       0,
+                       reinterpret_cast<sockaddr *>(&addr),
+                       sizeof(addr)),
+              static_cast<ssize_t>(datagram.size()));
+  }
+  ::close(sender);
+  command.join();
+  EXPECT_EQ(status, 0);
+
+  auto entry = receive();
+  EXPECT_EQ(entry.app_name(), "daemon");
+  EXPECT_EQ(entry.cpid(), 42);
+  EXPECT_EQ(entry.prio(), LogEntry::error);
+  EXPECT_EQ(entry.message(), "first");
+  EXPECT_EQ(entry.system_time_sec(), now);
+  EXPECT_GT(entry.monotonic_time_sec(), 0);
+  entry = receive();
+  EXPECT_EQ(entry.app_name(), "user");
+  EXPECT_EQ(entry.cpid(), 0);
+  EXPECT_EQ(entry.prio(), LogEntry::notice);
+  EXPECT_EQ(entry.message(), "second");
+  entry = receive();
+  EXPECT_EQ(entry.prio(), LogEntry::debug);
+  EXPECT_EQ(entry.message(), "?");
+  EXPECT_TRUE(isEmpty());
 }
 
 #ifdef WITH_SYSTEMD

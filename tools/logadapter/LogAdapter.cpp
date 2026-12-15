@@ -5,7 +5,7 @@
  * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     LogAdapter Class
- * @details   Read logs from standard input or systemd journal and send them to taskmonitor
+ * @details   Read logs from standard input, systemd journal or syslogd and send them to taskmonitor
  *-
  */
 
@@ -21,8 +21,10 @@
 #include <stdexcept>
 #include <sys/un.h>
 #include <unistd.h>
+#include <vector>
 
 #include "Pollable.h"
+#include "SyslogServer.h"
 #include "Utf8.h"
 
 #ifdef WITH_SYSTEMD
@@ -33,32 +35,36 @@ namespace tkm::logadapter
 {
 
 // Must fit in the taskmonitor receive buffer. A longer line from standard input is sent as multiple
-// entries, a longer message from journal is truncated.
+// entries, a longer message from journal is truncated. A syslog datagram is always smaller.
 constexpr size_t MaxLineSize = 65536;
 // Maximum time to wait for taskmonitor to read the entries from a full queue
 constexpr auto SendTimeout = std::chrono::milliseconds(1000);
 
-LogAdapter::LogAdapter(Input input,
-                       const std::string &appName,
-                       tkm::Logger::Message::Type type,
-                       const std::string &socketPath)
+LogAdapter::LogAdapter(const LogAdapterConfig &config)
 : bswi::app::IApplication("tkmLogAdapter", "TaskMonitor log adapter")
-, m_input(input)
-, m_type(type)
+, m_config(config)
 {
+  const auto &socketPath = m_config.socketPath;
+
   // The logger doesn't report an invalid path to the caller
   if (socketPath.empty() || (socketPath.size() >= sizeof(sockaddr_un::sun_path))) {
     throw std::runtime_error("Invalid logger socket path '" + socketPath + "'");
   }
-  tkm::Logger::connectLogger(toValidUtf8(appName), socketPath);
+  tkm::Logger::connectLogger(toValidUtf8(m_config.appName), socketPath);
 }
 
 void LogAdapter::run()
 {
-  if (m_input == Input::Journald) {
+  switch (m_config.input) {
+  case Input::Journald:
     runJournald();
-  } else {
+    break;
+  case Input::Syslogd:
+    runSyslogd();
+    break;
+  default:
     runStandardInput();
+    break;
   }
 }
 
@@ -94,9 +100,8 @@ void LogAdapter::runJournald()
 {
 #ifdef WITH_SYSTEMD
   JournalReader reader(MaxLineSize);
-  std::exception_ptr error = nullptr;
 
-  const auto readEntries = [this, &reader]() {
+  runSource("Journald", reader.getFd(), [this, &reader]() {
     tkm::Logger::Entry entry;
     reader.process();
     while (!m_stopRequested && reader.readNext(entry)) {
@@ -104,9 +109,38 @@ void LogAdapter::runJournald()
       entry.message = toValidUtf8(entry.message);
       sendEntry(entry);
     }
-  };
+  });
+#else
+  throw std::runtime_error("Built without systemd support");
+#endif
+}
+
+void LogAdapter::runSyslogd()
+{
+  SyslogServer server(m_config.syslogAddress);
+  std::vector<tkm::Logger::Entry> entries;
+
+  runSource("Syslogd", server.getFd(), [this, &server, &entries]() {
+    while (!m_stopRequested && server.receive(entries)) {
+      for (auto &entry : entries) {
+        entry.appName = toValidUtf8(entry.appName);
+        entry.message = toValidUtf8(entry.message);
+        sendEntry(entry);
+      }
+      entries.clear();
+    }
+  });
+}
+
+// Read the entries when the file descriptor is readable until stopped
+void LogAdapter::runSource(const std::string &name,
+                           int fd,
+                           const std::function<void()> &readEntries)
+{
+  std::exception_ptr error = nullptr;
+
   const auto source = std::make_shared<bswi::event::Pollable>(
-      "Journald",
+      name,
       [this, &readEntries, &error]() {
         try {
           readEntries();
@@ -117,14 +151,14 @@ void LogAdapter::runJournald()
         }
         return true;
       },
-      reader.getFd(),
+      fd,
       bswi::event::IPollable::Events::Level);
 
   if (m_mainEventLoop->addSource(source, bswi::event::IEventSource::Priority::Normal) != 0) {
-    throw std::runtime_error("Fail to monitor systemd journal");
+    throw std::runtime_error("Fail to monitor " + name + " input");
   }
 
-  // The journal can already have new entries
+  // The input can already have new entries
   readEntries();
   if (!m_stopRequested) {
     IApplication::run();
@@ -134,9 +168,6 @@ void LogAdapter::runJournald()
   if (error) {
     std::rethrow_exception(error);
   }
-#else
-  throw std::runtime_error("Built without systemd support");
-#endif
 }
 
 void LogAdapter::stop()
@@ -188,7 +219,7 @@ void LogAdapter::processData(std::string_view data)
 void LogAdapter::sendLine()
 {
   tkm::Logger::Entry entry;
-  entry.type = m_type;
+  entry.type = m_config.type;
   entry.message = toValidUtf8(m_line);
   sendEntry(entry);
   m_line.clear();
