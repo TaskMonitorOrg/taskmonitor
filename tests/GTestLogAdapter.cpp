@@ -5,7 +5,7 @@
  * @author    Alin Popa <alin.popa@triboo-tech.ro>
  * @copyright MIT
  * @brief     GTestLogAdapter Class
- * @details   Run the tkmLogAdapter tool and check the received log entries
+ * @details   Run the tkmlogadapter tool and check the received log entries
  *-
  */
 
@@ -227,7 +227,6 @@ TEST(GTestSyslogParser, Formats)
   EXPECT_EQ(entry.type, LogType::Notice);
   EXPECT_EQ(entry.appName, "app");
   EXPECT_EQ(entry.message, "text");
-
 
   entry = parseSyslogMessage("<14>Abc 15 10:20:30 app[x]: text", now);
   EXPECT_EQ(entry.type, LogType::Info);

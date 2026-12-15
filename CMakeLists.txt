@@ -32,7 +32,7 @@ option(WITH_GCC_HARDEN_FLAGS "Build with GCC harden compile flags" N)
 option(WITH_JOB_CONTROL "Build with processes job suspend/resume control" N)
 option(WITH_TCP_SERVER "Build with TCP server for session connection" Y)
 option(WITH_UDS_SERVER "Build with UDS server for local session connection" Y)
-option(WITH_LOGGER "Build with SystemLogger and the tkmLogAdapter tool to collect log messages from applications" Y)
+option(WITH_LOGGER "Build with SystemLogger and the tkmlogadapter tool to collect log messages from applications" Y)
 
 # static library paths
 set(LIBTKM_STATIC_PATH "/usr/lib/libtkm.a" CACHE STRING "The libtaskmonitor static library path")

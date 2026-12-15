@@ -41,7 +41,7 @@ constexpr size_t MaxLineSize = 65536;
 constexpr auto SendTimeout = std::chrono::milliseconds(1000);
 
 LogAdapter::LogAdapter(const LogAdapterConfig &config)
-: bswi::app::IApplication("tkmLogAdapter", "TaskMonitor log adapter")
+: bswi::app::IApplication("tkmlogadapter", "TaskMonitor log adapter")
 , m_config(config)
 {
   const auto &socketPath = m_config.socketPath;

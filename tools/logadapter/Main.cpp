@@ -38,12 +38,12 @@ static void terminate(int /*unused*/)
 
 static void printUsage(std::ostream &stream)
 {
-  stream << "tkmLogAdapter: send logs to the taskmonitor logger\n"
+  stream << "tkmlogadapter: send logs to the taskmonitor logger\n"
          << "Version: " << TKM_VERSION << " libtkm: " << TKMLIB_VERSION << "\n\n"
-         << "Usage: tkmLogAdapter --input STDIN --app <name> [OPTIONS]\n"
-         << "       tkmLogAdapter --input JOURNALD [OPTIONS]\n"
-         << "       tkmLogAdapter --input SYSLOGD [--address <host:port>] [OPTIONS]\n"
-         << "Example: echo 'This is my log line' | tkmLogAdapter --input STDIN --app echo\n\n"
+         << "Usage: tkmlogadapter --input STDIN --app <name> [OPTIONS]\n"
+         << "       tkmlogadapter --input JOURNALD [OPTIONS]\n"
+         << "       tkmlogadapter --input SYSLOGD [--address <host:port>] [OPTIONS]\n"
+         << "Example: echo 'This is my log line' | tkmlogadapter --input STDIN --app echo\n\n"
          << "     --input, -i  <string> Input type (required)\n"
          << "                           STDIN: send each line from standard input\n"
          << "                           JOURNALD: send the new entries from systemd journal"

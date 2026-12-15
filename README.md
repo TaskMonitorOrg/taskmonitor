@@ -44,7 +44,7 @@ TaskMonitor depends on the following libraries
 | WITH_STARTUP_DATA | ON | Support startup data cache with timeout |
 | WITH_PROC_EVENT | ON | Enable ProcEvent module and support for event based process list|
 | WITH_PROC_ACCT | ON | Enable ProcAcct module to provide TASKSTATS data |
-| WITH_LOGGER | ON | Enable SystemLogger to receive log messages from applications and send them to collectors. Also builds the tkmLogAdapter tool |
+| WITH_LOGGER | ON | Enable SystemLogger to receive log messages from applications and send them to collectors. Also builds the tkmlogadapter tool |
 | WITH_LXC | OFF | Use liblxc to set the context name for containers |
 | WITH_TESTS | OFF | Build gtests for testing and coverage |
 | WITH_GCOV | OFF | Build with gcov coverage support (requires lcov) |
@@ -84,21 +84,21 @@ As a systemd service if WITH_SYSTEMD is ON:
 > sudo systemctl enable --now taskmonitor.service`
 
 ## Send logs to TaskMonitor
-If WITH_LOGGER is ON the `tkmLogAdapter` tool is installed in the bin directory. It sends logs from other sources to the running TaskMonitor service.
+If WITH_LOGGER is ON the `tkmlogadapter` tool is installed in the bin directory. It sends logs from other sources to the running TaskMonitor service.
 
 Send each line read from standard input as a log entry:
 ```
-echo 'This is my log line' | tkmLogAdapter --input STDIN --app echo --prio Info
+echo 'This is my log line' | tkmlogadapter --input STDIN --app echo --prio Info
 ```
 
 Send the new entries from the systemd journal until the tool is stopped (requires WITH_SYSTEMD):
 ```
-sudo tkmLogAdapter --input JOURNALD
+sudo tkmlogadapter --input JOURNALD
 ```
 
 Send the messages forwarded by a local syslogd, e.g. busybox `syslogd -R 127.0.0.1:514`, until the tool is stopped:
 ```
-sudo tkmLogAdapter --input SYSLOGD
+sudo tkmlogadapter --input SYSLOGD
 ```
 
 | Argument | Default | Info |
@@ -122,7 +122,7 @@ The journal fields are mapped to the log entry as follows:
 | system_time_sec, monotonic_time_sec | Time when the entry was received by journald |
 
 Notes:
-- TaskMonitor sets the `pid` field in all log entries to the PID of the process connected to the logger socket, which is `tkmLogAdapter` for the journal entries. Use the `cpid` field to identify the application.
+- TaskMonitor sets the `pid` field in all log entries to the PID of the process connected to the logger socket, which is `tkmlogadapter` for the journal entries. Use the `cpid` field to identify the application.
 - Only the entries which the user is allowed to read are sent. Run as root or as a member of the `systemd-journal` group to send the system entries.
 
 The syslog messages have the format `<PRI>Mmm dd hh:mm:ss TAG[PID]: MESSAGE` and are mapped to the log entry as follows:

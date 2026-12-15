@@ -1,5 +1,5 @@
 # Send logs from standard input, systemd journal or syslogd to the taskmonitor logger socket
-add_executable(tkmLogAdapter
+add_executable(tkmlogadapter
     LogAdapter.cpp
     Main.cpp
     SyslogServer.cpp
@@ -7,10 +7,10 @@ add_executable(tkmLogAdapter
 )
 
 if(WITH_SYSTEMD)
-    target_sources(tkmLogAdapter PRIVATE JournalReader.cpp)
+    target_sources(tkmlogadapter PRIVATE JournalReader.cpp)
 endif()
 
-target_link_libraries(tkmLogAdapter
+target_link_libraries(tkmlogadapter
     PRIVATE
         BSWInfra
         pthread
@@ -19,6 +19,6 @@ target_link_libraries(tkmLogAdapter
         ${LIBSYSTEMD_WRAP}
 )
 
-target_compile_definitions(tkmLogAdapter PRIVATE TKM_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(tkmlogadapter PRIVATE TKM_VERSION="${PROJECT_VERSION}")
 
-install(TARGETS tkmLogAdapter RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS tkmlogadapter RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
