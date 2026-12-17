@@ -5,8 +5,8 @@ This manual will describe how to use TaskMonitor system components to collect an
 We assume the TaskMonitor service is installed and running on a Linux based target. This can be a real hardware (embedded device or Linux machine) or a virtual machine. We will refer to this device as _the target_.
 
 The TaskMonitor target device should be running with the following settings:
-1. Profiling mode is enabled (see [taskmonitor.conf:L67](../config/taskmonitor.conf.in#L67))
-2. TCP server is enabled (assume default port 3357, [taskmonitor.conf:L106](../config/taskmonitor.conf.in#L106))
+1. Profiling mode is enabled (see [taskmonitor.conf:L69](../config/taskmonitor.conf.in#L69))
+2. TCP server is enabled (assume default port 3357, [taskmonitor.conf:L109](../config/taskmonitor.conf.in#L109))
 3. Target device can accept connections on TaskMonitor TCP port (check device firewall configuration) 
 
 ## Data acquisition
@@ -15,57 +15,64 @@ The first step is to collect data from the target. There are currently two tools
 2. [TkmViewer](https://github.com/TaskMonitorOrg/tkmviewer)
 
 ### TkmReader
-This data aquisition tool can be used to collect data from a single device. It can output data in SQLite3 database or JSON (line delimited DOMs). For the purpose of this manual we will focus on SQLite3 data output since the visualization tools are easier to use. Follow the instructions to install TkmReader from projects page.   
+This data aquisition tool can be used to collect data from a single device. It can output data in SQLite3 or PostgreSQL database or JSON (one object per line). For the purpose of this manual we will focus on SQLite3 data output since the visualization tools are easier to use. Follow the instructions to install TkmReader from projects page.   
 
 #### Example
 We want to collect data from a target device on local network with address _192.168.200.9_ listening on default port _3357_. We will name this device _rpi4dev_ and we are only interested in SQLite3 database output format which should be stored on host path _/var/cache/tkm-collector/data.tkm.db_. To collect data we need to execute the following command on the host machine:
 ```
 # tkmreader --init --verbose --name rpi4dev --address 192.168.200.9 --database /var/cache/tkm-collector/data.tkm.db
 ```
+The `--init` option drops the existing tables from the database first. Remove it to keep the previous recordings and add a new session to the same database.
+
 You can check tkmreader help for CLI arguments:
 ```
 # tkmreader --help
 TaskMonitorReader: read and store data from taskmonitor service
-Version: 1.5.2 libtkm: 1.0.2
 
-Usage: tkmreader [OPTIONS] 
+Usage: tkmreader [OPTIONS]
 
-  General:
-     --name, -n      <string>  Device name (default unknown)
-     --address, -a   <string>  Device IP address (default localhost)
-     --port, -p      <int>     Device port number (default 3357)
-     --verbose, -v             Print info messages
-  Output:
-     --init, -i                Force output initialization if files exist
-     --database, -d  <string>  Path to output database file. If not set DB output is disabled
-     --json, -j      <string>  Path to output json file. If not set json output is disabled
-                               Hint: Use 'stdout' for standard output
-  Help:
-     --help, -h                Print this help
+Options:
+  -h, --help  Print help
+
+General:
+  -n, --name <NAME>        Device name [default: unknown]
+  -a, --address <ADDRESS>  Device IP address or host name [default: localhost]
+  -p, --port <PORT>        Device TCP port (N or N/tcp) [default: 3357]
+  -t, --timeout <TIMEOUT>  Seconds (>= 3) without data before the session is dropped and the connection retried [default: 3]
+  -s, --strict             Stop if the device's libtkm version differs from this reader's
+  -v, --version            Print version information
+  -x, --verbose            Print debug messages
+
+Output:
+  -i, --init                 Force output initialization: drop the existing database tables first
+  -d, --database <PATH|URL>  Output database: SQLite file or postgresql:// URL. If not set, DB output is disabled
+  -j, --json <PATH|stdout>   Output JSON file, or 'stdout'. If not set, JSON output is disabled
+      --tui                  Show the live terminal UI while recording
+
+Database: an SQLite file path or postgresql://USER[:PASSWORD]@HOST[:PORT]/DBNAME
+(the password can also come from PGPASSWORD).
+JSON: a file path (appended to, one object per line) or 'stdout'.
 ```
-Since the verbose mode is enabled the handshake with the target device and data polling will be visible on the standard output
+The version of tkmreader and of the libtaskmonitor interface it uses are printed with `--version`:
 ```
-14:20:30 Request session
-14:20:30 Monitor accepted session with id: 9981821832529528881
-14:20:30 Reading data started for session: 9981821832529528881
-14:20:30 Request Startup Data
-14:20:31 Request SysProcMemInfo
-14:20:31 Request SysProcStat
-14:20:32 Request SysProcMemInfo
-14:20:32 Request SysProcStat
-14:20:33 Request SysProcMemInfo
-14:20:33 Request SysProcStat
-14:20:34 Request SysProcMemInfo
-14:20:34 Request SysProcStat
-14:20:35 Request ProcEvent
-14:20:35 Request SysProcDiskStats
-14:20:35 Request SysProcPressure
-14:20:35 Request ProcInfo
-14:20:35 Request ContextInfo
-14:20:35 Request SysProcMemInfo
-14:20:35 Request SysProcStat
-...
+# tkmreader --version
+tkmreader: 2.0.0-beta1 libtkm: 1.4.1
 ```
+Since the verbose mode is enabled the handshake with the target device will be visible on the standard error output. After the session is accepted, the target device sends the data for each lane at the interval set in its configuration. Use _Ctrl-C_ to stop the recording:
+```
+[2026-12-17T11:18:13Z INFO  tkmreader::outputs] database /var/cache/tkm-collector/data.tkm.db initialized
+[2026-12-17T11:18:13Z INFO  tkmreader::reader] connecting to 192.168.200.9:3357
+[2026-12-17T11:18:13Z INFO  tkmreader::reader] connected to 192.168.200.9:3357, requesting session
+[2026-12-17T11:18:13Z INFO  tkmreader::reader] monitor accepted session with id: 2471191924380133549
+[2026-12-17T11:18:13Z DEBUG tkmreader::reader] lane fast every 1s: [SysProcStat, SysProcMemInfo, LogPackage]
+[2026-12-17T11:18:13Z DEBUG tkmreader::reader] lane pace every 5s: [ProcInfo, ContextInfo, ProcEvent, SysProcPressure, SysProcDiskStats]
+[2026-12-17T11:18:13Z DEBUG tkmreader::reader] lane slow every 10s: [ProcAcct, SysProcBuddyInfo, SysProcWireless, SysProcVmStat]
+[2026-12-17T11:18:13Z INFO  tkmreader::reader] reading data started for session: 2471191924380133549
+[2026-12-17T11:18:35Z INFO  tkmreader::reader] signal received, stopping
+[2026-12-17T11:18:35Z INFO  tkmreader::reader] 241 samples received
+```
+
+To see the live data in the terminal while recording use the `--tui` option.
 
 ### TkmViewer
 This graphical tool connects to a device, shows its data live and records each connection as a session in a SQLite3 or PostgreSQL database. Follow the instructions to install TkmViewer from the [project page](https://github.com/TaskMonitorOrg/tkmviewer).
