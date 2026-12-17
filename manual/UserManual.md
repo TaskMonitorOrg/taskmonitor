@@ -11,8 +11,8 @@ The TaskMonitor target device should be running with the following settings:
 
 ## Data acquisition
 The first step is to collect data from the target. There are currently two tools available:
-1. [TkmReader](https://gitlab.com/taskmonitor/tkm-reader)
-2. [TkmCollector](https://gitlab.com/taskmonitor/tkm-collector)
+1. [TkmReader](https://github.com/TaskMonitorOrg/tkmreader)
+2. [TkmViewer](https://github.com/TaskMonitorOrg/tkmviewer)
 
 ### TkmReader
 This data aquisition tool can be used to collect data from a single device. It can output data in SQLite3 database or JSON (line delimited DOMs). For the purpose of this manual we will focus on SQLite3 data output since the visualization tools are easier to use. Follow the instructions to install TkmReader from projects page.   
@@ -67,15 +67,15 @@ Since the verbose mode is enabled the handshake with the target device and data 
 ...
 ```
 
-### TkmCollector
-This data aquisition tool can be used to collect data from multiple devices at the same time and store the output in a database. Currently PosgreSQL and SQLite3 database output are supported. Follow the instructions to install TkmCollector from projects page.
+### TkmViewer
+This graphical tool connects to a device, shows its data live and records each connection as a session in a SQLite3 or PostgreSQL database. Follow the instructions to install TkmViewer from the [project page](https://github.com/TaskMonitorOrg/tkmviewer).
 
 ## Data visualization
 Since data is stored in SQL and JSON output formats as time series the user is free to chose any visualization tool available for these formats. We propose the following tools:
 
 1. [Grafana](https://grafana.com/)
 2. [DB Browswer for SQLite](https://sqlitebrowser.org/)
-3. [TkmViewer](https://gitlab.com/taskmonitor/tkmviewer)
+3. [TkmViewer](https://github.com/TaskMonitorOrg/tkmviewer)
 
 ### Live monitor with Grafana
 A powerful method to visualize data from a live target is to use Grafana with SQLite3 plugin.

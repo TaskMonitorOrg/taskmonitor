@@ -10,10 +10,10 @@ As part of the project group a set of tools is provided to store and process the
 ### Components
 | Component | Location | Description |
 | ------ | ------ | ------ |
-| taskmonitor | https://gitlab.com/taskmonitor/taskmonitor | System daemon running on target system (this project) |
-| libtaskmonitor | https://gitlab.com/taskmonitor/libtaskmonitor | Protobuf interfaces to communicate with the daemon |
-| tkmreader | https://gitlab.com/taskmonitor/tkm-reader | A simple reader that output data in SQLite and JSON formats |
-| tkmcollector | https://gitlab.com/taskmonitor/tkm-collector | A data collector, SQL based, to be used in CI systems |
+| taskmonitor | https://github.com/TaskMonitorOrg/taskmonitor | System daemon running on target system (this project) |
+| libtaskmonitor | https://github.com/TaskMonitorOrg/libtaskmonitor | Protobuf interfaces to communicate with the daemon |
+| tkmreader | https://github.com/TaskMonitorOrg/tkmreader | A simple reader that output data in SQLite and JSON formats |
+| tkmviewer | https://github.com/TaskMonitorOrg/tkmviewer | A live viewer and recorder that stores data in SQLite and PostgreSQL databases |
 
 ## Documentation
 For more information about TaskMonitor check the manuals:   
@@ -23,7 +23,7 @@ For more information about TaskMonitor check the manuals:
 
 ## Download
 Clone this repository with submodules:    
-`# git clone --recurse-submodules https://gitlab.com/taskmonitor/taskmonitor.git`
+`# git clone --recurse-submodules https://github.com/TaskMonitorOrg/taskmonitor.git`
 
 ## Dependencies
 TaskMonitor depends on the following libraries
@@ -31,7 +31,7 @@ TaskMonitor depends on the following libraries
 | Library | Reference | Info |
 | ------ | ------ | ------ |
 | libnl3 | https://www.infradead.org/~tgr/libnl | Used for netlink interfaces to taskstats if WITH_PROC_ACCT is enabled |
-| libtaskmonitor | https://gitlab.com/taskmonitor/libtaskmonitor | TaskMonitor interfaces |
+| libtaskmonitor | https://github.com/TaskMonitorOrg/libtaskmonitor | TaskMonitor interfaces |
 | protobuf | https://developers.google.com/protocol-buffers | Data serialization (libtaskmonitor dependency) |
 | libsystemd | https://github.com/systemd/systemd/tree/main/src/libsystemd | Optional if WITH_SYSTEMD is ON |
 

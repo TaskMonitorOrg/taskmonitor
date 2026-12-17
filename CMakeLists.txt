@@ -4,7 +4,7 @@ project(TaskMonitor
         VERSION 1.9.2
 )
 
-set(CMAKE_PROJECT_HOMEPAGE_URL "https://gitlab.com/taskmonitor/taskmonitor")
+set(CMAKE_PROJECT_HOMEPAGE_URL "https://github.com/TaskMonitorOrg/taskmonitor")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
