@@ -1,0 +1,58 @@
+# Builds the service and runs the unit tests for each pull request and each
+# push to main. Require the "unit-tests" check in the branch rules for main to
+# block merging when it fails.
+name: CI
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # LibTaskMonitor release to build against.
+  LIBTASKMONITOR_REF: v1.4.1
+
+jobs:
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-24.04
+    container: debian:latest
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get -y install git ca-certificates build-essential cmake pkgconf libnl-3-dev libnl-genl-3-dev libprotobuf-dev protobuf-compiler libsystemd-dev libgtest-dev
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions/checkout@v7
+        with:
+          repository: TaskMonitorOrg/libtaskmonitor
+          ref: ${{ env.LIBTASKMONITOR_REF }}
+          path: .deps/libtaskmonitor
+      # CMake reads the commit hash, and the checkout has another owner.
+      - run: git config --global --add safe.directory '*'
+      - name: Build and install LibTaskMonitor
+        run: |
+          cmake -S .deps/libtaskmonitor -B .deps/libtaskmonitor-build -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build .deps/libtaskmonitor-build -j"$(nproc)"
+          cmake --install .deps/libtaskmonitor-build
+          ldconfig
+      - name: Build
+        run: |
+          cmake -S . -B build -DWITH_TESTS=ON
+          cmake --build build -j"$(nproc)"
+      - name: Run unit tests
+        run: ctest --test-dir build --output-on-failure --timeout 300
