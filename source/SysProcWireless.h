@@ -19,7 +19,7 @@
 namespace tkm::monitor
 {
 
-class SysProcWireless final : public MessageSource<tkm::msg::monitor::SysProcWireless>
+class SysProcWireless final : public MessageSource<tkm::msg::types::SysProcWireless>
 {
 public:
   explicit SysProcWireless(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);

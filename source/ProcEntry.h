@@ -45,13 +45,13 @@ public:
   auto getNStgid() -> uint32_t { return m_info.nstgid(); }
   auto getName() -> const std::string & { return m_info.comm(); }
   void setName(const std::string &name) { m_info.set_comm(name); }
-  auto getData() -> const tkm::msg::monitor::ProcInfoEntry & { return m_info; }
+  auto getData() -> const tkm::msg::types::ProcInfoEntry & { return m_info; }
 
   // The right most NStgid value from /proc/<pid>/status content (the TGID in the process namespace)
   static auto parseNStgid(std::string_view status) -> std::optional<uint32_t>;
 
 #ifdef WITH_PROC_ACCT
-  auto getAcct() -> tkm::msg::monitor::ProcAcct & { return m_acct; }
+  auto getAcct() -> tkm::msg::types::ProcAcct & { return m_acct; }
 #endif
 
 private:
@@ -64,9 +64,9 @@ private:
 private:
   std::shared_ptr<Options> m_options = nullptr;
   std::chrono::time_point<std::chrono::steady_clock> m_lastUpdateTime{};
-  tkm::msg::monitor::ProcInfoEntry m_info;
+  tkm::msg::types::ProcInfoEntry m_info;
 #ifdef WITH_PROC_ACCT
-  tkm::msg::monitor::ProcAcct m_acct;
+  tkm::msg::types::ProcAcct m_acct;
 #endif
   uint64_t m_startTime = 0;
   int m_pid = 0;

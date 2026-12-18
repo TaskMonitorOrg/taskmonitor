@@ -81,57 +81,57 @@ Reader::Reader(const std::shared_ptr<Options> options, Reader::Type type)
             data.set_receive_time_sec(static_cast<uint64_t>(time(NULL)));
 
             switch (data.what()) {
-            case tkm::msg::monitor::Data_What_ProcAcct: {
+            case tkm::msg::types::ProcAcctSource: {
               data.payload().UnpackTo(&m_procAcct);
               m_procAcctCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_ProcInfo: {
+            case tkm::msg::types::ProcInfoSource: {
               data.payload().UnpackTo(&m_procInfo);
               m_procInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_ProcEvent: {
+            case tkm::msg::types::ProcEventSource: {
               data.payload().UnpackTo(&m_procEvent);
               m_procEventCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_ContextInfo: {
+            case tkm::msg::types::ContextInfoSource: {
               data.payload().UnpackTo(&m_ctxInfo);
               m_ctxInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcStat: {
+            case tkm::msg::types::SysProcStatSource: {
               data.payload().UnpackTo(&m_sysProcStat);
               m_sysProcStatCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcMemInfo: {
+            case tkm::msg::types::SysProcMemInfoSource: {
               data.payload().UnpackTo(&m_sysProcMemInfo);
               m_sysProcMemInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcDiskStats: {
+            case tkm::msg::types::SysProcDiskStatsSource: {
               data.payload().UnpackTo(&m_sysProcDiskStats);
               m_sysProcDiskStatsCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcPressure: {
+            case tkm::msg::types::SysProcPressureSource: {
               data.payload().UnpackTo(&m_sysProcPressure);
               m_sysProcPressureCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcBuddyInfo: {
+            case tkm::msg::types::SysProcBuddyInfoSource: {
               data.payload().UnpackTo(&m_sysProcBuddyInfo);
               m_sysProcBuddyInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcWireless: {
+            case tkm::msg::types::SysProcWirelessSource: {
               data.payload().UnpackTo(&m_sysProcWireless);
               m_sysProcWirelessCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_LogPackage: {
+            case tkm::msg::types::LogPackageSource: {
               data.payload().UnpackTo(&m_logPackage);
               m_logPackageCount++;
               break;
@@ -194,6 +194,40 @@ bool Reader::requestData(tkm::msg::collector::Request_Type type)
   requestEnvelope.set_origin(tkm::msg::Envelope_Recipient_Collector);
 
   return writeEnvelope(requestEnvelope);
+}
+
+bool Reader::startCollecting(const std::vector<tkm::msg::types::DataSourceType> &sources)
+{
+  tkm::msg::Envelope requestEnvelope;
+  tkm::msg::collector::Request requestMessage;
+  tkm::msg::collector::DataSources dataSources;
+
+  for (const auto source : sources) {
+    dataSources.add_sources(source);
+  }
+  requestMessage.set_id("Test");
+  requestMessage.set_type(tkm::msg::collector::Request_Type_StartCollecting);
+  requestMessage.mutable_data()->PackFrom(dataSources);
+  requestEnvelope.mutable_mesg()->PackFrom(requestMessage);
+  requestEnvelope.set_target(tkm::msg::Envelope_Recipient_Monitor);
+  requestEnvelope.set_origin(tkm::msg::Envelope_Recipient_Collector);
+
+  return writeEnvelope(requestEnvelope);
+}
+
+bool Reader::startCollecting()
+{
+  const auto session = getSessionInfo();
+  std::vector<tkm::msg::types::DataSourceType> sources;
+
+  for (const auto *lane : {&session.fast_lane_sources(),
+                           &session.pace_lane_sources(),
+                           &session.slow_lane_sources()}) {
+    for (const auto source : *lane) {
+      sources.push_back(static_cast<tkm::msg::types::DataSourceType>(source));
+    }
+  }
+  return startCollecting(sources);
 }
 
 auto Reader::connect(bool requestSession) -> int

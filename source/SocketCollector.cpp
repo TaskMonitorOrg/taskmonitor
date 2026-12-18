@@ -14,6 +14,7 @@
 
 #include <cstdio>
 #include <random>
+#include <string>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -84,7 +85,7 @@ auto SocketCollector::readRequests() -> bool
       logWarn() << "Invalid message from collector " << getFD();
       return false;
     }
-    if (!handleRequest(request.type()) || !flushPending()) {
+    if (!handleRequest(request) || !flushPending()) {
       return false;
     }
   }
@@ -113,8 +114,9 @@ auto SocketCollector::checkConnection() -> bool
   return true;
 }
 
-auto SocketCollector::handleRequest(tkm::msg::collector::Request_Type type) -> bool
+auto SocketCollector::handleRequest(const tkm::msg::collector::Request &request) -> bool
 {
+  const auto type = request.type();
   const auto dataSources = m_dataSources.lock();
   if (dataSources == nullptr) {
     return false;
@@ -126,7 +128,7 @@ auto SocketCollector::handleRequest(tkm::msg::collector::Request_Type type) -> b
     dataSources->stopCollecting(shared_from_this());
     return createSession();
   case tkm::msg::collector::Request_Type_StartCollecting:
-    return startCollecting();
+    return startCollecting(request);
   case tkm::msg::collector::Request_Type_StopCollecting:
     logInfo() << "Stop sending data to collector: " << getFD();
     dataSources->stopCollecting(shared_from_this());
@@ -146,16 +148,41 @@ auto SocketCollector::handleRequest(tkm::msg::collector::Request_Type type) -> b
   }
 }
 
-auto SocketCollector::startCollecting() -> bool
+// The collector selects the source types it receives with the DataSources message in the request
+// data. The source types are taken from the session info.
+auto SocketCollector::startCollecting(const tkm::msg::collector::Request &request) -> bool
 {
   if (getSessionInfo().hash().empty()) {
     logWarn() << "Collector " << getFD() << " requested to start without a session";
     return false;
   }
 
-  logInfo() << "Start sending data to collector: " << getFD();
+  tkm::msg::collector::DataSources requested;
+  if (!request.data().UnpackTo(&requested)) {
+    logWarn() << "Collector " << getFD() << " requested to start without the data sources";
+    return false;
+  }
+
+  DataSourceRegistry::SourceTypes sources;
+  std::string names;
+  for (const auto value : requested.sources()) {
+    if (!tkm::msg::types::DataSourceType_IsValid(value)) {
+      logWarn() << "Collector " << getFD() << " requested unknown data source " << value;
+      continue;
+    }
+    const auto type = static_cast<tkm::msg::types::DataSourceType>(value);
+    if (sources.insert(type).second) {
+      names += (names.empty() ? "" : ", ") + tkm::msg::types::DataSourceType_Name(type);
+    }
+  }
+  if (sources.empty()) {
+    logWarn() << "Collector " << getFD() << " requested to start with no data source";
+    return false;
+  }
+
+  logInfo() << "Start sending data to collector: " << getFD() << " sources: " << names;
   if (const auto dataSources = m_dataSources.lock()) {
-    dataSources->startCollecting(shared_from_this());
+    dataSources->startCollecting(shared_from_this(), sources);
   }
   return true;
 }

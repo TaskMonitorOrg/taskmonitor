@@ -25,7 +25,7 @@ namespace tkm::monitor
 {
 
 class ProcEvent final : public bswi::event::Pollable,
-                        public MessageSource<tkm::msg::monitor::ProcEvent>,
+                        public MessageSource<tkm::msg::types::ProcEvent>,
                         public std::enable_shared_from_this<ProcEvent>
 {
 public:

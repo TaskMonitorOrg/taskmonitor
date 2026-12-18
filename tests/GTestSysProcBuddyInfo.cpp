@@ -24,8 +24,8 @@ TEST_F(GTestSysProcBuddyInfo, RequestData)
 
   module->update();
 
-  const auto payload = requestData<tkm::msg::monitor::SysProcBuddyInfo>(
-      *module, tkm::msg::monitor::Data_What_SysProcBuddyInfo);
+  const auto payload = requestData<tkm::msg::types::SysProcBuddyInfo>(
+      *module, tkm::msg::types::SysProcBuddyInfoSource);
   ASSERT_FALSE(payload.node().empty());
   EXPECT_EQ(payload.node(0).name(), "Node0");
   EXPECT_FALSE(payload.node(0).zone().empty());

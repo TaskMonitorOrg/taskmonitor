@@ -36,15 +36,15 @@ class CPUStat
 public:
   // Compute the load since the previous update. The first update only provides the reference.
   void updateStats(const CPUTimes &times);
-  auto getData() -> tkm::msg::monitor::CPUStat & { return m_data; }
+  auto getData() -> tkm::msg::types::CPUStat & { return m_data; }
 
 private:
-  tkm::msg::monitor::CPUStat m_data;
+  tkm::msg::types::CPUStat m_data;
   CPUTimes m_last;
   bool m_initialized = false;
 };
 
-class SysProcStat final : public MessageSource<tkm::msg::monitor::SysProcStat>
+class SysProcStat final : public MessageSource<tkm::msg::types::SysProcStat>
 {
 public:
   explicit SysProcStat(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,

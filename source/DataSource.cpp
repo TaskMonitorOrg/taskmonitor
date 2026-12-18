@@ -25,7 +25,7 @@ static auto getTimeSec(clockid_t clock) -> uint64_t
   return static_cast<uint64_t>(currentTime.tv_sec);
 }
 
-auto makeData(tkm::msg::monitor::Data_What what, const google::protobuf::Message &payload)
+auto makeData(tkm::msg::types::DataSourceType what, const google::protobuf::Message &payload)
     -> tkm::msg::monitor::Data
 {
   tkm::msg::monitor::Data data;

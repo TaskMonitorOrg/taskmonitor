@@ -86,25 +86,28 @@ TEST_F(GTestDataSource, Registry)
       Lane::Fast,
       std::vector<IDataSource::Export>{{action,
                                         Lane::Fast,
-                                        tkm::msg::monitor::SessionInfo_DataSource_SysProcStat}});
+                                        tkm::msg::types::SysProcStatSource}});
   auto slow = createModule<TestSource>(
       m_app->getEventLoop(),
       Lane::Slow,
       std::vector<IDataSource::Export>{
           {action,
            Lane::Slow,
-           tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo},
+           tkm::msg::types::SysProcBuddyInfoSource},
           {action, Lane::Slow, std::nullopt}});
 
   const auto other = createCollector();
+  const DataSourceRegistry::SourceTypes all = {tkm::msg::types::SysProcStatSource,
+                                               tkm::msg::types::SysProcBuddyInfoSource};
 
-  registry.startCollecting(m_collector);
+  registry.startCollecting(m_collector, all);
   registry.add(fast);
   registry.add(slow);
   EXPECT_EQ(slow->getCollectorCount(), 1);
-  registry.startCollecting(other);
-  registry.startCollecting(other); // already started
+  registry.startCollecting(other, all);
+  registry.startCollecting(other, all); // already started
   EXPECT_EQ(fast->getCollectorCount(), 2);
+  EXPECT_EQ(registry.getAvailableSources(), all);
 
   // The sources are not duplicated if we set the session twice
   SessionInfo info;
@@ -114,11 +117,11 @@ TEST_F(GTestDataSource, Registry)
     EXPECT_EQ(info.pace_lane_interval(), 2);
     EXPECT_EQ(info.slow_lane_interval(), 3);
     ASSERT_EQ(info.fast_lane_sources_size(), 1);
-    EXPECT_EQ(info.fast_lane_sources(0), tkm::msg::monitor::SessionInfo_DataSource_SysProcStat);
+    EXPECT_EQ(info.fast_lane_sources(0), tkm::msg::types::SysProcStatSource);
     EXPECT_EQ(info.pace_lane_sources_size(), 0);
     ASSERT_EQ(info.slow_lane_sources_size(), 1);
     EXPECT_EQ(info.slow_lane_sources(0),
-              tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo);
+              tkm::msg::types::SysProcBuddyInfoSource);
   }
 
   // The data is sent to all started collectors after the lane update
@@ -148,12 +151,74 @@ TEST_F(GTestDataSource, Registry)
   EXPECT_TRUE(empty.requestStartupData(m_collector));
 }
 
+TEST_F(GTestDataSource, RequestedSources)
+{
+  using Lane = IDataSource::UpdateLane;
+  using tkm::msg::types::ContextInfoSource;
+  using tkm::msg::types::ProcInfoSource;
+  using tkm::msg::types::SysProcMemInfoSource;
+  using tkm::msg::types::SysProcStatSource;
+  DataSourceRegistry registry(1, 2, 3);
+  const auto action = tkm::strings::CollectAndSend;
+
+  // One source with two exports on the same lane
+  auto multi = createModule<TestSource>(
+      m_app->getEventLoop(),
+      Lane::Pace,
+      std::vector<IDataSource::Export>{{action, Lane::Pace, ProcInfoSource},
+                                       {action, Lane::Pace, ContextInfoSource}});
+  auto fast = createModule<TestSource>(
+      m_app->getEventLoop(),
+      Lane::Fast,
+      std::vector<IDataSource::Export>{{action, Lane::Fast, SysProcStatSource}});
+  registry.add(multi);
+  registry.add(fast);
+
+  const auto other = createCollector();
+  registry.startCollecting(m_collector, {ProcInfoSource, ContextInfoSource});
+  registry.startCollecting(other, {ContextInfoSource, SysProcMemInfoSource}); // one not available
+
+  EXPECT_EQ(multi->getCollectorCount(), 2);
+  EXPECT_EQ(multi->getCollectorCount(ProcInfoSource), 1);
+  EXPECT_EQ(multi->getCollectorCount(ContextInfoSource), 2);
+  EXPECT_EQ(multi->getCollectorCount(SysProcStatSource), 0); // not exported
+  EXPECT_EQ(fast->getCollectorCount(), 0);
+  EXPECT_EQ(fast->getCollectorCount(SysProcStatSource), 0);
+
+  // Each collector receives only the requested exports
+  registry.update(Lane::Pace);
+  EXPECT_TRUE(waitFor([&]() { return multi->m_collectCount == 3; }));
+  registry.update(Lane::Fast);
+  wait();
+  EXPECT_EQ(multi->m_collectCount, 3);
+  EXPECT_EQ(fast->m_updateCount, 1); // updated also if no collector requested its data
+  EXPECT_EQ(fast->m_collectCount, 0);
+
+  // A new start request replaces the requested sources
+  registry.startCollecting(other, {SysProcStatSource});
+  EXPECT_EQ(multi->getCollectorCount(), 1);
+  EXPECT_EQ(multi->getCollectorCount(ContextInfoSource), 1);
+  EXPECT_EQ(fast->getCollectorCount(), 1);
+  EXPECT_EQ(fast->getCollectorCount(SysProcStatSource), 1);
+  registry.update(Lane::Fast);
+  EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount == 1; }));
+  registry.update(Lane::Pace);
+  EXPECT_TRUE(waitFor([&]() { return multi->m_collectCount == 5; }));
+
+  // The counts are reset when the sessions are stopped
+  registry.stopCollecting(m_collector);
+  registry.stopCollecting(other);
+  EXPECT_EQ(multi->getCollectorCount(), 0);
+  EXPECT_EQ(multi->getCollectorCount(ContextInfoSource), 0);
+  EXPECT_EQ(fast->getCollectorCount(SysProcStatSource), 0);
+}
+
 TEST_F(GTestDataSource, SuspendIfIdle)
 {
   using Lane = IDataSource::UpdateLane;
   const std::vector<IDataSource::Export> exports = {{tkm::strings::CollectAndSend,
                                                      Lane::Fast,
-                                                     SessionInfo::SysProcStat}};
+                                                     tkm::msg::types::SysProcStatSource}};
   auto fast = createModule<TestSource>(m_app->getEventLoop(), Lane::Fast, exports);
   auto slow = createModule<TestSource>(
       m_app->getEventLoop(), Lane::Slow, std::vector<IDataSource::Export>{});
@@ -181,10 +246,10 @@ TEST_F(GTestDataSource, SuspendIfIdle)
   // All lanes are updated when the first session is started and the data is sent
   const auto other = createCollector();
   const auto collectCount = fast->m_collectCount.load();
-  registry.startCollecting(m_collector);
+  registry.startCollecting(m_collector, {tkm::msg::types::SysProcStatSource});
   EXPECT_TRUE(waitFor([&]() { return fast->m_collectCount == collectCount + 1; }));
   checkUpdates(1, 1);
-  registry.startCollecting(other);
+  registry.startCollecting(other, {tkm::msg::types::SysProcStatSource});
   checkUpdates(1, 1);
 
   // Too early for the next update

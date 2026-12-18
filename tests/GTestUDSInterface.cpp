@@ -38,6 +38,16 @@ TEST_F(GTestUDSInterface, StartWithoutSession)
   checkStartWithoutSession();
 }
 
+TEST_F(GTestUDSInterface, StartWithoutDataSources)
+{
+  checkStartWithoutDataSources();
+}
+
+TEST_F(GTestUDSInterface, SelectedSources)
+{
+  checkSelectedSources();
+}
+
 TEST_F(GTestUDSInterface, InvalidData)
 {
   checkInvalidData();

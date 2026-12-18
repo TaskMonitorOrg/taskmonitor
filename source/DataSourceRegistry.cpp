@@ -30,8 +30,8 @@ DataSourceRegistry::DataSourceRegistry(uint64_t fastInterval,
 
 void DataSourceRegistry::add(const std::shared_ptr<IDataSource> &source)
 {
-  source->setCollectorCount(static_cast<unsigned>(m_collectors.size()));
   m_sources.push_back(source);
+  updateCollectorCount(source);
 }
 
 void DataSourceRegistry::update(IDataSource::UpdateLane lane)
@@ -44,7 +44,7 @@ void DataSourceRegistry::update(IDataSource::UpdateLane lane)
 
 auto DataSourceRegistry::isIdle() -> bool
 {
-  return m_collectors.empty() &&
+  return m_sessions.empty() &&
          std::none_of(m_sources.begin(), m_sources.end(), [](const auto &source) {
            return source->isUpdateRequired();
          });
@@ -79,9 +79,12 @@ void DataSourceRegistry::updateSources(IDataSource::UpdateLane lane)
 
     // The source handles the requests in order, so the data is sent after the update
     for (const auto &entry : source->getExports()) {
-      if ((entry.lane == lane) && entry.sessionSource.has_value()) {
-        for (const auto &collector : m_collectors) {
-          source->pushRequest({.action = entry.action, .collector = collector});
+      if ((entry.lane != lane) || !entry.sessionSource.has_value()) {
+        continue;
+      }
+      for (const auto &session : m_sessions) {
+        if (session.sources.count(*entry.sessionSource) > 0) {
+          source->pushRequest({.action = entry.action, .collector = session.collector});
         }
       }
     }
@@ -120,6 +123,20 @@ void DataSourceRegistry::setSessionSources(tkm::msg::monitor::SessionInfo &info)
   }
 }
 
+auto DataSourceRegistry::getAvailableSources() -> SourceTypes
+{
+  SourceTypes sources;
+
+  for (const auto &source : m_sources) {
+    for (const auto &entry : source->getExports()) {
+      if (entry.sessionSource.has_value()) {
+        sources.insert(*entry.sessionSource);
+      }
+    }
+  }
+  return sources;
+}
+
 auto DataSourceRegistry::requestStartupData(const std::shared_ptr<ICollector> &collector) -> bool
 {
   for (const auto &source : m_sources) {
@@ -132,15 +149,30 @@ auto DataSourceRegistry::requestStartupData(const std::shared_ptr<ICollector> &c
   return true; // the source is not enabled
 }
 
-void DataSourceRegistry::startCollecting(const std::shared_ptr<ICollector> &collector)
+void DataSourceRegistry::startCollecting(const std::shared_ptr<ICollector> &collector,
+                                         const SourceTypes &sources)
 {
-  if (std::find(m_collectors.begin(), m_collectors.end(), collector) != m_collectors.end()) {
+  const auto available = getAvailableSources();
+  for (const auto type : sources) {
+    if (available.count(type) == 0) {
+      logWarn() << "Collector " << collector->getFD() << " requested source "
+                << tkm::msg::types::DataSourceType_Name(type) << " which is not available";
+    }
+  }
+
+  // Update the requested sources of a started session
+  const auto it = std::find_if(m_sessions.begin(), m_sessions.end(), [&](const auto &session) {
+    return session.collector == collector;
+  });
+  if (it != m_sessions.end()) {
+    it->sources = sources;
+    updateCollectorCount();
     return;
   }
 
   const bool resume = m_suspendIfIdle && isIdle();
 
-  m_collectors.push_back(collector);
+  m_sessions.push_back({.collector = collector, .sources = sources});
   updateCollectorCount();
 
   // The collector receives the data from this update, it doesn't have to wait for the next one
@@ -156,15 +188,43 @@ void DataSourceRegistry::startCollecting(const std::shared_ptr<ICollector> &coll
 
 void DataSourceRegistry::stopCollecting(const std::shared_ptr<ICollector> &collector)
 {
-  m_collectors.erase(std::remove(m_collectors.begin(), m_collectors.end(), collector),
-                     m_collectors.end());
+  m_sessions.erase(std::remove_if(m_sessions.begin(),
+                                  m_sessions.end(),
+                                  [&](const auto &session) {
+                                    return session.collector == collector;
+                                  }),
+                   m_sessions.end());
   updateCollectorCount();
 }
 
 void DataSourceRegistry::updateCollectorCount()
 {
   for (const auto &source : m_sources) {
-    source->setCollectorCount(static_cast<unsigned>(m_collectors.size()));
+    updateCollectorCount(source);
+  }
+}
+
+void DataSourceRegistry::updateCollectorCount(const std::shared_ptr<IDataSource> &source)
+{
+  const auto countRequesting = [this](const auto &isRequested) -> unsigned {
+    return static_cast<unsigned>(std::count_if(m_sessions.begin(), m_sessions.end(), isRequested));
+  };
+
+  // Collectors which requested at least one of the source types exported by the source
+  source->setCollectorCount(countRequesting([&](const Session &session) {
+    const auto &exports = source->getExports();
+    return std::any_of(exports.begin(), exports.end(), [&](const auto &entry) {
+      return entry.sessionSource.has_value() && (session.sources.count(*entry.sessionSource) > 0);
+    });
+  }));
+
+  for (const auto &entry : source->getExports()) {
+    if (entry.sessionSource.has_value()) {
+      const auto type = *entry.sessionSource;
+      source->setCollectorCount(type, countRequesting([type](const Session &session) {
+                                  return session.sources.count(type) > 0;
+                                }));
+    }
   }
 }
 

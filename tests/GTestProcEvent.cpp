@@ -45,14 +45,14 @@ protected:
 
 TEST_F(GTestProcEvent, Counters)
 {
-  const auto before = requestData<tkm::msg::monitor::ProcEvent>(
-      *m_procEvent, tkm::msg::monitor::Data_What_ProcEvent);
+  const auto before = requestData<tkm::msg::types::ProcEvent>(
+      *m_procEvent, tkm::msg::types::ProcEventSource);
 
   EXPECT_EQ(system("uname -a"), 0);
   wait(); // for the exit event
 
-  const auto after = requestData<tkm::msg::monitor::ProcEvent>(
-      *m_procEvent, tkm::msg::monitor::Data_What_ProcEvent);
+  const auto after = requestData<tkm::msg::types::ProcEvent>(
+      *m_procEvent, tkm::msg::types::ProcEventSource);
   EXPECT_GT(after.fork_count(), before.fork_count());
   EXPECT_GT(after.exec_count(), before.exec_count());
   EXPECT_GT(after.exit_count(), before.exit_count());

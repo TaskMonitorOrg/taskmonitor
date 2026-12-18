@@ -74,7 +74,7 @@ private:
   // Processes reported by events and not yet read from procfs. We delay the read until the data is
   // needed because most of the new processes will exec or exit shortly.
   std::set<int> m_pendingPids;
-  tkm::msg::monitor::ProcInfo m_procInfo; // reused to avoid allocations for each request
+  tkm::msg::types::ProcInfo m_procInfo; // reused to avoid allocations for each request
   bool m_eventDriven = false;
 };
 

@@ -57,7 +57,7 @@ TEST(GTestProcAcctMessage, Parse)
     const auto parsed = ProcAcct::parseMessage(msg.get());
     ASSERT_TRUE(parsed.has_value());
 
-    tkm::msg::monitor::ProcAcct acct;
+    tkm::msg::types::ProcAcct acct;
     ProcAcct::updateAcct(*parsed, acct);
     EXPECT_EQ(acct.ac_pid(), 42);
     EXPECT_EQ(acct.ac_comm(), "test");
@@ -122,14 +122,14 @@ TEST_F(GTestProcAcct, RequestAccounting)
     GTEST_SKIP() << "Accounting data not available, root in a user namespace";
   }
 
-  registry->setCollectorCount(1);
+  registry->setCollectorCount(tkm::msg::types::ProcAcctSource, 1);
   registry->update(IDataSource::UpdateLane::Slow);
   EXPECT_TRUE(waitFor([&]() { return entry->getAcct().ac_pid() != 0; }));
   EXPECT_EQ(entry->getAcct().ac_pid(), getpid());
   EXPECT_EQ(entry->getAcct().ac_comm(), "GTestProcAcct");
 
-  const auto acct = requestData<tkm::msg::monitor::ProcAcct>(
-      *registry, tkm::msg::monitor::Data_What_ProcAcct, tkm::strings::CollectAndSendProcAcct);
+  const auto acct = requestData<tkm::msg::types::ProcAcct>(
+      *registry, tkm::msg::types::ProcAcctSource, tkm::strings::CollectAndSendProcAcct);
   EXPECT_EQ(acct.ac_pid(), getpid());
 }
 

@@ -30,8 +30,7 @@ SysProcPressure::SysProcPressure(const std::shared_ptr<bswi::event::IEventLoop> 
 : MessageSource("SysProcPressure",
                 eventLoop,
                 UpdateLane::Pace,
-                tkm::msg::monitor::SessionInfo_DataSource_SysProcPressure,
-                tkm::msg::monitor::Data_What_SysProcPressure)
+                tkm::msg::types::SysProcPressureSource)
 , m_startupData(startupData)
 {
   // Both entries are always sent, even if the kernel provides only one

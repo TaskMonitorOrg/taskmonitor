@@ -32,7 +32,7 @@
 #endif
 
 using tkm::logadapter::parseSyslogMessage;
-using tkm::msg::logger::LogEntry;
+using tkm::msg::types::LogEntry;
 using LogType = tkm::Logger::Message::Type;
 
 class GTestLogAdapter : public ::testing::Test

@@ -59,8 +59,8 @@ TEST_F(GTestStartupData, DropData)
 TEST_F(GTestStartupData, RequestData)
 {
   m_startupData->addCpuData({});
-  requestData<tkm::msg::monitor::SysProcStat>(*m_startupData,
-                                              tkm::msg::monitor::Data_What_SysProcStat);
+  requestData<tkm::msg::types::SysProcStat>(*m_startupData,
+                                              tkm::msg::types::SysProcStatSource);
 
   // The PSI data is sent last so last message should be psiData
   m_startupData->addMemData({});
@@ -68,7 +68,7 @@ TEST_F(GTestStartupData, RequestData)
   EXPECT_TRUE(m_startupData->pushRequest(
       {.action = tkm::strings::CollectAndSend, .collector = m_collector}));
   EXPECT_TRUE(waitFor([this]() { return m_client->getEnvelopeCount() == 4; }));
-  EXPECT_EQ(getLastData().what(), tkm::msg::monitor::Data_What_SysProcPressure);
+  EXPECT_EQ(getLastData().what(), tkm::msg::types::SysProcPressureSource);
 }
 
 TEST_F(GTestStartupData, AddFromModule)
@@ -77,7 +77,7 @@ TEST_F(GTestStartupData, AddFromModule)
 
   stat->update();
   stat->update();
-  requestData<tkm::msg::monitor::SysProcStat>(*stat, tkm::msg::monitor::Data_What_SysProcStat);
+  requestData<tkm::msg::types::SysProcStat>(*stat, tkm::msg::types::SysProcStatSource);
   EXPECT_EQ(m_startupData->getCpuList().size(), 2);
 }
 

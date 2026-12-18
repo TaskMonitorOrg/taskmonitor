@@ -17,23 +17,23 @@
 namespace tkm::monitor
 {
 
-static const FieldSetters<tkm::msg::monitor::SysProcMemInfo> Setters = {
-    {"MemTotal", &tkm::msg::monitor::SysProcMemInfo::set_mem_total},
-    {"MemFree", &tkm::msg::monitor::SysProcMemInfo::set_mem_free},
-    {"MemAvailable", &tkm::msg::monitor::SysProcMemInfo::set_mem_available},
-    {"Cached", &tkm::msg::monitor::SysProcMemInfo::set_mem_cached},
-    {"Active", &tkm::msg::monitor::SysProcMemInfo::set_active},
-    {"Inactive", &tkm::msg::monitor::SysProcMemInfo::set_inactive},
-    {"Slab", &tkm::msg::monitor::SysProcMemInfo::set_slab},
-    {"KReclaimable", &tkm::msg::monitor::SysProcMemInfo::set_kreclaimable},
-    {"SReclaimable", &tkm::msg::monitor::SysProcMemInfo::set_sreclaimable},
-    {"SUnreclaim", &tkm::msg::monitor::SysProcMemInfo::set_sunreclaim},
-    {"KernelStack", &tkm::msg::monitor::SysProcMemInfo::set_kernel_stack},
-    {"SwapTotal", &tkm::msg::monitor::SysProcMemInfo::set_swap_total},
-    {"SwapFree", &tkm::msg::monitor::SysProcMemInfo::set_swap_free},
-    {"SwapCached", &tkm::msg::monitor::SysProcMemInfo::set_swap_cached},
-    {"CmaTotal", &tkm::msg::monitor::SysProcMemInfo::set_cma_total},
-    {"CmaFree", &tkm::msg::monitor::SysProcMemInfo::set_cma_free},
+static const FieldSetters<tkm::msg::types::SysProcMemInfo> Setters = {
+    {"MemTotal", &tkm::msg::types::SysProcMemInfo::set_mem_total},
+    {"MemFree", &tkm::msg::types::SysProcMemInfo::set_mem_free},
+    {"MemAvailable", &tkm::msg::types::SysProcMemInfo::set_mem_available},
+    {"Cached", &tkm::msg::types::SysProcMemInfo::set_mem_cached},
+    {"Active", &tkm::msg::types::SysProcMemInfo::set_active},
+    {"Inactive", &tkm::msg::types::SysProcMemInfo::set_inactive},
+    {"Slab", &tkm::msg::types::SysProcMemInfo::set_slab},
+    {"KReclaimable", &tkm::msg::types::SysProcMemInfo::set_kreclaimable},
+    {"SReclaimable", &tkm::msg::types::SysProcMemInfo::set_sreclaimable},
+    {"SUnreclaim", &tkm::msg::types::SysProcMemInfo::set_sunreclaim},
+    {"KernelStack", &tkm::msg::types::SysProcMemInfo::set_kernel_stack},
+    {"SwapTotal", &tkm::msg::types::SysProcMemInfo::set_swap_total},
+    {"SwapFree", &tkm::msg::types::SysProcMemInfo::set_swap_free},
+    {"SwapCached", &tkm::msg::types::SysProcMemInfo::set_swap_cached},
+    {"CmaTotal", &tkm::msg::types::SysProcMemInfo::set_cma_total},
+    {"CmaFree", &tkm::msg::types::SysProcMemInfo::set_cma_free},
 };
 
 static auto getPercent(uint64_t value, uint64_t total) -> uint32_t
@@ -46,8 +46,7 @@ SysProcMemInfo::SysProcMemInfo(const std::shared_ptr<bswi::event::IEventLoop> &e
 : MessageSource("SysProcMemInfo",
                 eventLoop,
                 UpdateLane::Fast,
-                tkm::msg::monitor::SessionInfo_DataSource_SysProcMemInfo,
-                tkm::msg::monitor::Data_What_SysProcMemInfo)
+                tkm::msg::types::SysProcMemInfoSource)
 , m_startupData(startupData)
 {
 }

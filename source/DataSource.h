@@ -23,7 +23,7 @@ namespace tkm::monitor
 {
 
 // Create a data message with the current timestamps
-auto makeData(tkm::msg::monitor::Data_What what, const google::protobuf::Message &payload)
+auto makeData(tkm::msg::types::DataSourceType what, const google::protobuf::Message &payload)
     -> tkm::msg::monitor::Data;
 
 class DataSource : public IDataSource, public QueueModule<IDataSource::Request>
@@ -71,9 +71,8 @@ protected:
   explicit MessageSource(const std::string &name,
                          const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
                          UpdateLane lane,
-                         tkm::msg::monitor::SessionInfo_DataSource sessionSource,
-                         tkm::msg::monitor::Data_What what)
-  : DataSource(name, eventLoop, lane, {{tkm::strings::CollectAndSend, lane, sessionSource}})
+                         tkm::msg::types::DataSourceType what)
+  : DataSource(name, eventLoop, lane, {{tkm::strings::CollectAndSend, lane, what}})
   , m_what(what)
   {
   }
@@ -88,7 +87,7 @@ protected:
   Message m_data;
 
 private:
-  tkm::msg::monitor::Data_What m_what;
+  tkm::msg::types::DataSourceType m_what;
 };
 
 } // namespace tkm::monitor

@@ -18,15 +18,14 @@ SysProcBuddyInfo::SysProcBuddyInfo(const std::shared_ptr<bswi::event::IEventLoop
 : MessageSource("SysProcBuddyInfo",
                 eventLoop,
                 UpdateLane::Slow,
-                tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo,
-                tkm::msg::monitor::Data_What_SysProcBuddyInfo)
+                tkm::msg::types::SysProcBuddyInfoSource)
 {
 }
 
 auto SysProcBuddyInfo::updateStats() -> bool
 {
   auto content = m_file.read();
-  tkm::msg::monitor::SysProcBuddyInfo info;
+  tkm::msg::types::SysProcBuddyInfo info;
 
   // Line format: "Node 0, zone   Normal   4590   3214 ..."
   while (!content.empty()) {

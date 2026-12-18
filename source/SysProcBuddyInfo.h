@@ -19,7 +19,7 @@
 namespace tkm::monitor
 {
 
-class SysProcBuddyInfo final : public MessageSource<tkm::msg::monitor::SysProcBuddyInfo>
+class SysProcBuddyInfo final : public MessageSource<tkm::msg::types::SysProcBuddyInfo>
 {
 public:
   explicit SysProcBuddyInfo(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);

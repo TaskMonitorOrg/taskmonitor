@@ -34,9 +34,9 @@ public:
 
 private:
   auto readRequests() -> bool;
-  auto handleRequest(tkm::msg::collector::Request_Type type) -> bool;
+  auto handleRequest(const tkm::msg::collector::Request &request) -> bool;
   auto createSession() -> bool;
-  auto startCollecting() -> bool;
+  auto startCollecting(const tkm::msg::collector::Request &request) -> bool;
   auto checkConnection() -> bool;
 
 private:

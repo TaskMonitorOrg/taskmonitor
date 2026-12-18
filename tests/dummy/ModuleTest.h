@@ -125,7 +125,7 @@ protected:
   // Request the data and unpack the payload
   template <class Payload>
   auto requestData(DataSource &source,
-                   tkm::msg::monitor::Data_What what,
+                   tkm::msg::types::DataSourceType what,
                    std::string_view action = tkm::strings::CollectAndSend) -> Payload
   {
     Payload payload;

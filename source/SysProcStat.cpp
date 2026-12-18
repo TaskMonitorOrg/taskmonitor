@@ -53,8 +53,7 @@ SysProcStat::SysProcStat(const std::shared_ptr<bswi::event::IEventLoop> &eventLo
 : MessageSource("SysProcStat",
                 eventLoop,
                 UpdateLane::Fast,
-                tkm::msg::monitor::SessionInfo_DataSource_SysProcStat,
-                tkm::msg::monitor::Data_What_SysProcStat)
+                tkm::msg::types::SysProcStatSource)
 , m_startupData(startupData)
 {
 }
@@ -62,7 +61,7 @@ SysProcStat::SysProcStat(const std::shared_ptr<bswi::event::IEventLoop> &eventLo
 auto SysProcStat::updateStats() -> bool
 {
   auto content = m_file.read();
-  tkm::msg::monitor::SysProcStat stat;
+  tkm::msg::types::SysProcStat stat;
 
   // The cpu lines are at the start of the file
   while (content.rfind("cpu", 0) == 0) {

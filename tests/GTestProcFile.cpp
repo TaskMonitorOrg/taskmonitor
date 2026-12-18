@@ -46,7 +46,7 @@ TEST(GTestProcFile, Numbers)
 
 TEST(GTestProcFile, ParseFields)
 {
-  using Message = tkm::msg::monitor::SysProcMemInfo;
+  using Message = tkm::msg::types::SysProcMemInfo;
   const FieldSetters<Message> setters = {
       {"MemTotal", &Message::set_mem_total},
       {"MemFree", &Message::set_mem_free},

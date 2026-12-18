@@ -22,9 +22,9 @@ namespace tkm::monitor
 
 constexpr unsigned ContextNameMaxRetry = 10;
 
-static const FieldSetters<tkm::msg::monitor::ProcInfoEntry> MemSetters = {
-    {"Rss", &tkm::msg::monitor::ProcInfoEntry::set_mem_rss},
-    {"Pss", &tkm::msg::monitor::ProcInfoEntry::set_mem_pss},
+static const FieldSetters<tkm::msg::types::ProcInfoEntry> MemSetters = {
+    {"Rss", &tkm::msg::types::ProcInfoEntry::set_mem_rss},
+    {"Pss", &tkm::msg::types::ProcInfoEntry::set_mem_pss},
 };
 
 ProcEntry::ProcEntry(int pid, const ProcStat &stat, const std::shared_ptr<Options> &options)
