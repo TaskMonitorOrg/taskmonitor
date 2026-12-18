@@ -1,3 +1,6 @@
+* Thu Thu 15 2026 Alin Popa <alin.popa@triboo-tech.ro> - 1.10.0
+- Update to libtkm v1.5.0 protocol (Cloude Opus 5.5 assisted)
+
 * Thu Thu 15 2026 Alin Popa <alin.popa@triboo-tech.ro> - 1.9.2
 - Logger improvments (Cloude Opus 5.5 assisted)
 
