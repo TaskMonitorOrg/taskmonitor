@@ -196,6 +196,40 @@ bool Reader::requestData(tkm::msg::collector::Request_Type type)
   return writeEnvelope(requestEnvelope);
 }
 
+bool Reader::startCollecting(const std::vector<tkm::msg::types::DataSourceType> &sources)
+{
+  tkm::msg::Envelope requestEnvelope;
+  tkm::msg::collector::Request requestMessage;
+  tkm::msg::collector::DataSources dataSources;
+
+  for (const auto source : sources) {
+    dataSources.add_sources(source);
+  }
+  requestMessage.set_id("Test");
+  requestMessage.set_type(tkm::msg::collector::Request_Type_StartCollecting);
+  requestMessage.mutable_data()->PackFrom(dataSources);
+  requestEnvelope.mutable_mesg()->PackFrom(requestMessage);
+  requestEnvelope.set_target(tkm::msg::Envelope_Recipient_Monitor);
+  requestEnvelope.set_origin(tkm::msg::Envelope_Recipient_Collector);
+
+  return writeEnvelope(requestEnvelope);
+}
+
+bool Reader::startCollecting()
+{
+  const auto session = getSessionInfo();
+  std::vector<tkm::msg::types::DataSourceType> sources;
+
+  for (const auto *lane : {&session.fast_lane_sources(),
+                           &session.pace_lane_sources(),
+                           &session.slow_lane_sources()}) {
+    for (const auto source : *lane) {
+      sources.push_back(static_cast<tkm::msg::types::DataSourceType>(source));
+    }
+  }
+  return startCollecting(sources);
+}
+
 auto Reader::connect(bool requestSession) -> int
 {
   int status = 0;

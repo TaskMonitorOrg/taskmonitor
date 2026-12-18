@@ -217,7 +217,7 @@ void ProcRegistry::updateProcInfo()
 void ProcRegistry::updateProcAcct()
 {
 #ifdef WITH_PROC_ACCT
-  if ((m_procAcct == nullptr) || (getCollectorCount() == 0)) {
+  if ((m_procAcct == nullptr) || (getCollectorCount(tkm::msg::types::ProcAcctSource) == 0)) {
     return;
   }
 

@@ -38,6 +38,16 @@ TEST_F(GTestTCPInterface, StartWithoutSession)
   checkStartWithoutSession();
 }
 
+TEST_F(GTestTCPInterface, StartWithoutDataSources)
+{
+  checkStartWithoutDataSources();
+}
+
+TEST_F(GTestTCPInterface, SelectedSources)
+{
+  checkSelectedSources();
+}
+
 TEST_F(GTestTCPInterface, InvalidData)
 {
   checkInvalidData();

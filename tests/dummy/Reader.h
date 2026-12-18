@@ -19,6 +19,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <taskmonitor/taskmonitor.h>
+#include <vector>
 
 #include "../../bswinfra/source/Pollable.h"
 
@@ -41,6 +42,10 @@ public:
 
   auto connect(bool requestSession = true) -> int;
   bool requestData(tkm::msg::collector::Request_Type type);
+  // Send StartCollecting with the requested data sources
+  bool startCollecting(const std::vector<tkm::msg::types::DataSourceType> &sources);
+  // Send StartCollecting with all data sources announced in the session info
+  bool startCollecting();
 
   auto getSessionInfo() -> tkm::msg::monitor::SessionInfo { return getCopy(m_sessionInfo); }
   auto getLastProcAcct() -> tkm::msg::types::ProcAcct { return getCopy(m_procAcct); }

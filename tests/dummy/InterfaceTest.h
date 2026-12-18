@@ -63,8 +63,8 @@ protected:
     source->update();
   }
 
-  // Connect and start the session
-  void connect()
+  // Connect, create and optionally start the session
+  void connect(bool startSession = true)
   {
     EXPECT_NO_THROW(m_server->start());
     m_reader = std::make_shared<Reader>(m_app->getOptions(), ReaderType);
@@ -72,13 +72,22 @@ protected:
     addModule(m_reader);
     EXPECT_TRUE(waitFor([this]() { return !m_reader->getSessionInfo().hash().empty(); }));
     EXPECT_EQ(m_source->getCollectorCount(), 0);
-    start();
+    if (startSession) {
+      start();
+    }
   }
 
+  // Start the session with all available sources
   void start()
   {
-    EXPECT_TRUE(m_reader->requestData(tkm::msg::collector::Request_Type_StartCollecting));
+    EXPECT_TRUE(m_reader->startCollecting());
     EXPECT_TRUE(waitFor([this]() { return m_source->getCollectorCount() == 1; }));
+  }
+
+  auto waitConnectionClosed() -> bool
+  {
+    char byte;
+    return waitFor([&]() { return ::recv(m_reader->getFD(), &byte, 1, MSG_DONTWAIT) == 0; });
   }
 
   auto waitDisconnected() -> bool
@@ -177,12 +186,73 @@ protected:
     EXPECT_NO_THROW(m_server->start());
     m_reader = std::make_shared<Reader>(m_app->getOptions(), ReaderType);
     EXPECT_EQ(m_reader->connect(false), 0);
-    EXPECT_TRUE(m_reader->requestData(tkm::msg::collector::Request_Type_StartCollecting));
+    EXPECT_TRUE(m_reader->startCollecting({tkm::msg::types::SysProcStatSource}));
 
     // Connection closed by the server
-    char byte;
-    EXPECT_TRUE(waitFor([&]() { return ::recv(m_reader->getFD(), &byte, 1, MSG_DONTWAIT) == 0; }));
+    EXPECT_TRUE(waitConnectionClosed());
     EXPECT_EQ(m_source->getCollectorCount(), 0);
+  }
+
+  // The collector has to request at least one data source
+  void checkStartWithoutDataSources()
+  {
+    // No DataSources message in the request
+    connect(false);
+    EXPECT_TRUE(m_reader->requestData(tkm::msg::collector::Request_Type_StartCollecting));
+    EXPECT_TRUE(waitConnectionClosed());
+    EXPECT_EQ(m_source->getCollectorCount(), 0);
+    m_server->stop();
+
+    // Empty or unknown data sources
+    connect(false);
+    EXPECT_TRUE(m_reader->startCollecting({static_cast<tkm::msg::types::DataSourceType>(1000)}));
+    EXPECT_TRUE(waitConnectionClosed());
+    EXPECT_EQ(m_source->getCollectorCount(), 0);
+  }
+
+  // Only the requested data sources are sent
+  void checkSelectedSources()
+  {
+    const auto &loop = m_app->getEventLoop();
+    const auto procRegistry = std::make_shared<ProcRegistry>(m_app->getOptions(), loop);
+    const auto memInfo = std::make_shared<SysProcMemInfo>(loop);
+
+    addSource(procRegistry);
+    addSource(memInfo);
+    addSource(std::make_shared<SysProcBuddyInfo>(loop));
+    addModule(m_source);
+
+    // SysProcMemInfo, ContextInfo, SysProcBuddyInfo. The source not available and the unknown
+    // source are ignored.
+    connect(false);
+    EXPECT_TRUE(m_reader->startCollecting({tkm::msg::types::SysProcMemInfoSource,
+                                           tkm::msg::types::ContextInfoSource,
+                                           tkm::msg::types::SysProcBuddyInfoSource,
+                                           tkm::msg::types::SysProcBuddyInfoSource,
+                                           tkm::msg::types::SysProcWirelessSource,
+                                           static_cast<tkm::msg::types::DataSourceType>(1000)}));
+    EXPECT_TRUE(waitFor([&]() { return memInfo->getCollectorCount() == 1; }));
+    EXPECT_EQ(m_source->getCollectorCount(), 0);
+    EXPECT_EQ(procRegistry->getCollectorCount(), 1);
+    EXPECT_EQ(procRegistry->getCollectorCount(tkm::msg::types::ContextInfoSource), 1);
+    EXPECT_EQ(procRegistry->getCollectorCount(tkm::msg::types::ProcInfoSource), 0);
+    updateLanes(1, 1, 1);
+    EXPECT_EQ(m_reader->getSysProcStatCount(), 0);
+    EXPECT_EQ(m_reader->getSysProcMemInfoCount(), 1);
+    EXPECT_EQ(m_reader->getProcInfoCount(), 0);
+    EXPECT_EQ(m_reader->getCtxInfoCount(), 1);
+    EXPECT_EQ(m_reader->getSysProcBuddyInfoCount(), 1);
+
+    // A new request replaces the selected sources
+    EXPECT_TRUE(m_reader->startCollecting({tkm::msg::types::SysProcStatSource}));
+    EXPECT_TRUE(waitFor([&]() { return m_source->getCollectorCount() == 1; }));
+    EXPECT_EQ(memInfo->getCollectorCount(), 0);
+    EXPECT_EQ(procRegistry->getCollectorCount(), 0);
+    updateLanes(1, 0, 0);
+    EXPECT_EQ(m_reader->getSysProcStatCount(), 1);
+    EXPECT_EQ(m_reader->getSysProcMemInfoCount(), 1);
+    EXPECT_EQ(m_reader->getCtxInfoCount(), 1);
+    EXPECT_EQ(m_reader->getSysProcBuddyInfoCount(), 1);
   }
 
   // The collector is removed if it sends invalid data

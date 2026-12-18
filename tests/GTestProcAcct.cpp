@@ -122,7 +122,7 @@ TEST_F(GTestProcAcct, RequestAccounting)
     GTEST_SKIP() << "Accounting data not available, root in a user namespace";
   }
 
-  registry->setCollectorCount(1);
+  registry->setCollectorCount(tkm::msg::types::ProcAcctSource, 1);
   registry->update(IDataSource::UpdateLane::Slow);
   EXPECT_TRUE(waitFor([&]() { return entry->getAcct().ac_pid() != 0; }));
   EXPECT_EQ(entry->getAcct().ac_pid(), getpid());
