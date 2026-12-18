@@ -27,8 +27,8 @@ TEST_F(GTestSysProcWireless, RequestData)
 
   module->update();
 
-  const auto payload = requestData<tkm::msg::monitor::SysProcWireless>(
-      *module, tkm::msg::monitor::Data_What_SysProcWireless);
+  const auto payload = requestData<tkm::msg::types::SysProcWireless>(
+      *module, tkm::msg::types::SysProcWirelessSource);
   for (const auto &interface : payload.ifw()) {
     EXPECT_FALSE(interface.name().empty());
   }

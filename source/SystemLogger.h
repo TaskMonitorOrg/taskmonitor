@@ -57,8 +57,8 @@ private:
   std::shared_ptr<ProcRegistry> m_procRegistry = nullptr;
   std::string m_socketPath;
   std::unique_ptr<char[]> m_datagram;
-  tkm::msg::logger::LogPackage m_buffer;   // received since the last update
-  tkm::msg::monitor::LogPackage m_package; // sent to collectors
+  tkm::msg::types::LogPackage m_buffer;    // received since the last update
+  tkm::msg::types::LogPackage m_package;   // sent to collectors
   std::map<int, uint64_t> m_contextIds;    // resolved since the last update
   std::map<std::pair<int, uint32_t>, int> m_resolvedPids;              // (sender, cpid) -> pid
   std::map<int, std::optional<std::pair<dev_t, ino_t>>> m_namespaces; // pid -> PID namespace

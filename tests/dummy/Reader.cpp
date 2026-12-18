@@ -81,57 +81,57 @@ Reader::Reader(const std::shared_ptr<Options> options, Reader::Type type)
             data.set_receive_time_sec(static_cast<uint64_t>(time(NULL)));
 
             switch (data.what()) {
-            case tkm::msg::monitor::Data_What_ProcAcct: {
+            case tkm::msg::types::ProcAcctSource: {
               data.payload().UnpackTo(&m_procAcct);
               m_procAcctCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_ProcInfo: {
+            case tkm::msg::types::ProcInfoSource: {
               data.payload().UnpackTo(&m_procInfo);
               m_procInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_ProcEvent: {
+            case tkm::msg::types::ProcEventSource: {
               data.payload().UnpackTo(&m_procEvent);
               m_procEventCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_ContextInfo: {
+            case tkm::msg::types::ContextInfoSource: {
               data.payload().UnpackTo(&m_ctxInfo);
               m_ctxInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcStat: {
+            case tkm::msg::types::SysProcStatSource: {
               data.payload().UnpackTo(&m_sysProcStat);
               m_sysProcStatCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcMemInfo: {
+            case tkm::msg::types::SysProcMemInfoSource: {
               data.payload().UnpackTo(&m_sysProcMemInfo);
               m_sysProcMemInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcDiskStats: {
+            case tkm::msg::types::SysProcDiskStatsSource: {
               data.payload().UnpackTo(&m_sysProcDiskStats);
               m_sysProcDiskStatsCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcPressure: {
+            case tkm::msg::types::SysProcPressureSource: {
               data.payload().UnpackTo(&m_sysProcPressure);
               m_sysProcPressureCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcBuddyInfo: {
+            case tkm::msg::types::SysProcBuddyInfoSource: {
               data.payload().UnpackTo(&m_sysProcBuddyInfo);
               m_sysProcBuddyInfoCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_SysProcWireless: {
+            case tkm::msg::types::SysProcWirelessSource: {
               data.payload().UnpackTo(&m_sysProcWireless);
               m_sysProcWirelessCount++;
               break;
             }
-            case tkm::msg::monitor::Data_What_LogPackage: {
+            case tkm::msg::types::LogPackageSource: {
               data.payload().UnpackTo(&m_logPackage);
               m_logPackageCount++;
               break;

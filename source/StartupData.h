@@ -41,9 +41,9 @@ public:
   auto getCpuList() -> const DataList & { return m_cpuList; }
   auto getMemList() -> const DataList & { return m_memList; }
   auto getPsiList() -> const DataList & { return m_psiList; }
-  void addCpuData(const tkm::msg::monitor::SysProcStat &data);
-  void addMemData(const tkm::msg::monitor::SysProcMemInfo &data);
-  void addPsiData(const tkm::msg::monitor::SysProcPressure &data);
+  void addCpuData(const tkm::msg::types::SysProcStat &data);
+  void addMemData(const tkm::msg::types::SysProcMemInfo &data);
+  void addPsiData(const tkm::msg::types::SysProcPressure &data);
 
 private:
   auto collectAndSend(const std::shared_ptr<ICollector> &collector) -> bool final;

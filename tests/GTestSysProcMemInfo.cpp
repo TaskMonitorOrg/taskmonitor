@@ -26,8 +26,8 @@ TEST_F(GTestSysProcMemInfo, RequestData)
 
   module->update();
 
-  const auto payload = requestData<tkm::msg::monitor::SysProcMemInfo>(
-      *module, tkm::msg::monitor::Data_What_SysProcMemInfo);
+  const auto payload = requestData<tkm::msg::types::SysProcMemInfo>(
+      *module, tkm::msg::types::SysProcMemInfoSource);
   EXPECT_EQ(payload.mem_total(),
             static_cast<uint64_t>(sysconf(_SC_PHYS_PAGES)) * static_cast<uint64_t>(getpagesize()) /
                 1024);

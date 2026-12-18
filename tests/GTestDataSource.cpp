@@ -86,14 +86,14 @@ TEST_F(GTestDataSource, Registry)
       Lane::Fast,
       std::vector<IDataSource::Export>{{action,
                                         Lane::Fast,
-                                        tkm::msg::monitor::SessionInfo_DataSource_SysProcStat}});
+                                        tkm::msg::types::SysProcStatSource}});
   auto slow = createModule<TestSource>(
       m_app->getEventLoop(),
       Lane::Slow,
       std::vector<IDataSource::Export>{
           {action,
            Lane::Slow,
-           tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo},
+           tkm::msg::types::SysProcBuddyInfoSource},
           {action, Lane::Slow, std::nullopt}});
 
   const auto other = createCollector();
@@ -114,11 +114,11 @@ TEST_F(GTestDataSource, Registry)
     EXPECT_EQ(info.pace_lane_interval(), 2);
     EXPECT_EQ(info.slow_lane_interval(), 3);
     ASSERT_EQ(info.fast_lane_sources_size(), 1);
-    EXPECT_EQ(info.fast_lane_sources(0), tkm::msg::monitor::SessionInfo_DataSource_SysProcStat);
+    EXPECT_EQ(info.fast_lane_sources(0), tkm::msg::types::SysProcStatSource);
     EXPECT_EQ(info.pace_lane_sources_size(), 0);
     ASSERT_EQ(info.slow_lane_sources_size(), 1);
     EXPECT_EQ(info.slow_lane_sources(0),
-              tkm::msg::monitor::SessionInfo_DataSource_SysProcBuddyInfo);
+              tkm::msg::types::SysProcBuddyInfoSource);
   }
 
   // The data is sent to all started collectors after the lane update
@@ -153,7 +153,7 @@ TEST_F(GTestDataSource, SuspendIfIdle)
   using Lane = IDataSource::UpdateLane;
   const std::vector<IDataSource::Export> exports = {{tkm::strings::CollectAndSend,
                                                      Lane::Fast,
-                                                     SessionInfo::SysProcStat}};
+                                                     tkm::msg::types::SysProcStatSource}};
   auto fast = createModule<TestSource>(m_app->getEventLoop(), Lane::Fast, exports);
   auto slow = createModule<TestSource>(
       m_app->getEventLoop(), Lane::Slow, std::vector<IDataSource::Export>{});

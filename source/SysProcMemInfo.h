@@ -21,7 +21,7 @@ namespace tkm::monitor
 
 class StartupData;
 
-class SysProcMemInfo final : public MessageSource<tkm::msg::monitor::SysProcMemInfo>
+class SysProcMemInfo final : public MessageSource<tkm::msg::types::SysProcMemInfo>
 {
 public:
   explicit SysProcMemInfo(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,

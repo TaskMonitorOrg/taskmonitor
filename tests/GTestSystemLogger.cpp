@@ -23,8 +23,8 @@
 #include "SystemLogger.h"
 
 using namespace tkm::monitor;
-using tkm::msg::logger::LogEntry;
-using tkm::msg::monitor::LogPackage;
+using tkm::msg::types::LogEntry;
+using tkm::msg::types::LogPackage;
 
 class GTestSystemLogger : public ModuleTest
 {
@@ -71,7 +71,7 @@ protected:
   {
     wait(); // until the entries are received
     m_logger->update();
-    return requestData<LogPackage>(*m_logger, tkm::msg::monitor::Data_What_LogPackage);
+    return requestData<LogPackage>(*m_logger, tkm::msg::types::LogPackageSource);
   }
 
   void expectNoLogs()
@@ -97,16 +97,16 @@ TEST_F(GTestSystemLogger, ReceiveLogs)
   tkm::Logger::sendLogError() << "Second";
 
   const auto package = requestLogs();
-  ASSERT_EQ(package.pkg().entry_size(), 2);
-  const auto &entry = package.pkg().entry(0);
+  ASSERT_EQ(package.entry_size(), 2);
+  const auto &entry = package.entry(0);
   EXPECT_EQ(entry.app_name(), "TestApp");
   EXPECT_EQ(entry.message(), "First");
   EXPECT_EQ(entry.prio(), LogEntry::warn);
   EXPECT_EQ(entry.pid(), getpid());
   EXPECT_EQ(entry.cid(), (getuid() == 0) ? tkm::getContextId(getpid()) : 0);
   EXPECT_GT(entry.system_time_sec(), 0);
-  EXPECT_EQ(package.pkg().entry(1).message(), "Second");
-  EXPECT_EQ(package.pkg().entry(1).prio(), LogEntry::error);
+  EXPECT_EQ(package.entry(1).message(), "Second");
+  EXPECT_EQ(package.entry(1).prio(), LogEntry::error);
 
   // The entries are sent only once
   expectNoLogs();
@@ -122,8 +122,8 @@ TEST_F(GTestSystemLogger, NoSession)
 
   tkm::Logger::sendLogWarn() << "Received";
   const auto package = requestLogs();
-  ASSERT_EQ(package.pkg().entry_size(), 1);
-  EXPECT_EQ(package.pkg().entry(0).message(), "Received");
+  ASSERT_EQ(package.entry_size(), 1);
+  EXPECT_EQ(package.entry(0).message(), "Received");
 }
 
 TEST_F(GTestSystemLogger, InvalidData)
@@ -136,9 +136,9 @@ TEST_F(GTestSystemLogger, InvalidData)
   sendDatagram(entry.SerializeAsString());
 
   const auto package = requestLogs();
-  ASSERT_EQ(package.pkg().entry_size(), 1);
-  EXPECT_EQ(package.pkg().entry(0).message(), "Valid");
-  EXPECT_EQ(package.pkg().entry(0).pid(), getpid()); // the PID provided by the kernel
+  ASSERT_EQ(package.entry_size(), 1);
+  EXPECT_EQ(package.entry(0).message(), "Valid");
+  EXPECT_EQ(package.entry(0).pid(), getpid()); // the PID provided by the kernel
 }
 
 // An adapter forwards entries with the CPID of the original process from the same PID namespace
@@ -167,10 +167,10 @@ TEST_F(GTestSystemLogger, ForwardedEntries)
   sendDatagram(entry.SerializeAsString());
 
   const auto package = requestLogs();
-  ASSERT_EQ(package.pkg().entry_size(), 2);
-  EXPECT_EQ(package.pkg().entry(0).pid(), child);
-  EXPECT_EQ(package.pkg().entry(0).cpid(), child);
-  EXPECT_EQ(package.pkg().entry(1).pid(), getpid());
+  ASSERT_EQ(package.entry_size(), 2);
+  EXPECT_EQ(package.entry(0).pid(), child);
+  EXPECT_EQ(package.entry(0).cpid(), child);
+  EXPECT_EQ(package.entry(1).pid(), getpid());
 
   kill(child, SIGKILL);
   waitpid(child, nullptr, 0);
@@ -199,10 +199,10 @@ TEST_F(GTestSystemLogger, BufferFull)
 
   LogPackage package;
   EXPECT_TRUE(getLastData().payload().UnpackTo(&package));
-  EXPECT_EQ(package.pkg().entry_size(), 5);
+  EXPECT_EQ(package.entry_size(), 5);
 
   tkm::Logger::sendLogWarn() << "Next";
-  EXPECT_EQ(requestLogs().pkg().entry_size(), 1);
+  EXPECT_EQ(requestLogs().entry_size(), 1);
 }
 
 TEST_F(GTestSystemLogger, Socket)

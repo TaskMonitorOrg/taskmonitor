@@ -24,8 +24,8 @@ TEST_F(GTestSysProcDiskStats, RequestData)
 
   module->update();
 
-  const auto payload = requestData<tkm::msg::monitor::SysProcDiskStats>(
-      *module, tkm::msg::monitor::Data_What_SysProcDiskStats);
+  const auto payload = requestData<tkm::msg::types::SysProcDiskStats>(
+      *module, tkm::msg::types::SysProcDiskStatsSource);
   EXPECT_FALSE(payload.disk().empty());
   for (const auto &disk : payload.disk()) {
     EXPECT_FALSE(disk.name().empty());
@@ -33,8 +33,8 @@ TEST_F(GTestSysProcDiskStats, RequestData)
 
   // The second update doesn't duplicate the entries
   module->update();
-  EXPECT_EQ(requestData<tkm::msg::monitor::SysProcDiskStats>(
-                *module, tkm::msg::monitor::Data_What_SysProcDiskStats)
+  EXPECT_EQ(requestData<tkm::msg::types::SysProcDiskStats>(
+                *module, tkm::msg::types::SysProcDiskStatsSource)
                 .disk_size(),
             payload.disk_size());
 }

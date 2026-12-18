@@ -24,8 +24,8 @@ TEST_F(GTestSysProcPressure, RequestData)
 
   module->update();
 
-  const auto payload = requestData<tkm::msg::monitor::SysProcPressure>(
-      *module, tkm::msg::monitor::Data_What_SysProcPressure);
+  const auto payload = requestData<tkm::msg::types::SysProcPressure>(
+      *module, tkm::msg::types::SysProcPressureSource);
   // All entries are set even if not provided by kernel
   EXPECT_TRUE(payload.has_cpu_some());
   EXPECT_TRUE(payload.has_cpu_full());

@@ -24,8 +24,8 @@ TEST_F(GTestSysProcStat, RequestData)
 
   module->update();
 
-  const auto payload = requestData<tkm::msg::monitor::SysProcStat>(
-      *module, tkm::msg::monitor::Data_What_SysProcStat);
+  const auto payload = requestData<tkm::msg::types::SysProcStat>(
+      *module, tkm::msg::types::SysProcStatSource);
   EXPECT_EQ(payload.cpu().name(), "cpu");
   ASSERT_EQ(payload.core_size(), sysconf(_SC_NPROCESSORS_ONLN));
   EXPECT_EQ(payload.core(0).name(), "cpu0");

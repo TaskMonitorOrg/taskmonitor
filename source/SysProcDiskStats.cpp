@@ -18,15 +18,14 @@ SysProcDiskStats::SysProcDiskStats(const std::shared_ptr<bswi::event::IEventLoop
 : MessageSource("SysProcDiskStats",
                 eventLoop,
                 UpdateLane::Pace,
-                tkm::msg::monitor::SessionInfo_DataSource_SysProcDiskStats,
-                tkm::msg::monitor::Data_What_SysProcDiskStats)
+                tkm::msg::types::SysProcDiskStatsSource)
 {
 }
 
 auto SysProcDiskStats::updateStats() -> bool
 {
   auto content = m_file.read();
-  tkm::msg::monitor::SysProcDiskStats stats;
+  tkm::msg::types::SysProcDiskStats stats;
 
   while (!content.empty()) {
     auto line = nextLine(content);

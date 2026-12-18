@@ -32,15 +32,15 @@ static auto getExportList(bool withProcAcct) -> std::vector<IDataSource::Export>
   std::vector<IDataSource::Export> exports = {
       {tkm::strings::CollectAndSendProcInfo,
        IDataSource::UpdateLane::Pace,
-       tkm::msg::monitor::SessionInfo_DataSource_ProcInfo},
+       tkm::msg::types::ProcInfoSource},
       {tkm::strings::CollectAndSendContextInfo,
        IDataSource::UpdateLane::Pace,
-       tkm::msg::monitor::SessionInfo_DataSource_ContextInfo},
+       tkm::msg::types::ContextInfoSource},
   };
   if (withProcAcct) {
     exports.push_back({tkm::strings::CollectAndSendProcAcct,
                        IDataSource::UpdateLane::Slow,
-                       tkm::msg::monitor::SessionInfo_DataSource_ProcAcct});
+                       tkm::msg::types::ProcAcctSource});
   }
   return exports;
 }
@@ -235,7 +235,7 @@ void ProcRegistry::sendProcInfo(const std::shared_ptr<ICollector> &collector)
   for (const auto &[pid, entry] : getProcList()) {
     m_procInfo.add_entry()->CopyFrom(entry->getData());
   }
-  collector->sendData(makeData(tkm::msg::monitor::Data_What_ProcInfo, m_procInfo));
+  collector->sendData(makeData(tkm::msg::types::ProcInfoSource, m_procInfo));
 }
 
 void ProcRegistry::sendProcAcct(const std::shared_ptr<ICollector> &collector)
@@ -243,7 +243,7 @@ void ProcRegistry::sendProcAcct(const std::shared_ptr<ICollector> &collector)
 #ifdef WITH_PROC_ACCT
   for (const auto &[pid, entry] : getProcList()) {
     if (entry->getAcct().ac_pid() != 0) { // skip if we have no data yet
-      collector->queueData(makeData(tkm::msg::monitor::Data_What_ProcAcct, entry->getAcct()));
+      collector->queueData(makeData(tkm::msg::types::ProcAcctSource, entry->getAcct()));
     }
   }
   collector->flush();
@@ -254,7 +254,7 @@ void ProcRegistry::sendProcAcct(const std::shared_ptr<ICollector> &collector)
 
 void ProcRegistry::sendContextInfo(const std::shared_ptr<ICollector> &collector)
 {
-  std::map<uint64_t, tkm::msg::monitor::ContextInfoEntry> contexts;
+  std::map<uint64_t, tkm::msg::types::ContextInfoEntry> contexts;
 
   for (const auto &[pid, entry] : getProcList()) {
     const auto &info = entry->getData();
@@ -272,11 +272,11 @@ void ProcRegistry::sendContextInfo(const std::shared_ptr<ICollector> &collector)
     context.set_total_fd_count(context.total_fd_count() + info.fd_count());
   }
 
-  tkm::msg::monitor::ContextInfo contextInfo;
+  tkm::msg::types::ContextInfo contextInfo;
   for (const auto &[id, context] : contexts) {
     contextInfo.add_entry()->CopyFrom(context);
   }
-  collector->sendData(makeData(tkm::msg::monitor::Data_What_ContextInfo, contextInfo));
+  collector->sendData(makeData(tkm::msg::types::ContextInfoSource, contextInfo));
 }
 
 } // namespace tkm::monitor

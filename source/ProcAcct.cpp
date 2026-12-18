@@ -193,7 +193,7 @@ auto ProcAcct::onMessage(struct nl_msg *msg, void *arg) -> int
   return NL_OK;
 }
 
-void ProcAcct::updateAcct(const struct taskstats &stats, tkm::msg::monitor::ProcAcct &acct)
+void ProcAcct::updateAcct(const struct taskstats &stats, tkm::msg::types::ProcAcct &acct)
 {
   acct.set_ac_comm(std::string(stats.ac_comm, strnlen(stats.ac_comm, sizeof(stats.ac_comm))));
   acct.set_ac_uid(stats.ac_uid);

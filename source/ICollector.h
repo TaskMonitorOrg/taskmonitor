@@ -84,7 +84,7 @@ public:
       logError() << "Data too large for collector " << getFD() << " what=" << data.what();
       return;
     }
-    m_packageName = tkm::msg::monitor::Data_What_Name(data.what());
+    m_packageName = tkm::msg::types::DataSourceType_Name(data.what());
   }
 
   // Send the current package. We don't wait for the collector to read the data, the messages are

@@ -38,7 +38,7 @@ public:
     UpdateLane lane;
     // If set the data is announced in SessionInfo and is sent after each lane update. If not set
     // the data is sent only when the collector requests the startup data.
-    std::optional<tkm::msg::monitor::SessionInfo_DataSource> sessionSource;
+    std::optional<tkm::msg::types::DataSourceType> sessionSource;
   };
 
 public:

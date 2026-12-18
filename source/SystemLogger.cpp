@@ -41,7 +41,7 @@ SystemLogger::SystemLogger(const std::shared_ptr<Options> &options,
              UpdateLane::Fast,
              {{tkm::strings::CollectAndSend,
                UpdateLane::Fast,
-               tkm::msg::monitor::SessionInfo_DataSource_LogPackage}})
+               tkm::msg::types::LogPackageSource}})
 , m_procRegistry(procRegistry)
 , m_socketPath(options->getFor(Options::Key::RuntimeDirectory) + "/logger.sock")
 , m_datagram(new char[MaxDatagramSize]) // not initialized, the memory is committed when used
@@ -133,7 +133,7 @@ auto SystemLogger::readEntries() -> bool
 
 void SystemLogger::addEntry(std::string_view data, int pid)
 {
-  tkm::msg::logger::LogEntry entry;
+  tkm::msg::types::LogEntry entry;
 
   if (!entry.ParseFromArray(data.data(), static_cast<int>(data.size()))) {
     m_droppedCount++;
@@ -223,8 +223,8 @@ auto SystemLogger::getContextId(int pid) -> uint64_t
 
 auto SystemLogger::updateStats() -> bool
 {
-  m_package.Clear();
-  m_package.mutable_pkg()->Swap(&m_buffer);
+  m_package.Swap(&m_buffer);
+  m_buffer.Clear();
   m_bufferSize = 0;
   // The kernel can reuse the PIDs
   m_contextIds.clear();
@@ -241,8 +241,8 @@ auto SystemLogger::updateStats() -> bool
 
 auto SystemLogger::collectAndSend(const std::shared_ptr<ICollector> &collector) -> bool
 {
-  if (m_package.pkg().entry_size() > 0) {
-    collector->sendData(makeData(tkm::msg::monitor::Data_What_LogPackage, m_package));
+  if (m_package.entry_size() > 0) {
+    collector->sendData(makeData(tkm::msg::types::LogPackageSource, m_package));
   }
   return true;
 }

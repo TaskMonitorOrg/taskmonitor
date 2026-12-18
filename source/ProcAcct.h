@@ -45,7 +45,7 @@ public:
 
   // Extract the statistics from a TASKSTATS message
   static auto parseMessage(struct nl_msg *msg) -> std::optional<struct taskstats>;
-  static void updateAcct(const struct taskstats &stats, tkm::msg::monitor::ProcAcct &acct);
+  static void updateAcct(const struct taskstats &stats, tkm::msg::types::ProcAcct &acct);
 
 private:
   static auto onMessage(struct nl_msg *msg, void *arg) -> int;

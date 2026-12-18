@@ -43,33 +43,33 @@ public:
   bool requestData(tkm::msg::collector::Request_Type type);
 
   auto getSessionInfo() -> tkm::msg::monitor::SessionInfo { return getCopy(m_sessionInfo); }
-  auto getLastProcAcct() -> tkm::msg::monitor::ProcAcct { return getCopy(m_procAcct); }
-  auto getLastProcInfo() -> tkm::msg::monitor::ProcInfo { return getCopy(m_procInfo); }
-  auto getLastProcEvent() -> tkm::msg::monitor::ProcEvent { return getCopy(m_procEvent); }
-  auto getLastCtxInfo() -> tkm::msg::monitor::ContextInfo { return getCopy(m_ctxInfo); }
-  auto getLastSysProcStat() -> tkm::msg::monitor::SysProcStat { return getCopy(m_sysProcStat); }
-  auto getLastSysProcMemInfo() -> tkm::msg::monitor::SysProcMemInfo
+  auto getLastProcAcct() -> tkm::msg::types::ProcAcct { return getCopy(m_procAcct); }
+  auto getLastProcInfo() -> tkm::msg::types::ProcInfo { return getCopy(m_procInfo); }
+  auto getLastProcEvent() -> tkm::msg::types::ProcEvent { return getCopy(m_procEvent); }
+  auto getLastCtxInfo() -> tkm::msg::types::ContextInfo { return getCopy(m_ctxInfo); }
+  auto getLastSysProcStat() -> tkm::msg::types::SysProcStat { return getCopy(m_sysProcStat); }
+  auto getLastSysProcMemInfo() -> tkm::msg::types::SysProcMemInfo
   {
     return getCopy(m_sysProcMemInfo);
   }
-  auto getLastSysProcDiskStats() -> tkm::msg::monitor::SysProcDiskStats
+  auto getLastSysProcDiskStats() -> tkm::msg::types::SysProcDiskStats
   {
     return getCopy(m_sysProcDiskStats);
   }
-  auto getLastSysProcPressure() -> tkm::msg::monitor::SysProcPressure
+  auto getLastSysProcPressure() -> tkm::msg::types::SysProcPressure
   {
     return getCopy(m_sysProcPressure);
   }
-  auto getLastSysProcBuddyInfo() -> tkm::msg::monitor::SysProcBuddyInfo
+  auto getLastSysProcBuddyInfo() -> tkm::msg::types::SysProcBuddyInfo
   {
     return getCopy(m_sysProcBuddyInfo);
   }
-  auto getLastSysProcWireless() -> tkm::msg::monitor::SysProcWireless
+  auto getLastSysProcWireless() -> tkm::msg::types::SysProcWireless
   {
     return getCopy(m_sysProcWireless);
   }
 
-  auto getLastLogPackage() -> tkm::msg::monitor::LogPackage { return getCopy(m_logPackage); }
+  auto getLastLogPackage() -> tkm::msg::types::LogPackage { return getCopy(m_logPackage); }
 
   auto getProcAcctCount() -> size_t { return m_procAcctCount; }
   auto getProcInfoCount() -> size_t { return m_procInfoCount; }
@@ -116,17 +116,17 @@ private:
 private:
   std::mutex m_mutex;
   tkm::msg::monitor::SessionInfo m_sessionInfo{};
-  tkm::msg::monitor::ProcAcct m_procAcct{};
-  tkm::msg::monitor::ProcInfo m_procInfo{};
-  tkm::msg::monitor::ProcEvent m_procEvent{};
-  tkm::msg::monitor::ContextInfo m_ctxInfo{};
-  tkm::msg::monitor::SysProcStat m_sysProcStat{};
-  tkm::msg::monitor::SysProcMemInfo m_sysProcMemInfo{};
-  tkm::msg::monitor::SysProcDiskStats m_sysProcDiskStats{};
-  tkm::msg::monitor::SysProcPressure m_sysProcPressure{};
-  tkm::msg::monitor::SysProcBuddyInfo m_sysProcBuddyInfo{};
-  tkm::msg::monitor::SysProcWireless m_sysProcWireless{};
-  tkm::msg::monitor::LogPackage m_logPackage{};
+  tkm::msg::types::ProcAcct m_procAcct{};
+  tkm::msg::types::ProcInfo m_procInfo{};
+  tkm::msg::types::ProcEvent m_procEvent{};
+  tkm::msg::types::ContextInfo m_ctxInfo{};
+  tkm::msg::types::SysProcStat m_sysProcStat{};
+  tkm::msg::types::SysProcMemInfo m_sysProcMemInfo{};
+  tkm::msg::types::SysProcDiskStats m_sysProcDiskStats{};
+  tkm::msg::types::SysProcPressure m_sysProcPressure{};
+  tkm::msg::types::SysProcBuddyInfo m_sysProcBuddyInfo{};
+  tkm::msg::types::SysProcWireless m_sysProcWireless{};
+  tkm::msg::types::LogPackage m_logPackage{};
 
   std::atomic<size_t> m_procAcctCount = 0;
   std::atomic<size_t> m_procInfoCount = 0;

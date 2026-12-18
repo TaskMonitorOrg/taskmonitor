@@ -42,8 +42,7 @@ ProcEvent::ProcEvent(const std::shared_ptr<Options> &options,
 , MessageSource("ProcEvent",
                 eventLoop,
                 UpdateLane::Pace,
-                tkm::msg::monitor::SessionInfo_DataSource_ProcEvent,
-                tkm::msg::monitor::Data_What_ProcEvent)
+                tkm::msg::types::ProcEventSource)
 , m_procRegistry(procRegistry)
 , m_updateRegistry(options->getFor(Options::Key::UpdateOnProcEvent) ==
                    tkmDefaults.valFor(Defaults::Val::True))

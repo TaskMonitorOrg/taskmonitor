@@ -19,7 +19,7 @@
 namespace tkm::monitor
 {
 
-class SysProcVMStat final : public MessageSource<tkm::msg::monitor::SysProcVMStat>
+class SysProcVMStat final : public MessageSource<tkm::msg::types::SysProcVMStat>
 {
 public:
   explicit SysProcVMStat(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);

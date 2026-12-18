@@ -18,15 +18,14 @@ SysProcWireless::SysProcWireless(const std::shared_ptr<bswi::event::IEventLoop> 
 : MessageSource("SysProcWireless",
                 eventLoop,
                 UpdateLane::Slow,
-                tkm::msg::monitor::SessionInfo_DataSource_SysProcWireless,
-                tkm::msg::monitor::Data_What_SysProcWireless)
+                tkm::msg::types::SysProcWirelessSource)
 {
 }
 
 auto SysProcWireless::updateStats() -> bool
 {
   auto content = m_file.read();
-  tkm::msg::monitor::SysProcWireless wireless;
+  tkm::msg::types::SysProcWireless wireless;
 
   // Skip header lines
   nextLine(content);

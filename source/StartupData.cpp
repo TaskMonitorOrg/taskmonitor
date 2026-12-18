@@ -62,24 +62,24 @@ void StartupData::dropData()
   }
 }
 
-void StartupData::addCpuData(const tkm::msg::monitor::SysProcStat &data)
+void StartupData::addCpuData(const tkm::msg::types::SysProcStat &data)
 {
   if (!m_expired) {
-    m_cpuList.push_back(makeData(tkm::msg::monitor::Data_What_SysProcStat, data));
+    m_cpuList.push_back(makeData(tkm::msg::types::SysProcStatSource, data));
   }
 }
 
-void StartupData::addMemData(const tkm::msg::monitor::SysProcMemInfo &data)
+void StartupData::addMemData(const tkm::msg::types::SysProcMemInfo &data)
 {
   if (!m_expired) {
-    m_memList.push_back(makeData(tkm::msg::monitor::Data_What_SysProcMemInfo, data));
+    m_memList.push_back(makeData(tkm::msg::types::SysProcMemInfoSource, data));
   }
 }
 
-void StartupData::addPsiData(const tkm::msg::monitor::SysProcPressure &data)
+void StartupData::addPsiData(const tkm::msg::types::SysProcPressure &data)
 {
   if (!m_expired) {
-    m_psiList.push_back(makeData(tkm::msg::monitor::Data_What_SysProcPressure, data));
+    m_psiList.push_back(makeData(tkm::msg::types::SysProcPressureSource, data));
   }
 }
 

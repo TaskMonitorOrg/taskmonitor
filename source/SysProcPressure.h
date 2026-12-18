@@ -23,7 +23,7 @@ namespace tkm::monitor
 
 class StartupData;
 
-class SysProcPressure final : public MessageSource<tkm::msg::monitor::SysProcPressure>
+class SysProcPressure final : public MessageSource<tkm::msg::types::SysProcPressure>
 {
 public:
   explicit SysProcPressure(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop,
@@ -33,7 +33,7 @@ private:
   auto updateStats() -> bool final;
 
 private:
-  using PSIData = tkm::msg::monitor::PSIData;
+  using PSIData = tkm::msg::types::PSIData;
 
   struct Resource {
     Resource(const std::string &path, PSIData *someData, PSIData *fullData)

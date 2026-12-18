@@ -19,7 +19,7 @@
 namespace tkm::monitor
 {
 
-class SysProcDiskStats final : public MessageSource<tkm::msg::monitor::SysProcDiskStats>
+class SysProcDiskStats final : public MessageSource<tkm::msg::types::SysProcDiskStats>
 {
 public:
   explicit SysProcDiskStats(const std::shared_ptr<bswi::event::IEventLoop> &eventLoop);
