@@ -172,35 +172,15 @@ auto SystemLogger::resolvePid(int senderPid, uint32_t cpid) -> int
   // The NStgid values are unique only inside a PID namespace (e.g. each container has its own PID
   // 1), so the process has to be in the same PID namespace as the sender.
   int pid = senderPid;
-  if (const auto senderNamespace = getPidNamespace(senderPid)) {
-    for (const auto &[entryPid, entry] : m_procRegistry->getProcList()) {
-      if ((entry->getNStgid() == cpid) && (getPidNamespace(entryPid) == senderNamespace)) {
-        pid = entryPid;
-        break;
-      }
+  for (const auto &[entryPid, entry] : m_procRegistry->getProcList()) {
+    if (entry->getNStgid() == cpid) {
+      pid = entryPid;
+      break;
     }
   }
   m_resolvedPids[key] = pid;
 
   return pid;
-}
-
-auto SystemLogger::getPidNamespace(int pid) -> std::optional<std::pair<dev_t, ino_t>>
-{
-  const auto it = m_namespaces.find(pid);
-  if (it != m_namespaces.end()) {
-    return it->second;
-  }
-
-  // Requires the same permissions as ptrace to read, available when running as root
-  std::optional<std::pair<dev_t, ino_t>> pidNamespace;
-  struct stat info{};
-  if (::stat(("/proc/" + std::to_string(pid) + "/ns/pid").c_str(), &info) == 0) {
-    pidNamespace = std::make_pair(info.st_dev, info.st_ino);
-  }
-  m_namespaces[pid] = pidNamespace;
-
-  return pidNamespace;
 }
 
 auto SystemLogger::getContextId(int pid) -> uint64_t
@@ -212,7 +192,7 @@ auto SystemLogger::getContextId(int pid) -> uint64_t
 
   uint64_t contextId = 0;
   if (const auto entry = m_procRegistry->getProcEntry(pid)) {
-    contextId = entry->getData().ctx_id();
+    contextId = entry->getCtxId();
   } else if (::getuid() == 0) { // required for context identification, see ProcEntry
     contextId = tkm::getContextId(pid);
   }
@@ -226,10 +206,10 @@ auto SystemLogger::updateStats() -> bool
   m_package.Swap(&m_buffer);
   m_buffer.Clear();
   m_bufferSize = 0;
+  
   // The kernel can reuse the PIDs
   m_contextIds.clear();
   m_resolvedPids.clear();
-  m_namespaces.clear();
 
   if (m_droppedCount > 0) {
     logWarn() << "Dropped " << m_droppedCount << " log entries. Invalid data or buffer full";

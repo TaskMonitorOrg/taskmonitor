@@ -61,7 +61,6 @@ private:
   tkm::msg::types::LogPackage m_package;   // sent to collectors
   std::map<int, uint64_t> m_contextIds;    // resolved since the last update
   std::map<std::pair<int, uint32_t>, int> m_resolvedPids;              // (sender, cpid) -> pid
-  std::map<int, std::optional<std::pair<dev_t, ino_t>>> m_namespaces; // pid -> PID namespace
   size_t m_bufferSize = 0;
   size_t m_droppedCount = 0;
 };
