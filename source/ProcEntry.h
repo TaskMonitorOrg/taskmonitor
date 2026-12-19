@@ -43,6 +43,8 @@ public:
 
   auto getPid() -> int { return m_pid; }
   auto getNStgid() -> uint32_t { return m_info.nstgid(); }
+  auto getCtxId() -> uint32_t { return m_info.ctx_id(); }
+  auto getCtxName() -> const std::string & { return m_info.ctx_name(); }
   auto getName() -> const std::string & { return m_info.comm(); }
   void setName(const std::string &name) { m_info.set_comm(name); }
   auto getData() -> const tkm::msg::types::ProcInfoEntry & { return m_info; }
