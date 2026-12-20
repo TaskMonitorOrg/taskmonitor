@@ -51,7 +51,12 @@ ProcEntry::ProcEntry(int pid, const ProcStat &stat, const std::shared_ptr<Option
 
 void ProcEntry::updateContext()
 {
-  m_info.set_ctx_id(tkm::getContextId(m_pid));
+  try {
+    m_info.set_ctx_id(tkm::getContextId(m_pid));
+  } catch (...) {
+    logError() << "Fail to read contextId for pid: " << m_pid;
+    return;
+  }
 #if defined(WITH_LXC)
   m_info.set_ctx_name(
       tkm::getLXCContextName(m_options->getFor(Options::Key::ContainersPath), m_info.ctx_id()));
